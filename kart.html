@@ -968,6 +968,8 @@ function onNet(d){if(d.from===NET.myId)return;
 function netConnect(code,role){if(!NET.sb)NET.sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});NET.on=true;NET.role=role;NET.code=code;NET.ready=false;NET.peers={};
   NET.ch=NET.sb.channel('kart-'+code,{config:{broadcast:{self:false}}});NET.ch.on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}});
   return new Promise(res=>NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){NET.ready=true;if(role==='guest')netSend('hello',{name:SEL.name||'Amico',color:SEL.color,driver:SEL.driver});res(true)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')res(false)}))}
+function netWatch(){try{if(!NET.on||!NET.code||!NET.role)return;const st=NET.ch&&NET.ch.state;if(NET.ch&&(st==='joined'||st==='joining'))return;const c=NET.code,r=NET.role;try{if(NET.ch&&NET.sb)NET.sb.removeChannel(NET.ch)}catch(e){}NET.ch=null;NET.ready=false;const pp=NET.peers;netConnect(c,r);NET.peers=pp}catch(e){}}
+setInterval(netWatch,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(netWatch,300)});
 function netLeave(){if(NET.ch){try{netSend('bye',{});NET.sb.removeChannel(NET.ch)}catch(e){}}NET.ch=null;NET.on=false;NET.role=null;NET.ready=false;NET.peers={}}
 function shareLink(){return location.origin+'/kart.html?stanza='+NET.code}
 function lobby(){RACE.state='lobby';clearRace();$('#hud').classList.add('hidden');$('#ctrl').classList.add('hidden');document.body.classList.remove('playing');SFX.engine(0,false);netSend('lobby',{});

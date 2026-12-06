@@ -1088,7 +1088,7 @@ function onNet(d){const t=now();
   if(d.t==='p'){if(R&&d.h&&R.hero!==d.h){scene.remove(R.holder);R=null}if(!R)makeRemote(d.h);const fresh=t-R.t>3;R.tpos.set(d.p[0],d.p[1],d.p[2]);(R.snap=R.snap||[]).push({t,p:R.tpos.clone(),f:d.f});if(R.snap.length>14)R.snap.shift();if(fresh)R.snap.length=0;if(fresh||R.pos.distanceTo(R.tpos)>15)R.pos.copy(R.tpos);R.vel.set(d.v[0],0,d.v[1]);R.tface=d.f;R.play(d.a);R.sneak=!!d.s;R.state=d.st;R.cloud.visible=!!d.fl;R.ko=!!d.ko;if(fresh)msg('👥 Il tuo amico è in gioco!',2.5);R.t=t;return}
   if(d.t==='hi'){if(NET.role==='host'){if(G.started)netSend('go',{wi:G.wi,boss:G.mode==='boss',vs:G.vs==='net'?1:0});else netSend('wait',{})}return}
   if(d.t==='wait'){overlay(`<h1 style="font-size:24px">CONNESSO ✅</h1><div class="sub">STANZA ${NET.code}</div><p style="text-align:center">Aspetta che il tuo amico scelga il mondo…</p>`);return}
-  if(d.t==='go'){if(NET.role==='guest'){SFX.init();G.vsNext=d.vs?'net':null;_startWorld(d.wi,d.boss)}return}
+  if(d.t==='go'){if(NET.role==='guest'){if(G.started&&G.wi===d.wi&&(G.mode==='boss')===!!d.boss)return;SFX.init();G.vsNext=d.vs?'net':null;_startWorld(d.wi,d.boss)}return}
   if(d.t==='stn'){victimMe(null,V(d.f[0],d.f[1],d.f[2]),'Il tuo amico',false);return}
   if(d.t==='end'){if(NET.role==='guest'&&G.vs){G.score.me=d.sc[1];G.score.op=d.sc[0];endVs()}return}
   if(d.t==='bf'){if(NET.role==='guest'&&G.started){P.pos.set(d.x,0,d.z);_startBoss();P.pos.x+=3}return}
@@ -1122,6 +1122,8 @@ function netConnect(code,role){if(NET.ch){try{NET.sb.removeChannel(NET.ch)}catch
   NET.ch=NET.sb.channel('scimmie-'+code,{config:{broadcast:{self:false,ack:false}}});
   NET.ch.on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}});
   return new Promise(res=>NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){NET.ready=true;if(role==='guest')netSend('hi',{});res(true)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){res(false)}}))}
+function netWatch(){try{if(!NET.on||!NET.code||!NET.role)return;const st=NET.ch&&NET.ch.state;if(NET.ch&&(st==='joined'||st==='joining'))return;const c=NET.code,r=NET.role;try{if(NET.ch&&NET.sb)NET.sb.removeChannel(NET.ch)}catch(e){}NET.ch=null;NET.ready=false;netConnect(c,r)}catch(e){}}
+setInterval(netWatch,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(netWatch,300)});
 function netLeave(){if(NET.ch){try{NET.sb.removeChannel(NET.ch)}catch(e){}}NET.ch=null;NET.on=false;NET.role=null;NET.ready=false;if(R){scene.remove(R.holder);R=null}}
 function shareLink(){return location.origin+'/scimmie.html?stanza='+NET.code}
 function mpMenu(){SFX.init();

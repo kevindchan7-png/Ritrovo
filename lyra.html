@@ -1169,6 +1169,8 @@ function netSend(t,d){if(NET.ch&&NET.ready)NET.ch.send({type:'broadcast',event:'
 function netConnect(code,role){if(!window.supabase)return Promise.resolve(false);if(!NET.sb)NET.sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});NET.on=true;NET.role=role;NET.code=code;NET.ready=false;
   NET.ch=NET.sb.channel('lyra-'+code,{config:{broadcast:{self:false,ack:false}}});NET.ch.on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}});
   return new Promise(res=>{const to=setTimeout(()=>res(false),9000);NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);NET.ready=true;netSend('hi',{});res(true)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(to);res(false)}})})}
+function netWatch(){try{if(!NET.on||!NET.code||!NET.role)return;const st=NET.ch&&NET.ch.state;if(NET.ch&&(st==='joined'||st==='joining'))return;const c=NET.code,r=NET.role;try{if(NET.ch&&NET.sb)NET.sb.removeChannel(NET.ch)}catch(e){}NET.ch=null;NET.ready=false;netConnect(c,r)}catch(e){}}
+setInterval(netWatch,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(netWatch,300)});
 function netLeave(){if(NET.ch){try{netSend('bye',{});NET.sb.removeChannel(NET.ch)}catch(e){}}NET.ch=null;NET.on=false;NET.ready=false;NET.peer=false;removeRP()}
 addEventListener('pagehide',()=>{try{netLeave()}catch(e){}});
 // compagno remoto

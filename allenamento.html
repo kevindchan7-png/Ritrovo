@@ -853,6 +853,8 @@ function netSend(t,d){if(NET.ch&&NET.ready)NET.ch.send({type:'broadcast',event:'
 function netConnect(code,role){if(!NET.sb)NET.sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});NET.on=true;NET.role=role;NET.code=code;NET.ready=false;
   NET.ch=NET.sb.channel('sala-'+code,{config:{broadcast:{self:false,ack:false}}});NET.ch.on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}});
   return new Promise(res=>{const to=setTimeout(()=>res(false),9000);NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);NET.ready=true;if(role==='guest')netSend('hi',{c:G.picks[0],id:NET.id});res(true)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(to);res(false)}})})}
+function netWatch(){try{if(!NET.on||!NET.code||!NET.role)return;const st=NET.ch&&NET.ch.state;if(NET.ch&&(st==='joined'||st==='joining'))return;const c=NET.code,r=NET.role;try{if(NET.ch&&NET.sb)NET.sb.removeChannel(NET.ch)}catch(e){}NET.ch=null;NET.ready=false;netConnect(c,r)}catch(e){}}
+setInterval(netWatch,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(netWatch,300)});
 function netLeave(){if(NET.ch){try{netSend('bye',{host:NET.role==='host'?1:0});NET.sb.removeChannel(NET.ch)}catch(e){}}NET.ch=null;NET.on=false;NET.role=null;NET.ready=false;NET.peer=null;NET.peers=[]}
 function onNet(d){NET.last=now();
   if(d.t==='hi'&&NET.role==='host'){const e=NET.peers.find(q=>q.id===d.id);if(e)e.c=d.c;else if(NET.peers.length<3&&G.state==='menu')NET.peers.push({id:d.id,c:d.c});NET.peer=NET.peers.length?NET.peers[0].c:null;if(G.state==='menu')lobby();return}
@@ -977,7 +979,7 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(.05,now()-last);last
   A.Skeleton_Minion.animations.forEach(c=>CLIPS[c.name]=c);try{G.picks[0]=+(localStorage.getItem('sala_c')||0)}catch(e){}menu();loop();
   const q=new URLSearchParams(location.search).get('stanza');if(q&&/^[A-Za-z]{4}$/.test(q))join(q.toUpperCase());
   addEventListener('pagehide',()=>{try{netLeave()}catch(e){}});
-  window.__dbg={G,CHARS,startMatch,BALLS}})();
+  window.__dbg={G,CHARS,startMatch,BALLS,NET}})();
 }
 
 

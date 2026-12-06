@@ -332,10 +332,12 @@ function netConnect(code,role){if(NET.ch){try{NET.sb.removeChannel(NET.ch)}catch
   NET.on=true;NET.role=role;NET.code=code;NET.ready=false;NET.ch=NET.sb.channel('calcio-'+code,{config:{broadcast:{self:false,ack:false}}});
   NET.ch.on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}});
   return new Promise(res=>{const to=setTimeout(()=>res(false),9000);NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);NET.ready=true;if(role==='guest')netSend('hi',{});res(true)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(to);res(false)}})})}
+function netWatch(){try{if(!NET.on||!NET.code||!NET.role)return;const st=NET.ch&&NET.ch.state;if(NET.ch&&(st==='joined'||st==='joining'))return;const c=NET.code,r=NET.role;try{if(NET.ch&&NET.sb)NET.sb.removeChannel(NET.ch)}catch(e){}NET.ch=null;NET.ready=false;netConnect(c,r)}catch(e){}}
+setInterval(netWatch,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(netWatch,300)});
 function netLeave(){if(NET.ch){try{NET.sb.removeChannel(NET.ch)}catch(e){}}NET.ch=null;NET.on=false;NET.role=null;NET.ready=false;S.human=[true,false]}
 let lastKickN=0;
 function onNet(d){
-  if(NET.role==='host'){if(d.t==='hi'){NET.lastIn=now();S.human=[true,true];lobby();return}if(d.t==='in'){NET.lastIn=now();inpH[1]={x:d.x,z:d.z,a:d.a,b:d.b,c:d.c,sw:d.sw||(inpH[1]&&inpH[1].sw)||null};return}if(d.t==='bye'){S.human[1]=false;banner('Il tuo amico è uscito',2);return}return}
+  if(NET.role==='host'){if(d.t==='hi'){NET.lastIn=now();S.human=[true,true];if(S.phase==='menu'||S.phase==='end')lobby();return}if(d.t==='in'){NET.lastIn=now();inpH[1]={x:d.x,z:d.z,a:d.a,b:d.b,c:d.c,sw:d.sw||(inpH[1]&&inpH[1].sw)||null};return}if(d.t==='bye'){S.human[1]=false;banner('Il tuo amico è uscito',2);return}return}
   // guest
   if(d.t==='go'){if(!S.P.length)makePlayers();S.phase='play';$('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#hud').classList.remove('hidden');SFX.whistle();return}
   if(d.t==='lobby'){lobby();return}
