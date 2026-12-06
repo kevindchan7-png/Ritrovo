@@ -1067,7 +1067,7 @@ function menu(){G.playing=false;G.vsNext=null;if(COM){scene.remove(COM.holder);C
    <div class="lbl">3 · ${ct?'ARENA':'MONDO'}</div>
    <div class="worlds">${WORLDS.map((w,i)=>{const lock=!ct&&i>G.unlocked;return `<button class="wbtn" data-w="${i}" ${lock?'disabled':''}><b>${w.e} ${w.name}</b><small>${lock?'🔒 bloccato':ct?'2:30 · vince chi prende più scimmie':`${w.goal} scimmie · boss: ${w.boss.name}${G.best[i]?` · record ${Math.floor(G.best[i]/60)}:${String(G.best[i]%60).padStart(2,'0')}`:''}`}</small></button>`}).join('')}</div>
    <details><summary>Come si gioca</summary><ul><li><b>🥅 Retino</b> per catturare. Il pallino sopra la testa: 🟢 tranquilla, 🟡 sospettosa, 🔴 in fuga.</li><li><b>Eroi</b>: 🗡️ Ladra veloce con 🪝 rampino e 💨 scatto · 🧙 Mago con ✨ incantesimo e ☁️ nuvola (⤒ sale, 🌀 scende) · ⚔️ Guerriero con spadone rotante e 🛡️ scudo (tieni premuto).</li><li><b>Contro</b>: vince chi prende più scimmie in 2:30. Colpisci l'avversario (spadone, magia, bastone, fionda) per fargli cadere una preda: il rampino della Ladra gliela ruba direttamente. Lo scudo para tutto.</li><li>Joystick a metà = passo <b>furtivo</b>. <b>🔄</b> cambia gadget: 🏏 bastone e 🪨 fionda stordiscono, 📡 radar, ⭕ turbo, 🚁 elica, 🚗 macchinina.</li><li>Alcune scimmie <b>🥊 combattono</b>: schiva con la capriola quando alzano le braccia. I boss parano: colpiscili quando sono storditi ⭐, poi catturali.</li><li>Tastiera: WASD muovi · Spazio salta · J retino (tieni premuto J per mirare e lanciarlo) · <b>E potere · F secondo potere</b> · K gadget · Q cambia gadget · Shift capriola.</li></ul></details>
-   <button class="btn" id="mpBtn" style="background:#3aa0ff">👥 ${NET.on?(NET.role==='host'?'Stanza '+NET.code+' · '+(R&&now()-R.t<3?'amico connesso ✅':'aspetto l\'amico…'):'Connesso a '+NET.code):'Gioca in 2 online (Storia o Contro)'}</button>
+   <button class="btn" id="mpBtn" style="background:#3aa0ff">👥 ${NET.on?(NET.role==='host'?'Stanza '+NET.code+' · '+(R&&now()-R.t<3?'amico connesso ✅':'aspetto l\'amico…'):'Connesso a '+NET.code):'Gioca online con gli amici (Storia fino a 4 · Contro in 2)'}</button>
    <a class="btn alt" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);
   $('#mpBtn').onclick=mpMenu;
   document.querySelectorAll('.hbtn').forEach(b=>b.onclick=()=>{SFX.init();HERO=b.dataset.h;store.set('hero',HERO);setupPlayer();refreshGadget();menu()});
@@ -1079,10 +1079,10 @@ $('#pause').onclick=()=>{if(!G.started)return;G.playing=false;overlay(`<h1 style
 
 /* ================= MULTIPLAYER IN 2 (Supabase Realtime) ================= */
 const SB_URL='https://zpsgrerlehpqzcqecbvx.supabase.co',SB_KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';
-const NET={on:false,role:null,ch:null,code:'',sb:null,sendT:0,mid:0,proxies:new Map(),applying:0};let R=null,TG=null;
+const NET={on:false,role:null,ch:null,code:'',sb:null,sendT:0,mid:0,proxies:new Map(),applying:0,myId:Math.random().toString(36).slice(2,9)};const RS={};let R=null,TG=null;
 const SCN=['wander','sleep','flee','attack','fight','stun'],SCI={wander:0,sleep:1,flee:2,attack:3,fight:4,stun:5};
 const r2=x=>Math.round(x*100)/100;
-function netSend(t,d){if(NET.ch&&NET.ready)NET.ch.send({type:'broadcast',event:'e',payload:Object.assign({t},d||{})})}
+function netSend(t,d){if(NET.ch&&NET.ready)NET.ch.send({type:'broadcast',event:'e',payload:Object.assign({t,id:NET.myId},d||{})})}
 function pickTarget(p){if(COM&&G.vs==='com'&&Math.hypot(COM.pos.x-p.x,COM.pos.z-p.z)<Math.hypot(P.pos.x-p.x,P.pos.z-p.z))return COM;if(R&&NET.role==='host'&&now()-R.t<3&&!R.ko){const dp=Math.hypot(P.pos.x-p.x,P.pos.z-p.z),dr=Math.hypot(R.pos.x-p.x,R.pos.z-p.z);if(dr<dp)return R}return P}
 function hurtTG(n,from){if(!TG||TG===P)return damagePlayer(n,from);if(TG===COM){if(COM.inv<=0){COM.inv=1.2;COM.state='hit';COM.until=now()+.6;COM.play('Hit_A',{loop:false,restart:true})}return}if(R.inv>0)return;R.inv=1.2;netSend('dmg',{n,f:from?[r2(from.x),r2(from.y),r2(from.z)]:null})}
 function makeRemote(h){h=HEROES[h]?h:'ladra';const model=THREE.SkeletonUtils.clone(A[HEROES[h].model].scene);model.traverse(o=>{if(o.isMesh){if(/Knife|Crossbow|1H_Sword|Round_Shield/.test(o.name+' '+(o.parent?o.parent.name:'')))o.visible=false;o.material=o.material.clone();o.material.color.multiply(new THREE.Color(.7,.85,1.35));o.castShadow=true;o.frustumCulled=false}});
@@ -1105,7 +1105,7 @@ function netTick(dt,t){if(!NET.on)return;
     const B=G.boss;netSend('s',{vs:G.vs?1:0,sc:[G.score.me,G.score.op],tl:Math.round(G.vsT),c:G.caught,mode:G.mode,wi:G.wi,m:ms,b:B?[r2(B.pos.x),r2(B.pos.y),r2(B.pos.z),r2(B.face),B.state,B.hp,B.caught?1:0,B.m.g.visible?1:0]:null})}}
 function findM(id){return MONKEYS.find(m=>m.id===id)}
 function onNet(d){const t=now();
-  if(d.t==='p'){if(R&&d.h&&R.hero!==d.h){scene.remove(R.holder);R=null}if(!R)makeRemote(d.h);const fresh=t-R.t>3;R.tpos.set(d.p[0],d.p[1],d.p[2]);(R.snap=R.snap||[]).push({t,p:R.tpos.clone(),f:d.f});if(R.snap.length>14)R.snap.shift();if(fresh)R.snap.length=0;if(fresh||R.pos.distanceTo(R.tpos)>15)R.pos.copy(R.tpos);R.vel.set(d.v[0],0,d.v[1]);R.tface=d.f;R.play(d.a);R.sneak=!!d.s;R.state=d.st;R.cloud.visible=!!d.fl;R.ko=!!d.ko;if(fresh)msg('👥 Il tuo amico è in gioco!',2.5);R.t=t;return}
+  if(d.t==='p'){const key=d.id||'x';let X=RS[key];if(X&&d.h&&X.hero!==d.h){scene.remove(X.holder);X=null}if(!X){const keep=R;makeRemote(d.h);X=R;R=keep||X;RS[key]=X;X.nid=key;const n=Object.keys(RS).length;if(n>1)msg('👥 Siete in '+(n+1)+' giocatori!',2.5)}{const R=X;const fresh=t-R.t>3;R.tpos.set(d.p[0],d.p[1],d.p[2]);(R.snap=R.snap||[]).push({t,p:R.tpos.clone(),f:d.f});if(R.snap.length>14)R.snap.shift();if(fresh)R.snap.length=0;if(fresh||R.pos.distanceTo(R.tpos)>15)R.pos.copy(R.tpos);R.vel.set(d.v[0],0,d.v[1]);R.tface=d.f;R.play(d.a);R.sneak=!!d.s;R.state=d.st;R.cloud.visible=!!d.fl;R.ko=!!d.ko;if(fresh)msg('👥 Il tuo amico è in gioco!',2.5);R.t=t;}return}
   if(d.t==='hi'){if(NET.role==='host'){if(G.started)netSend('go',{wi:G.wi,boss:G.mode==='boss',vs:G.vs==='net'?1:0});else netSend('wait',{})}return}
   if(d.t==='wait'){overlay(`<h1 style="font-size:24px">CONNESSO ✅</h1><div class="sub">STANZA ${NET.code}</div><p style="text-align:center">Aspetta che il tuo amico scelga il mondo…</p>`);return}
   if(d.t==='go'){if(NET.role==='guest'){if(G.started&&G.wi===d.wi&&(G.mode==='boss')===!!d.boss)return;SFX.init();G.vsNext=d.vs?'net':null;_startWorld(d.wi,d.boss)}return}
@@ -1147,12 +1147,12 @@ setInterval(netWatch,4000);document.addEventListener('visibilitychange',()=>{if(
 function netLeave(){if(NET.ch){try{NET.sb.removeChannel(NET.ch)}catch(e){}}NET.ch=null;NET.on=false;NET.role=null;NET.ready=false;if(R){scene.remove(R.holder);R=null}}
 function shareLink(){return location.origin+'/scimmie.html?stanza='+NET.code}
 function mpMenu(){SFX.init();
-  if(NET.on){overlay(`<h1 style="font-size:26px">GIOCA IN 2</h1><div class="sub">STANZA ${NET.code} · ${NET.role==='host'?'SEI L\'HOST':'SEI OSPITE'}</div>
+  if(NET.on){overlay(`<h1 style="font-size:26px">GIOCA ONLINE</h1><div class="sub">STANZA ${NET.code} · ${NET.role==='host'?'SEI L\'HOST':'SEI OSPITE'}</div>
     <p style="text-align:center">${NET.role==='host'?'Manda il link al tuo amico. Quando entra lo vedi in gioco (personaggio azzurro).':'Aspetta che il tuo amico scelga il mondo.'}</p>
     ${NET.role==='host'?'<button class="btn" id="mpShare" style="background:#25d366">👥 Invita amici</button><button class="btn" id="mpGo">Scegli mondo</button>':''}<button class="btn alt" id="mpQuit">Esci dalla stanza</button>`);
     if($('#mpShare'))$('#mpShare').onclick=()=>{const u=shareLink(),txt='Giochiamo a Scimmie in Fuga in 2! Entra qui: '+u;if(window.rvInvite)rvInvite('scimmie',NET.code,txt);else{if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)}};
     if($('#mpGo'))$('#mpGo').onclick=menu;$('#mpQuit').onclick=()=>{netLeave();menu()};return}
-  overlay(`<h1 style="font-size:26px">GIOCA IN 2</h1><div class="sub">ONLINE, OGNUNO DAL SUO TELEFONO</div>
+  overlay(`<h1 style="font-size:26px">GIOCA ONLINE</h1><div class="sub">ONLINE, OGNUNO DAL SUO TELEFONO</div>
    <button class="btn" id="mpNew" style="background:#3aa0ff">Crea stanza</button>
    <p style="text-align:center;margin:10px 0 4px">oppure inserisci il codice dell'amico</p>
    <input id="mpCode" maxlength="4" placeholder="CODICE" style="width:100%;box-sizing:border-box;font:800 24px system-ui;text-align:center;letter-spacing:.3em;padding:10px;border-radius:12px;border:2px solid #ffd23f;background:#0d1f0a;color:#fff;text-transform:uppercase">
@@ -1276,13 +1276,13 @@ function endVs(){if(G.vsEnd)return;G.vsEnd=true;G.playing=false;if(NET.role==='h
 /* ================= LOOP ================= */
 const clock=new THREE.Clock();let fpsT=0,fpsN=0,tuned=0,streamT=0;
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),1/30),t=now();
-  updateRemote(dt,t);if(G.started&&P){if(G.playing)updatePlayer(dt,t);P.mixer.update(dt);streamT-=dt;if(streamT<=0){streamT=.2;streamTerrain()}updateMonkeys(dt,t);if(G.mode==='boss')(NET.role==='guest'?guestBoss:bossAI)(dt,t);netTick(dt,t);updateShots(dt,t);updateHeroFx(dt,t);if(G.vs==='com')updateCom(dt,t);vsTick(dt);updateCamera(dt);updateRadar(t);updateCd();
+  {const keep=R;let best=null,bd=1e9;for(const k in RS){R=RS[k];updateRemote(dt,t);if(t-R.t<4){const d=P?R.pos.distanceTo(P.pos):0;if(d<bd){bd=d;best=R}}}R=best||keep}if(G.started&&P){if(G.playing)updatePlayer(dt,t);P.mixer.update(dt);streamT-=dt;if(streamT<=0){streamT=.2;streamTerrain()}updateMonkeys(dt,t);if(G.mode==='boss')(NET.role==='guest'?guestBoss:bossAI)(dt,t);netTick(dt,t);updateShots(dt,t);updateHeroFx(dt,t);if(G.vs==='com')updateCom(dt,t);vsTick(dt);updateCamera(dt);updateRadar(t);updateCd();
     if(G.portalObj){G.portalObj.ring.rotation.z+=dt*2;if(G.portalObj.pos.distanceTo(P.pos)<2.2&&G.playing){scene.remove(G.portalObj.g);G.portalObj=null;startBossFight()}}
     if(msgT>0){msgT-=dt;if(msgT<=0)$('#msg').classList.remove('on')}water.position.y=-1.4+Math.sin(t*.8)*.08;
     if(tuned<2&&G.playing){fpsT+=dt;fpsN++;if(fpsN===120){const fps=120/fpsT;fpsN=0;fpsT=0;if(fps<45&&tuned===0){DPR=Math.max(1,DPR*.7);renderer.setPixelRatio(DPR);resize();tuned=1}else if(fps<38&&tuned===1){renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});tuned=2}else tuned=2}}}
   else{const a=t*.08;camera.position.set(Math.sin(a)*30,14,Math.cos(a)*30);camera.lookAt(0,0,0)}
   renderer.render(scene,camera)}
-window.__dbg=()=>({COM:()=>COM,HOOKS,BOLTS,setHero:h=>{HERO=h;setupPlayer();refreshGadget()},menu,endVs,NET,R:()=>R,onNet,netConnect,P,G,MONKEYS,input,catchMonkey,startBossFight,hitBoss,bossPortal,TILES,startWorld});
+window.__dbg=()=>({RS,COM:()=>COM,HOOKS,BOLTS,setHero:h=>{HERO=h;setupPlayer();refreshGadget()},menu,endVs,NET,R:()=>R,onNet,netConnect,P,G,MONKEYS,input,catchMonkey,startBossFight,hitBoss,bossPortal,TILES,startWorld});
 (async function(){try{const names=Object.keys(ASSETS);let n=0;for(const k of names){await new Promise((res,rej)=>setTimeout(()=>loader.parse(b64(ASSETS[k]),'',g=>{A[k]=g;cheap(g.scene);n++;$('#lbar').style.width=(n/names.length*100)+'%';res()},rej),0))}
   A.Skeleton_Minion.animations.forEach(c=>CLIPS[c.name]=c);setupPlayer();curW=WORLDS[0];setupWorldVisuals(curW);streamTerrain(true);menu();const rm=new URLSearchParams(location.search).get('stanza');if(rm)joinRoom(rm.toUpperCase())}catch(e){console.error(e);overlay('<h1>Errore</h1><p>'+String(e&&e.message||e)+'</p>')}loop()})();
 }
