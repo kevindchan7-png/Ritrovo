@@ -1070,21 +1070,22 @@ function makeRemote(h){h=HEROES[h]?h:'ladra';const model=THREE.SkeletonUtils.clo
   const cl=P.cloud.clone();cl.visible=false;holder.add(cl);scene.add(holder);const mixer=new THREE.AnimationMixer(model);const acts={};let cur=null;
   const play=n=>{if(!n||!CLIPS[n])return;let a=acts[n];if(!a){a=acts[n]=mixer.clipAction(CLIPS[n]);if(/Attack|Hit|Death|Jump_Start|Jump_Land|Cheer/.test(n)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}}if(cur===a)return;a.reset().fadeIn(.15).play();if(cur)cur.fadeOut(.15);cur=a};
   R={holder,mixer,play,pos:V(),tpos:V(),vel:V(),face:0,tface:0,sneak:false,state:'move',cloud:cl,t:0,inv:0,pinv:0,hero:h};play('Idle')}
-function updateRemote(dt,t){if(!R)return;const k=1-Math.exp(-12*dt);R.pos.lerp(R.tpos,k);let df=R.tface-R.face;df=Math.atan2(Math.sin(df),Math.cos(df));R.face+=df*k;R.holder.position.copy(R.pos);R.holder.rotation.y=R.face;R.mixer.update(dt);R.inv-=dt;R.pinv=(R.pinv||0)-dt;R.holder.visible=G.started&&t-R.t<4;if(R.cloud.visible)R.cloud.position.y=-.2+Math.sin(t*4)*.06}
-function guestMonkey(m,dt,t){if(!m.tpos){animateMonkey(m,dt,t,0);return}const k=1-Math.exp(-10*dt);const ox=m.pos.x,oz=m.pos.z;if(m.pos.distanceTo(m.tpos)>8)m.pos.copy(m.tpos);else m.pos.lerp(m.tpos,k);let df=m.tface-m.face;df=Math.atan2(Math.sin(df),Math.cos(df));m.face+=df*k;
+function snapAt(S,delay,vel){const rt=now()-delay;let i=S.length-1;while(i>0&&S[i-1].t>rt)i--;const A=S[Math.max(0,i-1)],B=S[i];if(rt>=B.t)return{p:vel?B.p.clone().addScaledVector(vel,Math.min(rt-B.t,.15)):B.p.clone(),f:B.f};const u=clamp((rt-A.t)/Math.max(1e-3,B.t-A.t),0,1);return{p:A.p.clone().lerp(B.p,u),f:B.f}}
+function updateRemote(dt,t){if(!R)return;const k=1-Math.exp(-12*dt);if(R.snap&&R.snap.length>1){const q=snapAt(R.snap,.14,R.vel);if(R.pos.distanceTo(q.p)>8)R.pos.copy(q.p);else R.pos.lerp(q.p,1-Math.exp(-25*dt));R.tface=q.f}else R.pos.lerp(R.tpos,k);let df=R.tface-R.face;df=Math.atan2(Math.sin(df),Math.cos(df));R.face+=df*Math.min(1,dt*14);R.holder.position.copy(R.pos);R.holder.rotation.y=R.face;R.mixer.update(dt);R.inv-=dt;R.pinv=(R.pinv||0)-dt;R.holder.visible=G.started&&t-R.t<4;if(R.cloud.visible)R.cloud.position.y=-.2+Math.sin(t*4)*.06}
+function guestMonkey(m,dt,t){if(!m.tpos){animateMonkey(m,dt,t,0);return}const k=1-Math.exp(-10*dt);const ox=m.pos.x,oz=m.pos.z;const tp=m.snap&&m.snap.length>1?snapAt(m.snap,.17).p:m.tpos;if(m.pos.distanceTo(tp)>8)m.pos.copy(tp);else m.pos.lerp(tp,1-Math.exp(-20*dt));let df=m.tface-m.face;df=Math.atan2(Math.sin(df),Math.cos(df));m.face+=df*k;
   m.ground=true;animateMonkey(m,dt,t,Math.hypot(m.pos.x-ox,m.pos.z-oz)/Math.max(dt,1e-3))}
 function guestBoss(dt,t){const b=G.boss;if(!b)return;if(b.caught){if(updateBeam(b,dt))G.boss=null;return}let sp=0;
   if(b.tpos){const k=1-Math.exp(-10*dt);const ox=b.pos.x,oz=b.pos.z;if(b.pos.distanceTo(b.tpos)>6)b.pos.copy(b.tpos);else b.pos.lerp(b.tpos,k);let df=b.tface-b.face;df=Math.atan2(Math.sin(df),Math.cos(df));b.face+=df*k;sp=Math.hypot(b.pos.x-ox,b.pos.z-oz)/Math.max(dt,1e-3)}
   b.stun=(b.state==='dazed'||b.state==='ko')?1:0;const ms={isBoss:1,big:b.big,m:b.m,pos:b.pos,face:b.face,state:b.stun?'stun':b.state==='intro'?'taunt':'attack',stun:b.stun,alert:1,ground:true,squash:b.squash||0,phase:0};animateMonkey(ms,dt,t,sp);b.squash=ms.squash;if(b.state==='ko')b.m.head.rotation.z=Math.sin(t*3)*.4}
 function netTick(dt,t){if(!NET.on)return;
   if(NET.role==='host')for(const s of MSHOTS)if(!s.sent){s.sent=1;netSend('sh',{p:s.o.position.toArray().map(r2),v:[r2(s.v.x),r2(s.v.y),r2(s.v.z)],g:s.g,l:s.l,c:s.o.material.color.getHex(),sp:s.spin?1:0,sl:s.splash?1:0})}
-  NET.sendT-=dt;if(NET.sendT>0)return;NET.sendT=.125;
+  NET.sendT-=dt;if(NET.sendT>0)return;NET.sendT=1/12;
   netSend('p',{h:P.hero,p:P.pos.toArray().map(r2),v:[r2(P.vel.x),r2(P.vel.z)],f:r2(P.face),a:P.play.cur,s:P.sneak?1:0,st:P.state,fl:P.flying?1:0,ko:P.hp<=0?1:0});
   if(NET.role==='host'&&G.started){const ms=MONKEYS.map(m=>[m.id,r2(m.pos.x),r2(m.pos.y),r2(m.pos.z),r2(m.face),m.stun>0?5:(SCI[m.state]||0),r2(m.alert),m.ci,m.kind,m.caught?1:0,m.wind?1:0]);
     const B=G.boss;netSend('s',{vs:G.vs?1:0,sc:[G.score.me,G.score.op],tl:Math.round(G.vsT),c:G.caught,mode:G.mode,wi:G.wi,m:ms,b:B?[r2(B.pos.x),r2(B.pos.y),r2(B.pos.z),r2(B.face),B.state,B.hp,B.caught?1:0,B.m.g.visible?1:0]:null})}}
 function findM(id){return MONKEYS.find(m=>m.id===id)}
 function onNet(d){const t=now();
-  if(d.t==='p'){if(R&&d.h&&R.hero!==d.h){scene.remove(R.holder);R=null}if(!R)makeRemote(d.h);const fresh=t-R.t>3;R.tpos.set(d.p[0],d.p[1],d.p[2]);if(fresh||R.pos.distanceTo(R.tpos)>15)R.pos.copy(R.tpos);R.vel.set(d.v[0],0,d.v[1]);R.tface=d.f;R.play(d.a);R.sneak=!!d.s;R.state=d.st;R.cloud.visible=!!d.fl;R.ko=!!d.ko;if(fresh)msg('👥 Il tuo amico è in gioco!',2.5);R.t=t;return}
+  if(d.t==='p'){if(R&&d.h&&R.hero!==d.h){scene.remove(R.holder);R=null}if(!R)makeRemote(d.h);const fresh=t-R.t>3;R.tpos.set(d.p[0],d.p[1],d.p[2]);(R.snap=R.snap||[]).push({t,p:R.tpos.clone(),f:d.f});if(R.snap.length>14)R.snap.shift();if(fresh)R.snap.length=0;if(fresh||R.pos.distanceTo(R.tpos)>15)R.pos.copy(R.tpos);R.vel.set(d.v[0],0,d.v[1]);R.tface=d.f;R.play(d.a);R.sneak=!!d.s;R.state=d.st;R.cloud.visible=!!d.fl;R.ko=!!d.ko;if(fresh)msg('👥 Il tuo amico è in gioco!',2.5);R.t=t;return}
   if(d.t==='hi'){if(NET.role==='host'){if(G.started)netSend('go',{wi:G.wi,boss:G.mode==='boss',vs:G.vs==='net'?1:0});else netSend('wait',{})}return}
   if(d.t==='wait'){overlay(`<h1 style="font-size:24px">CONNESSO ✅</h1><div class="sub">STANZA ${NET.code}</div><p style="text-align:center">Aspetta che il tuo amico scelga il mondo…</p>`);return}
   if(d.t==='go'){if(NET.role==='guest'){SFX.init();G.vsNext=d.vs?'net':null;_startWorld(d.wi,d.boss)}return}
@@ -1095,7 +1096,7 @@ function onNet(d){const t=now();
     G.caught=d.c;if(d.vs&&G.vs){G.score.me=d.sc[1];G.score.op=d.sc[0];G.vsT=d.tl}const seen=new Set();
     for(const a of d.m){const [id,x,y,z,f,sc,al,ci,kind,cg,wd]=a;seen.add(id);let m=NET.proxies.get(id);
       if(!m){if(cg)continue;m=spawnMonkey(V(x,y,z),kind,ci);if(!m)continue;m.id=id;NET.proxies.set(id,m)}
-      if(!m.tpos)m.tpos=V();m.tpos.set(x,y,z);m.tface=f;m.state=SCN[sc];m.stun=sc===5?1:0;m.alert=al;m.wind=wd;
+      if(!m.tpos)m.tpos=V();m.tpos.set(x,y,z);m.tface=f;(m.snap=m.snap||[]).push({t:now(),p:V(x,y,z),f});if(m.snap.length>10)m.snap.shift();m.state=SCN[sc];m.stun=sc===5?1:0;m.alert=al;m.wind=wd;
       if(cg&&!m.caught){NET.applying=1;catchMonkey(m);NET.applying=0}}
     for(const [id,m] of NET.proxies)if(!seen.has(id)){if(!m.caught){scene.remove(m.m.g);const i=MONKEYS.indexOf(m);if(i>=0)MONKEYS.splice(i,1)}NET.proxies.delete(id)}
     if(d.b&&G.boss){const B=G.boss;if(!B.tpos)B.tpos=B.pos.clone();B.tpos.set(d.b[0],d.b[1],d.b[2]);B.tface=d.b[3];B.state=d.b[4];if(B.hp!==d.b[5]){B.hp=d.b[5];$('#bossfill').style.width=Math.max(0,B.hp/B.maxhp*100)+'%'}B.m.g.visible=!!d.b[7];if(d.b[6]&&!B.caught){NET.applying=1;catchMonkey(B);NET.applying=0}}
