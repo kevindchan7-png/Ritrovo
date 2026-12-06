@@ -54,7 +54,7 @@ body.swipe #swz,body.swipe #swHint{display:block}body.swipe #bA,body.swipe #bB{d
   <div id="btns"><div class="b" id="bA">PASSA<small>J</small></div><div class="b" id="bB">TIRA<small>K · tieni</small></div><div class="b" id="bC">SCATTO<small>L</small></div></div>
 </div>
 <div id="ban"></div>
-<div class="ov" id="menu"><div class="card"><h1>CALCIO DELLA GIUNGLA</h1><div class="sub">5 CONTRO 5 · SCIMMIE IN CAMPO</div><div id="mbody"></div></div></div>
+<div class="ov" id="menu"><div class="card"><h1>CALCIO DELLA GIUNGLA</h1><div class="sub">5 CONTRO 5 · SCIMMIE IN CAMPO</div><p id="zooInfo" style="text-align:center;margin:6px 0;font-weight:700"></p><script>try{const z=JSON.parse(localStorage.getItem("sif_zoo")||"[]");const e=document.getElementById("zooInfo");if(e)e.innerHTML=z.length?"🐒 In squadra giocano le scimmie che hai catturato: <b>"+z.slice(-5).map(q=>q.n).join(", ")+"</b>":"🐒 Cattura scimmie in <b>Scimmie in Fuga</b>: entreranno nella tua squadra!"}catch(e){}</script><div id="mbody"></div></div></div>
 <div class="ov hidden" id="end"><div class="card"><h1 id="endT">FINE</h1><p id="endS" style="font-size:26px;font-weight:900;margin:14px 0"></p><button class="btn" id="again">Rivincita</button><p id="endWait">La rivincita la fa partire il tuo amico.</p><button class="btn alt" id="toMenu">Menu</button></div></div>
 <script src="lib/54aa9c3d83f6.js"></script>
 <script src="lib/7a7802bf4f08.js"></script>
@@ -154,7 +154,7 @@ const parts=[];function confetti(x,z,cols){for(let i=0;i<70;i++){const m=new THR
 /* ---------- stato ---------- */
 const S={diff:+(localStorage.getItem('calcio_diff')||1),half:1,st:{sh:[0,0],ps:[0,0]},slow:0,phase:'menu',t:HALF*2,sc:[0,0],P:[],ball:{pos:V(0,BR,0),vel:V(),owner:null,free:0,last:null,fire:0,spin:0},sel:[null,null],sup:[0,0],golden:false,phT:0,kickN:0,human:[true,false],kick:0};
 const NET={on:false,role:null,ch:null,sb:null,code:'',ready:false,sendT:0,inp:{x:0,z:0,a:0,b:0,c:0},prev:{a:0,b:0,c:0},lastIn:0};
-function makePlayers(){S.P.forEach(p=>scene.remove(p.m.g));S.P=[];for(let t=0;t<2;t++)for(let i=0;i<5;i++){const gk=i===0;S.P.push({team:t,i,id:t*5+i,role:ROLES[i],name:NAMES[t][i],pos:V(),vel:V(),face:0,stun:0,slide:0,sdir:0,cd:0,charge:0,stam:1,hold:0,cel:0,kickA:0,dive:0,m:makeMonkey(t,gk,gk?1:i+1),walk:0,tpos:V(),tface:0,st:0})}}
+function makePlayers(){S.P.forEach(p=>scene.remove(p.m.g));S.P=[];for(let t=0;t<2;t++)for(let i=0;i<5;i++){const gk=i===0;const zz=(()=>{try{return JSON.parse(localStorage.getItem('sif_zoo')||'[]')}catch(e){return[]}})().slice(-5);const zm=t===0&&zz[i];const KS={ninja:[1.12,1],lottatore:[1,1.2],fionda:[1,1.15],vedetta:[1.06,1],prof:[1.03,1.05],dormiglione:[.94,1.1],steal:[1.08,1],buccia:[1.04,1]};const kst=zm&&KS[zm.k]||[1,1];S.P.push({spdK:kst[0],shK:kst[1],kindZ:zm?zm.k:'',team:t,i,id:t*5+i,role:ROLES[i],name:zm?zm.n:NAMES[t][i],pos:V(),vel:V(),face:0,stun:0,slide:0,sdir:0,cd:0,charge:0,stam:1,hold:0,cel:0,kickA:0,dive:0,m:makeMonkey(t,gk,gk?1:i+1),walk:0,tpos:V(),tface:0,st:0})}}
 function homeOf(p){const d=TEAMS[p.team].dir,h=HOME[p.i];return V(h[0]*d,0,h[1]*d)}
 function resetKickoff(team){const b=S.ball;b.pos.set(0,BR,0);b.vel.set(0,0,0);b.owner=null;b.fire=0;b.free=0;
   for(const p of S.P){p.pos.copy(homeOf(p));p.vel.set(0,0,0);p.face=TEAMS[p.team].dir>0?Math.PI/2:-Math.PI/2;p.stun=p.slide=p.charge=p.cel=p.dive=p.lunge=p.aHold=p.prot=p.tcd=0;p.stam=1}
@@ -198,7 +198,7 @@ function localInput(){let x=joy.x,y=joy.y;if(keys.KeyA||keys.ArrowLeft)x-=1;if(k
 function mates(p){return S.P.filter(q=>q.team===p.team&&q!==p)}
 function opps(t){return S.P.filter(q=>q.team!==t)}
 function goalX(t){return TEAMS[t].dir*HW}
-function kick(p,dx,dz,pow,lift,fireOn){const b=S.ball;const L=Math.hypot(dx,dz)||1;b.owner=null;b.free=.22;b.last=p;b.vel.set(dx/L*pow,lift,dz/L*pow);b.pos.y=Math.max(b.pos.y,BR+.05);b.fire=fireOn?1:0;p.kickA=.3;S.kickN++;SFX.kick(fireOn?.6:1);if(fireOn)SFX.sup()}
+function kick(p,dx,dz,pow,lift,fireOn){const b=S.ball;pow*=(p.shK||1);const L=Math.hypot(dx,dz)||1;b.owner=null;b.free=.22;b.last=p;b.vel.set(dx/L*pow,lift,dz/L*pow);b.pos.y=Math.max(b.pos.y,BR+.05);b.fire=fireOn?1:0;p.kickA=.3;S.kickN++;SFX.kick(fireOn?.6:1);if(fireOn)SFX.sup()}
 function bestMate(p,dx,dz){let best=null,bs=-1e9;if(Math.hypot(dx,dz)<.2){dx=Math.sin(p.face);dz=Math.cos(p.face)}const L=Math.hypot(dx,dz);dx/=L;dz/=L;
   for(const q of mates(p)){const vx=q.pos.x-p.pos.x,vz=q.pos.z-p.pos.z,d=Math.hypot(vx,vz);if(d<2)continue;const cos=(vx*dx+vz*dz)/d;if(cos<.35)continue;let s=cos*12-d*.25;if(q.role==='gk')s-=8;
     for(const o of opps(p.team)){const t=clamp(((o.pos.x-p.pos.x)*vx+(o.pos.z-p.pos.z)*vz)/(d*d),0,1);const cx=p.pos.x+vx*t-o.pos.x,cz=p.pos.z+vz*t-o.pos.z;if(Math.hypot(cx,cz)<1.2)s-=5}if(s>bs){bs=s;best=q}}
@@ -282,7 +282,7 @@ function simulate(dt){const b=S.ball;
     if(p.slide>0)continue;
     const m=Math.hypot(w.x,w.z);if(m>1){w.x/=m;w.z/=m}else if(!human&&m>0){const k=clamp(m/1.5,0,1);w.x=w.x/m*k;w.z=w.z/m*k}
     const sprint=w.sprint&&p.stam>.05&&m>.1;p.stam=clamp(p.stam+(sprint?-.4:.22)*dt,0,1);
-    let spd=(p.role==='gk'?(p.dive>0?10*(!S.human[p.team]?DIFF[S.diff].gk:1):7):sprint?8.6:6.3)*(b.owner===p?.9:1)*(!S.human[p.team]&&p.role!=='gk'?DIFF[S.diff].spd:1);
+    let spd=(p.spdK||1)*(p.role==='gk'?(p.dive>0?10*(!S.human[p.team]?DIFF[S.diff].gk:1):7):sprint?8.6:6.3)*(b.owner===p?.9:1)*(!S.human[p.team]&&p.role!=='gk'?DIFF[S.diff].spd:1);
     const k=Math.min(1,dt*10);p.vel.x+=(w.x*spd-p.vel.x)*k;p.vel.z+=(w.z*spd-p.vel.z)*k;p.pos.addScaledVector(p.vel,dt);
     if(Math.hypot(p.vel.x,p.vel.z)>.5){const a=Math.atan2(p.vel.x,p.vel.z);let df=a-p.face;df=Math.atan2(Math.sin(df),Math.cos(df));p.face+=df*Math.min(1,dt*14)}
     else if(p.role==='gk'){p.face=TEAMS[p.team].dir>0?Math.PI/2:-Math.PI/2}
@@ -429,6 +429,9 @@ const q=new URLSearchParams(location.search).get('stanza');if(q&&/^[A-Za-z]{4}$/
 window.__dbg={S,NET,startMatch,simulate,goal,get inpH(){return inpH},switchSel,selT};
 }
 </script>
+
+
+
 <script>/* Inviti dentro Ritrovo: lista amici + messaggio in chat con il tasto per entrare */
 (function(){
   const URL_='https://zpsgrerlehpqzcqecbvx.supabase.co',KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';let sb=null;
