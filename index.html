@@ -858,6 +858,7 @@ function subscribeAll(){
   pres
     .on('broadcast',{event:'mv'},({payload})=>{if(window.PZ)PZ.move(payload)})
     .on('broadcast',{event:'fx'},({payload})=>{if(window.PZ)PZ.fx(payload)})
+    .on('broadcast',{event:'mg'},({payload})=>{if(window.PZ&&PZ.mg)PZ.mg(payload)})
     .subscribe(async s=>{if(s==='SUBSCRIBED')await trackMe()})}
 let lastZone='Piazza';
 async function trackMe(){if(!S.pres)return;const p=window.PZ?PZ.myPos():{x:0,z:6,f:Math.PI};await S.pres.track({name:S.me.display_name,avatar:S.me.avatar,color:S.me.color,role:S.me.role,zone:lastZone,x:p.x,z:p.z,f:p.f,w:p.w||'piazza',v:localStorage.getItem('rv_veh')||'',pt:localStorage.getItem('rv_pet')||'',hs:(()=>{try{const h=JSON.parse(localStorage.getItem('rv_house_'+S.me.id)||'{}');return{lv:h.lv||1,m:h.m||0}}catch(e){return null}})()})}
@@ -961,7 +962,7 @@ function initPiazza(){
       const birds=[];const bm=new THREE.MeshBasicMaterial({color:0x2a2a3a,side:THREE.DoubleSide});for(let i=0;i<7;i++){const g=new THREE.Group();for(const sx of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(.7,.22),bm);w.position.x=sx*.35;g.add(w)}s.add(g);birds.push({g,a:Math.random()*6.28,r:18+Math.random()*20,y:16+Math.random()*10,sp:.15+Math.random()*.15,cx:(Math.random()-.5)*30,cz:(Math.random()-.5)*30})}
       W.birds=birds})()}catch(e){console.warn('dettagli',e)}
     W.disco=[0xff4fa0,0x4fc3ff,0xffe04f,0x8f5bff].map((c,i)=>{const g=glow(c,5);g.position.set(-6+i*4,6,32);s.add(g);return g});
-    try{buildCity(s)}catch(e){console.error('citta',e)}
+    try{buildCity(s)}catch(e){console.error('citta',e)}try{buildMiniSpots(s)}catch(e){console.error('mini',e)}
     ZONES.forEach(z=>{const o=new THREE.Object3D();o.position.set(z.x,0,z.z);s.add(o);label(`${z.e} ${esc(z.n)}`,o,z.n==='Case'?2:9,'zone',null,'piazza')});
     return W}
   function houseSlot(i){const row=Math.floor(i/6),col=i%6;return{x:-25+col*10,z:-24-row*12}}
@@ -1127,7 +1128,7 @@ function initPiazza(){
     if(n===near)return;near=n;const zb=$('#zonebox');if(!n||busy){zb.classList.add('hidden');return}
     if(n.visit){const p=S.profiles[n.visit];zb.innerHTML=`<h3>🏠 Casa di ${esc(p?p.display_name:'')}</h3><p>${S.online[n.visit]?'🟢 È online adesso':'Ora non è in casa'}</p><button class="btn" id="zAct">💬 Scrivigli</button>`;zb.classList.remove('hidden');$('#zAct').onclick=()=>openDM(n.visit);return}
     zb.innerHTML=n.soon?`<p style="margin:0;color:var(--ink)">${esc(n.soon)}</p>`:`<button class="btn" id="zAct" style="margin:0">${esc(n.label)}</button>`;zb.classList.remove('hidden');
-    if(!n.soon)$('#zAct').onclick=()=>{zb.classList.add('hidden');if(n.href)location.href=n.href;else if(n.to)goWorld(n.to,n.to==='piazza'?(myWorldExit||{x:0,z:8}):{x:0,z:3});else if(n.game==='cups')cupsGame();else if(n.game==='dance')danceGame();else if(n.game==='shop')shop();else if(n.diary)diary()}}
+    if(!n.soon)$('#zAct').onclick=()=>{zb.classList.add('hidden');if(n.href)location.href=n.href;else if(n.to)goWorld(n.to,n.to==='piazza'?(myWorldExit||{x:0,z:8}):{x:0,z:3});else if(n.game==='cups')cupsGame();else if(n.game==='dance')danceGame();else if(n.game==='shop')shop();else if(n.game==='mini')miniMenu();else if(n.diary)diary()}}
   const clock=new THREE.Clock();const v=new THREE.Vector3();
   /* ===== Mondo tondo, isole nel cielo, mercato, mezzi e cani ===== */
   const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -1336,13 +1337,73 @@ function initPiazza(){
     gateChk-=dt;if(gateChk<=0&&W.gates){gateChk=1;W.gates.forEach(g=>{const o=gateOpen(g.k);if(o!==g.open){g.open=o;g.door.visible=!o;const i=W.cols.indexOf(g.col);if(o&&i>=0)W.cols.splice(i,1);if(!o&&i<0)W.cols.push(g.col);if(o&&g.k!=='S'&&g.seen)toast('🔓 Si è aperta la porta: '+g.n,null,3500);g.seen=1}})}
     gateMsgT=Math.max(0,gateMsgT-dt);if(me&&W.gates&&gateMsgT<=0)for(const g of W.gates)if(!g.open&&Math.hypot(me.pos.x-g.x,me.pos.z-g.z)<7.5){toast('🔒 '+g.n+': per aprirla '+g.need,null,3500);gateMsgT=5;break}}
   function canWrapTo(x,z){const r=Math.hypot(x,z);if(r<WALL_R)return true;const k=district(x,z);const g=W.gates&&W.gates.find(q=>q.k===k);return !g||g.open}
+  /* ===== Giochi di gruppo in piazza: Nascondino, Guardie e ladri, Caccia alle scimmie ===== */
+  const MG={on:false};const JAIL={x:5,z:-5};let mgHud=null,mgTagCd=0;
+  const mgName=id=>id===S.me.id?'Tu':(S.profiles[id]&&S.profiles[id].display_name||'Amico');
+  function mgSend(p){try{S.pres&&S.pres.send({type:'broadcast',event:'mg',payload:Object.assign({from:S.me.id},p)})}catch(e){}}
+  function mgHudSet(h){if(!mgHud){mgHud=document.createElement('div');mgHud.id='mgHud';mgHud.style.cssText='position:fixed;top:calc(env(safe-area-inset-top) + 54px);left:50%;transform:translateX(-50%);z-index:30;background:rgba(20,22,48,.88);color:#fff;font:800 14px system-ui;padding:8px 14px;border-radius:14px;text-align:center;pointer-events:none;max-width:90vw';document.body.appendChild(mgHud)}mgHud.innerHTML=h;mgHud.style.display=h?'':'none'}
+  const mgFreeze=()=>MG.on&&((MG.game==='hide'&&MG.phase==='prep'&&MG.roles[S.me.id]==='seek')||(MG.game==='cops'&&MG.phase==='prep'&&MG.roles[S.me.id]==='cop')||(MG.game==='cops'&&MG.jailed&&MG.jailed[S.me.id]));
+  function miniMenu(){const on=Object.keys(S.online).filter(id=>(S.online[id].w||'piazza')==='piazza');
+    sheet(`<h3 style="margin:0 0 4px">🎪 Giochi di gruppo</h3><p class="sub" style="white-space:normal;margin:0 0 10px">Amici in piazza adesso: <b>${on.length}</b>${on.length?' ('+on.map(id=>esc(mgName(id))).join(', ')+')':''}. Chi tocca il gioco lo propone a tutti.</p>
+      <button class="btn" id="mgHide">🙈 Nascondino <small style="display:block;font-weight:600;opacity:.8">uno cerca, gli altri si nascondono in città</small></button>
+      <button class="btn" id="mgCops" style="background:#3a6ad8">🚓 Guardie e ladri <small style="display:block;font-weight:600;opacity:.8">le guardie arrestano, i ladri liberano gli amici in prigione</small></button>
+      <button class="btn" id="mgSolo" style="background:#6a9a3a">🐒 Caccia alle scimmie <small style="display:block;font-weight:600;opacity:.8">da solo: trova le 6 scimmiette nascoste in 90 secondi</small></button>
+      <button class="btn ghost" id="mgX">Chiudi</button>`);
+    $('#mgX').onclick=closeSheet;$('#mgSolo').onclick=()=>{closeSheet();mgSolo()};
+    [['#mgHide','hide'],['#mgCops','cops']].forEach(([b,g])=>$(b).onclick=()=>{closeSheet();if(!on.length){toast('Nessun amico in piazza adesso: invitali dalla chat, oppure gioca alla Caccia alle scimmie!',null,4000);return}
+      MG.lobby={game:g,host:S.me.id,players:new Set([S.me.id])};mgSend({t:'inv',game:g});mgLobby()})}
+  function mgLobby(){const L=MG.lobby;if(!L)return;const n=L.game==='hide'?'🙈 Nascondino':'🚓 Guardie e ladri';
+    sheet(`<h3 style="margin:0 0 6px">${n}</h3><p class="sub" style="white-space:normal">Giocatori: ${[...L.players].map(id=>'<b>'+esc(mgName(id))+'</b>').join(', ')}</p><p class="sub" style="white-space:normal">Aspetta che gli amici tocchino l'invito, poi inizia.</p>
+      <button class="btn" id="mgGo" ${L.players.size<2?'disabled style="opacity:.5"':''}>▶️ Inizia (${L.players.size} giocatori)</button><button class="btn ghost" id="mgCan">Annulla</button>`);
+    $('#mgCan').onclick=()=>{MG.lobby=null;closeSheet();mgSend({t:'cancel'})};$('#mgGo').onclick=()=>{if(L.players.size<2)return;closeSheet();const ids=[...L.players].sort(()=>Math.random()-.5);const roles={};
+      if(L.game==='hide'){ids.forEach((id,i)=>roles[id]=i===0?'seek':'hide')}else{ids.forEach((id,i)=>roles[id]=i<Math.max(1,Math.floor(ids.length/3))?'cop':'thief')}
+      const msg={t:'start',game:L.game,roles,at:Date.now()+800,prep:L.game==='hide'?20:8,dur:L.game==='hide'?120:150};mgSend(msg);MG.lobby=null;mgStart(msg)}}
+  function mgStart(m){Object.assign(MG,{on:true,game:m.game,roles:m.roles,at:m.at,prep:m.prep,dur:m.dur,phase:'prep',found:{},jailed:{},host:m.from||S.me.id});
+    const r=MG.roles[S.me.id];if(!r){MG.on=false;return}
+    toast(m.game==='hide'?(r==='seek'?'🙈 Tocca a te cercare! Conta fino a 20…':'🏃 Nasconditi in città! Hai 20 secondi'):(r==='cop'?'🚓 Sei una GUARDIA: arresta i ladri toccandoli!':'🦹 Sei un LADRO: scappa e libera gli amici dalla prigione!'),null,5000);beep()}
+  function mgEnd(win,why){if(!MG.on)return;MG.on=false;mgHudSet('');Object.values(others).forEach(o=>{if(o.l&&o.l.d)o.l.d.style.visibility=''});const r=MG.roles[S.me.id];const mine=(win==='seek'&&r==='seek')||(win==='hide'&&r==='hide')||(win==='cops'&&r==='cop')||(win==='thieves'&&r==='thief');
+    sheet(`<h3 style="margin:0">${mine?'🏆 Avete vinto!':'😅 Hanno vinto gli altri'}</h3><p>${esc(why)}</p>${mine?'<p><b style="color:var(--gold)">+15 🪙</b></p>':''}<button class="btn" id="mgOk">Ok</button>`);$('#mgOk').onclick=closeSheet;if(mine)addCoins(15,'gioco di gruppo')}
+  function mgOn(p){if(!S.me)return;
+    if(p.t==='inv'){const n=p.game==='hide'?'🙈 Nascondino':'🚓 Guardie e ladri';toast(`<div class="grow"><b>${esc(mgName(p.from))}</b> propone <b>${n}</b> in piazza! Tocca per giocare</div>`,()=>{mgSend({t:'join',to:p.from});toast('✅ Sei dentro! Aspetta che inizi',null,2500)},9000);beep();return}
+    if(p.t==='join'&&MG.lobby&&p.to===S.me.id){MG.lobby.players.add(p.from);mgLobby();return}
+    if(p.t==='cancel'){return}
+    if(p.t==='start'){mgStart(p);return}
+    if(!MG.on)return;
+    if(p.t==='tag'){if(MG.game==='hide'){MG.found[p.id]=1;toast('👀 '+esc(mgName(p.id))+' è stato trovato!',null,2000)}else{MG.jailed[p.id]=1;toast('🚓 '+esc(mgName(p.id))+' è in prigione!',null,2000);if(p.id===S.me.id&&me){me.pos.set(JAIL.x,0,JAIL.z);sendMove(true)}}return}
+    if(p.t==='free'){MG.jailed={};toast('🔓 '+esc(mgName(p.from))+' ha liberato i ladri!',null,2500);return}
+    if(p.t==='end'){mgEnd(p.win,p.why);return}}
+  let soloF=null;
+  function mgSolo(){if(!W.folk)return;const mk=W.folk.filter(f=>f.k==='monkey');const spots=[];let tries=0;while(spots.length<6&&tries++<400){const a=Math.random()*Math.PI*2,r=20+Math.random()*80;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!canWrapTo(x,z))continue;spots.push([x,z])}
+    soloF=mk.slice(0,6).map((f,i)=>{const s=spots[i]||[10,10];const o={f,home:f.home.clone(),found:false};f.home.set(s[0],0,s[1]);f.m.position.set(s[0],0,s[1]);f.tgt.copy(f.home);f.hidden=true;return o});
+    Object.assign(MG,{on:true,game:'solo',at:Date.now(),prep:0,dur:90,phase:'play',roles:{[S.me.id]:'seek'},found:{}});toast('🐒 Trova le 6 scimmiette nascoste in città! Segui le risatine 🙈',null,4000)}
+  function mgTick(dt){if(!MG.on||!me)return;const t=(Date.now()-MG.at)/1000;mgTagCd-=dt;
+    if(MG.phase==='prep'&&t>=MG.prep){MG.phase='play';if(MG.roles[S.me.id]==='seek'||MG.roles[S.me.id]==='cop')toast('🔎 VIA! Vai a cercarli!',null,2500);else toast('⏱️ Il cercatore è partito!',null,2000)}
+    const left=Math.max(0,Math.ceil(MG.prep+MG.dur-t));const r=MG.roles[S.me.id];
+    if(MG.game==='solo'){const n=soloF.filter(o=>o.found).length;mgHudSet(`🐒 Scimmiette trovate ${n}/6 · ⏱️ ${left}s`);
+      for(const o of soloF){if(o.found)continue;if(Math.hypot(me.pos.x-o.f.m.position.x,me.pos.z-o.f.m.position.z)<3){o.found=true;o.f.m.position.y=1;beep();addCoins(5,'scimmietta trovata');toast('🐒 Trovata!',null,1200)}}
+      const all=soloF.every(o=>o.found);if(all||left<=0){MG.on=false;mgHudSet('');soloF.forEach(o=>{o.f.home.copy(o.home);o.f.hidden=false});sheet(`<h3 style="margin:0">${all?'🏆 Le hai trovate tutte!':'⏱️ Tempo scaduto'}</h3><p>Scimmiette trovate: ${soloF.filter(o=>o.found).length}/6</p><button class="btn" id="mgOk">Ok</button>`);$('#mgOk').onclick=closeSheet}return}
+    const ids=Object.keys(MG.roles);const near=id=>{if(id===S.me.id)return me.pos;const o=others[id];return o?o.pos:null};
+    if(MG.game==='hide'){const hiders=ids.filter(id=>MG.roles[id]==='hide');const nf=hiders.filter(id=>MG.found[id]).length;
+      mgHudSet(MG.phase==='prep'?(r==='seek'?`🙈 Conta… ${Math.ceil(MG.prep-t)}`:`🏃 Nasconditi! ${Math.ceil(MG.prep-t)}`):`🙈 Trovati ${nf}/${hiders.length} · ⏱️ ${left}s`);
+      if(r==='seek'){Object.entries(others).forEach(([id,o])=>{if(o.l&&o.l.d)o.l.d.style.visibility=MG.roles[id]==='hide'&&!MG.found[id]?'hidden':''});
+        if(MG.phase==='play'&&mgTagCd<=0)for(const id of hiders){if(MG.found[id])continue;const p=near(id);if(p&&Math.hypot(p.x-me.pos.x,p.z-me.pos.z)<2.4){MG.found[id]=1;mgSend({t:'tag',id});toast('👀 Trovato '+esc(mgName(id))+'!',null,1500);beep();mgTagCd=.5}}}
+      if(MG.host===S.me.id||r==='seek'){if(hiders.every(id=>MG.found[id])){mgSend({t:'end',win:'seek',why:'Il cercatore ha trovato tutti!'});mgEnd('seek','Il cercatore ha trovato tutti!')}else if(left<=0){mgSend({t:'end',win:'hide',why:'Tempo scaduto: i nascosti vincono!'});mgEnd('hide','Tempo scaduto: i nascosti vincono!')}}}
+    else if(MG.game==='cops'){const th=ids.filter(id=>MG.roles[id]==='thief');const nj=th.filter(id=>MG.jailed[id]).length;
+      mgHudSet(MG.phase==='prep'?(r==='cop'?`🚓 Le guardie partono tra ${Math.ceil(MG.prep-t)}`:`🦹 Scappa! ${Math.ceil(MG.prep-t)}`):`🚓 In prigione ${nj}/${th.length} · ⏱️ ${left}s${r==='thief'&&MG.jailed[S.me.id]?' · 🔒 aspetta che ti liberino':''}`);
+      if(r==='cop'&&MG.phase==='play'&&mgTagCd<=0)for(const id of th){if(MG.jailed[id])continue;const p=near(id);if(p&&Math.hypot(p.x-me.pos.x,p.z-me.pos.z)<2.2){MG.jailed[id]=1;mgSend({t:'tag',id});toast('🚓 Arrestato '+esc(mgName(id))+'!',null,1500);beep();mgTagCd=.6}}
+      if(r==='thief'&&!MG.jailed[S.me.id]&&nj>0&&Math.hypot(me.pos.x-JAIL.x,me.pos.z-JAIL.z)<3){MG.jailed={};mgSend({t:'free'});toast('🔓 Hai liberato tutti!',null,2000)}
+      if(r==='thief'&&MG.jailed[S.me.id]&&Math.hypot(me.pos.x-JAIL.x,me.pos.z-JAIL.z)>2){me.pos.set(JAIL.x,0,JAIL.z)}
+      if(MG.host===S.me.id){if(th.length&&th.every(id=>MG.jailed[id])){mgSend({t:'end',win:'cops',why:'Tutti i ladri sono in prigione!'});mgEnd('cops','Tutti i ladri sono in prigione!')}else if(left<=0){mgSend({t:'end',win:'thieves',why:'Tempo scaduto: i ladri sono scappati!'});mgEnd('thieves','Tempo scaduto: i ladri sono scappati!')}}}}
+  function buildMiniSpots(s){W.spots.push({x:0,z:5.5,r:2.2,game:'mini',label:'🎪 Giochi di gruppo'});const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,32),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(0,.05,5.5);s.add(ring);
+    const jail=new THREE.Group();jail.position.set(JAIL.x,0,JAIL.z);s.add(jail);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const b=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.6,6),new THREE.MeshLambertMaterial({color:0x555566}));b.position.set(Math.cos(a)*2.2,1.3,Math.sin(a)*2.2);jail.add(b)}
+    try{label('🚓 Prigione',jail,3.2,'',null,'piazza')}catch(e){}}
 
   function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(!active||!W)return;resize();
     const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
     const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const wx=fx*-iz+(-fz)*ix,wz=fz*-iz+fx*ix;const mag=Math.hypot(wx,wz);
-    if(mag>.1&&!busy){const sp=W.indoor?4.5:(myVeh&&ITEM(myVeh)?ITEM(myVeh).spd:7);me.pos.x+=wx*sp*dt;me.pos.z+=wz*sp*dt;const tf=Math.atan2(wx,wz);let d=tf-me.face;d=Math.atan2(Math.sin(d),Math.cos(d));me.face+=d*Math.min(1,12*dt);me.dance=false;me.play(me.vehId?'Idle':'Running_A')}
+    if(mag>.1&&!busy&&!mgFreeze()){const sp=W.indoor?4.5:(myVeh&&ITEM(myVeh)?ITEM(myVeh).spd:7);me.pos.x+=wx*sp*dt;me.pos.z+=wz*sp*dt;const tf=Math.atan2(wx,wz);let d=tf-me.face;d=Math.atan2(Math.sin(d),Math.cos(d));me.face+=d*Math.min(1,12*dt);me.dance=false;me.play(me.vehId?'Idle':'Running_A')}
     else if(me.dance)me.play('Cheer');else if(!(me.a_wave>performance.now()))me.play('Idle');
-    if(me.isl==null&&!me.fly&&!(myVeh==='nuvola'&&me.pos.y>.5))collide(me.pos);pzTick(dt);cityTick(dt);me.holder.position.copy(me.pos);me.holder.rotation.y=me.face;me.mixer.update(dt);sendMove(false);if(!busy)updateNear();
+    if(me.isl==null&&!me.fly&&!(myVeh==='nuvola'&&me.pos.y>.5))collide(me.pos);pzTick(dt);cityTick(dt);mgTick(dt);me.holder.position.copy(me.pos);me.holder.rotation.y=me.face;me.mixer.update(dt);sendMove(false);if(!busy)updateNear();
     if(!W.indoor){let zn='Piazza';for(const z of ZONES)if(Math.hypot(me.pos.x-z.x,me.pos.z-z.z)<z.r)zn=z.n;if(zn!==myZone){myZone=zn;lastZone=zn;$('#zoneName').textContent='📍 '+zn;trackMe();sendMove(true)}}
     else if(myZone!==W.name){myZone=W.name;$('#zoneName').textContent='📍 '+W.name}
     for(const id in others){const o=others[id];o.pos.lerp(o.tgt,Math.min(1,dt*8));const mv=o.pos.distanceTo(o.tgt)>.05||o.moving;o.a.holder.position.copy(o.pos);o.a.holder.rotation.y=o.face;o.a.play(o.a.vehId?'Idle':mv?'Running_A':o.dance?'Cheer':'Idle');o.a.mixer.update(dt)}
@@ -1357,7 +1418,7 @@ function initPiazza(){
     const CW=canvas.clientWidth,CH=canvas.clientHeight;for(const L of labels){if(L.w&&L.w!=='*'&&L.w!==W.id){if(L.d.style.display!=='none')L.d.style.display='none';continue}
       v.setFromMatrixPosition(L.obj.matrixWorld);v.y+=L.y;v.project(camera);const vis=v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2;L.d.style.display=vis?'':'none';if(!vis)continue;
       const x=Math.round((v.x+1)/2*CW),y=Math.round((1-v.y)/2*CH);if(x!==L.lx||y!==L.ly){L.lx=x;L.ly=y;L.d.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`}}}
-  const PZ=window.PZ={sync,move,fx,houses:()=>{houses_();familyWall()},active:a=>{active=a;if(a){resize();clock.getDelta()}},
+  const PZ=window.PZ={mg:p=>mgOn(p),sync,move,fx,houses:()=>{houses_();familyWall()},active:a=>{active=a;if(a){resize();clock.getDelta()}},
     myPos:()=>me?{x:me.pos.x,z:me.pos.z,f:me.face,w:wid()}:{x:0,z:6,f:Math.PI,w:'piazza'},
     rebuildMe:()=>{if(!me)return;const p=me.pos,f=me.face;W.scene.remove(me.holder);const n=makeActor(S.me.avatar,W.scene);Object.assign(me,n);me.pos=p;me.face=f;me.l.obj=me.holder},coins:coinsPill,_go:(x,z)=>{me.pos.set(x,0,z)},_w:()=>W.id,_near:()=>near&&(near.label||near.soon||near.visit)};
 }
