@@ -1822,7 +1822,7 @@ function initPiazza(){
       a.holder.position.copy(v.pos);v.bub=null;VIL.push(v);if(REL[id]==null)REL[id]=10+Math.floor(r()*15)}}
   const hearts=n=>{const h=Math.round(n/20);return'❤️'.repeat(h)+'🤍'.repeat(5-h)};
   function vSay(v,txt){if(!v.bubEl){v.bubEl=document.createElement('div');v.bubEl.className='pl';v.bubEl.style.cssText='position:absolute;pointer-events:none;background:#fff;color:#2a1a40;border-radius:14px;padding:6px 10px;font:600 13px Fredoka,system-ui;max-width:200px;transform:translate(-50%,-100%);z-index:4';$('#plabels').appendChild(v.bubEl)}v.bubEl.textContent=txt;v.bubT=performance.now()/1000+4}
-  function relAdd(v,n){REL[v.id]=Math.max(0,Math.min(100,(REL[v.id]||0)+n));saveRel();toast((n>=0?'💗 +':'💔 ')+n+' con '+esc(v.name)+' · '+hearts(REL[v.id]),null,1800)}
+  function relAdd(v,n){if(n>0)n=Math.round(n*relK());REL[v.id]=Math.max(0,Math.min(100,(REL[v.id]||0)+n));saveRel();toast((n>=0?'💗 +':'💔 ')+n+' con '+esc(v.name)+' · '+hearts(REL[v.id]),null,1800)}
   const LINES={chat:['Che bella giornata in città!','Hai visto il mostro gigante l\'altro giorno?','Io vengo sempre al laghetto a guardare le papere.','Dicono che sulle isole ci siano forzieri pieni di monete!'],
     ok:['Haha, mi piaci!','Sei proprio simpatico!','Che bello parlare con te 😊','Wow, davvero?'],no:['Mmm… non è il mio genere.','Ehm… ok.','Non mi interessa tanto 😐','Sei un po\' strano…']};
   function talkMenu(v){const rel=REL[v.id]||0;const pr=v.F?'lei':'lui';
@@ -1830,8 +1830,8 @@ function initPiazza(){
       <div class="chips" style="margin-top:12px">${TOPICS.map(t=>`<button class="chip" data-tp="${t[0]}">${t[1]} ${t[0]}</button>`).join('')}</div><p class="sub" style="margin:6px 0 0;white-space:normal">Scegli di cosa parlare: se indovini quello che ama ${pr}, il gradimento sale di più!</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn ghost" data-v="comp">😊 Complimento</button><button class="btn ghost" data-v="joke">😂 Barzelletta</button><button class="btn ghost" data-v="gift">🎁 Regalo · 25 🪙</button><button class="btn ghost" data-v="dance">💃 Balla con ${pr}</button>
       <button class="btn" data-v="dinner" ${rel<30?'style="opacity:.5"':''}>🍝 Invita a cena${rel<30?' (serve ❤️❤️)':''}</button><button class="btn" data-v="disco" ${rel<45?'style="opacity:.5"':''}>🪩 Invita in disco${rel<45?' (serve ❤️❤️❤️)':''}</button></div>
-      <button class="btn ghost" id="vX" style="margin-top:10px">Ciao!</button>`);
-    $('#vX').onclick=closeSheet;v.talkT=performance.now()/1000+8;
+      ${lifeTalkHTML(v)}<button class="btn ghost" id="vX" style="margin-top:10px">Ciao!</button>`);
+    $('#vX').onclick=closeSheet;lifeTalkBind(v);v.talkT=performance.now()/1000+8;
     document.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{closeSheet();const like=v.likes.includes(b.dataset.tp);vSay(v,like?pick2(LINES.ok)+' Adoro '+b.dataset.tp+'!':pick2(LINES.no));relAdd(v,like?10:1)});
     document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const k=b.dataset.v;closeSheet();
       if(k==='comp'){const ok=Math.random()<(v.pers==='timida'?.5:.8)&&rel>5;vSay(v,ok?'Oh… grazie! 😊':'Ma ci conosciamo appena…');relAdd(v,ok?7:-3)}
@@ -1867,10 +1867,10 @@ function initPiazza(){
     // paura: il giocatore ricercato o che ha fatto del male
     if((v.scared>t||WANT.stars>0||rel<8)&&dme<9){const fx=v.pos.x-me.pos.x,fz=v.pos.z-me.pos.z,fl=Math.hypot(fx,fz)||1;v.tgt.set(v.pos.x+fx/fl*5,0,v.pos.z+fz/fl*5);v.task='evita';if(!(v.saidT>t)){v.saidT=t+8;vSay(v,pick2(['Stai lontano da me!','Non ti avvicinare 😨','Vai via!']))}return 4.2}
     // fidanzati: ti segue
-    if(rel>=90&&dme<30&&!WANT.stars){v.task='segue';const bx=me.pos.x-Math.sin((me.face||0)+.9)*1.8,bz=me.pos.z-Math.cos((me.face||0)+.9)*1.8;v.tgt.set(bx,0,bz);if(!(v.saidT>t)&&Math.random()<dt*.06){v.saidT=t+20;vSay(v,pick2(['Dove andiamo, amore? 💕','Mi piace passeggiare con te 😊','Andiamo in disco stasera? 🪩','Ti offro un gelato! 🍦']))}return Math.hypot(bx-v.pos.x,bz-v.pos.z)>4?6:2.6}
+    if(LIFE.follow===v.id&&rel>=50&&dme<60&&!WANT.stars){v.task='segue';const bx=me.pos.x-Math.sin((me.face||0)+.9)*1.8,bz=me.pos.z-Math.cos((me.face||0)+.9)*1.8;v.tgt.set(bx,0,bz);if(!(v.saidT>t)&&Math.random()<dt*.06){v.saidT=t+20;vSay(v,pick2(['Dove andiamo, amore? 💕','Mi piace passeggiare con te 😊','Andiamo in disco stasera? 🪩','Ti offro un gelato! 🍦']))}return Math.hypot(bx-v.pos.x,bz-v.pos.z)>4?6:2.6}
     // saluto quando passi vicino
     if(dme<6&&!(v.greetT>t)){v.greetT=t+45;v.lookT=t+2;
-      if(rel>=50){vSay(v,pick2(['Ciao '+myNm()+'! 👋','Ehi '+myNm()+', che bello vederti!','Oh, '+myNm()+'! Mi mancavi 😊']));v.a.play('Cheer',false);v.danceT=t+1.2}
+      if(rel>=50){vSay(v,pick2(['Ciao '+myNm()+'! 👋','Ehi '+myNm()+', che bello vederti!','Oh, '+myNm()+'! Mi mancavi 😊']));v.a.play('Cheer',false);v.danceT=t+1.2;lifeGreet(v)}
       else if(REP<=-30||(v.mem||[]).some(m=>m.startsWith('hit')))vSay(v,pick2(['Mmm… tu sei quello che picchia la gente','Ti tengo d\'occhio…']));
       else if(rel>=25)vSay(v,pick2(['Ciao!','Buongiorno!','Ehi, come va?']));}
     if(v.lookT>t){v.face=Math.atan2(me.pos.x-v.pos.x,me.pos.z-v.pos.z);return 0}
@@ -1896,7 +1896,7 @@ function initPiazza(){
       let sp=0;if(v.flee>0){v.flee-=dt;const fx=v.pos.x-me.pos.x,fz=v.pos.z-me.pos.z,fl=Math.hypot(fx,fz)||1;v.tgt.set(v.pos.x+fx/fl*6,0,v.pos.z+fz/fl*6);sp=5.5}
       else if(v.talkT>t||v.danceT>t){v.face=Math.atan2(me.pos.x-v.pos.x,me.pos.z-v.pos.z)}else sp=vBrain(v,t,dt,dme);
       const dx=v.tgt.x-v.pos.x,dz=v.tgt.z-v.pos.z,d=Math.hypot(dx,dz);if(sp&&d>.3){v.pos.x+=dx/d*Math.min(d,sp*dt);v.pos.z+=dz/d*Math.min(d,sp*dt);v.face=Math.atan2(dx,dz);collide(v.pos);v.a.play('Running_A')}else if(!(v.danceT>t))v.a.play('Idle');
-      v.a.holder.position.set(v.pos.x,0,v.pos.z);v.a.holder.rotation.y=v.face;v.a.mixer.update(dt);if(dme<nd&&!v.flee){nd=dme;near=v}
+      v.a.holder.position.set(v.pos.x,v.kissY||0,v.pos.z);v.a.holder.rotation.y=v.face;v.a.mixer.update(dt);if(dme<nd&&!v.flee){nd=dme;near=v}
       if(v.bubEl){const on=v.bubT>t;v.bubEl.style.display=on?'':'none';if(on){const p=v.pos.clone();p.y=2.6;p.project(camera);v.bubEl.style.left=((p.x+1)/2*innerWidth)+'px';v.bubEl.style.top=((1-p.y)/2*innerHeight)+'px'}}}
     vNear=near;if(!vAct){vAct=document.createElement('div');vAct.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:7;display:none;gap:8px';vAct.innerHTML='<button id="vTalk" style="border:3px solid #fff;border-radius:20px;padding:12px 16px;font:700 16px Fredoka,system-ui;background:linear-gradient(135deg,#7a3cff,#ff4fa0);color:#fff"></button><button id="vHit" style="border:3px solid #fff;border-radius:20px;padding:12px 14px;font:700 16px Fredoka,system-ui;background:#3a2a4a;color:#fff">👊</button>';$('#v-piazza').appendChild(vAct);
       $('#vTalk').onclick=()=>{if(vNear)talkMenu(vNear)};$('#vHit').onclick=()=>{if(vNear)hitVillager(vNear)}}
@@ -2011,10 +2011,165 @@ function initPiazza(){
     document.querySelectorAll('.eqB').forEach(b=>b.onclick=()=>{equipGen(GENMAP[b.dataset.e],true);bigShop()})}
   function equipGen(g,toggle){if(!g)return;const slot={h:'hat',a:'aura',t:'trail'}[g.k];if(slot){EQ[slot]=toggle&&EQ[slot]===g.id?null:g.id;saveEq();return}if(g.k==='p')setPet(toggle&&myPet===g.id?null:g.id);if(g.k==='v')setVeh(toggle&&myVeh===g.id?null:g.id)}
 
+  /* ===== Vita in città: energia, potenziamenti, amici che aiutano, commercianti, richieste, bacio ===== */
+  const LK=()=>'rv_life_'+(S.me&&S.me.id||'x');
+  const LIFE={};let lifeKey=null;
+  function loadLife(){lifeKey=LK();for(const k in LIFE)delete LIFE[k];Object.assign(LIFE,{en:100,upg:{spd:0,en:0,cha:0,luck:0},bag:{},gift:{},req:null,boost:{}});
+    try{const o=JSON.parse(localStorage.getItem(lifeKey)||'null');if(o)Object.assign(LIFE,o)}catch(e){}
+    LIFE.upg=Object.assign({spd:0,en:0,cha:0,luck:0},LIFE.upg||{});LIFE.bag=LIFE.bag||{};LIFE.gift=LIFE.gift||{};LIFE.boost=LIFE.boost||{};LIFE.contacts=LIFE.contacts||[];if(!LIFE.migr){LIFE.migr=1;try{const R=JSON.parse(localStorage.getItem(VK())||'{}');for(const k in R)if(R[k]>=50&&!LIFE.contacts.includes(k))LIFE.contacts.push(k)}catch(e){}}}
+  loadLife();
+  const saveLife=()=>{try{localStorage.setItem(LK(),JSON.stringify(LIFE))}catch(e){}};
+  const enMax=()=>100+LIFE.upg.en*25;
+  const nowS=()=>Date.now()/1000;
+  window.rvSpdK=()=>(1+LIFE.upg.spd*.08)*(LIFE.boost.spd>nowS()?1.4:1)*(LIFE.en<12?.6:1);
+  const relK=()=>(1+LIFE.upg.cha*.15)*(LIFE.boost.love>nowS()?2:1);
+  const friendsN=()=>VIL.filter(v=>(REL[v.id]||0)>=50).length;
+  const socLvl=()=>1+Math.floor(friendsN()/2);
+  const discount=()=>Math.min(.3,friendsN()*.03);
+  const lToday=()=>new Date().toDateString();
+  const FOOD={cornetto:['🥐','Cornetto',25,8],pizza:['🍕','Pizza',50,15],gelato:['🍦','Gelato',20,6],panino:['🥪','Panino energia',80,24],
+    penergia:['🧪','Pozione energia',999,40],pvel:['💨','Pozione velocità',0,30],pamore:['💘','Filtro del fascino',0,50],
+    fiori:['🌹','Mazzo di fiori',0,12],ciocco:['🍫','Cioccolatini',0,10],anello:['💍','Anello',0,300]};
+  const UPG=[['spd','👟','Scarpe veloci','+8% velocità per livello'],['en','🔋','Zaino energia','+25 energia massima'],['cha','✨','Fascino','+15% gradimento guadagnato'],['luck','🍀','Fortuna','premi e regali più ricchi']];
+  const upCost=l=>60*(l+1)*(l+2)/2;
+  /* --- commercianti --- */
+  const MERCH=[{id:'m0',name:'Gino',job:'Fornaio',ico:'🥐',x:-13,z:15,col:0xff9a3c,file:'Barbarian',sell:['cornetto','pizza','gelato','panino']},
+    {id:'m1',name:'Morgana',job:'Pozioni',ico:'🧪',x:13,z:15,col:0x9a5cff,file:'Mage',sell:['penergia','pvel','pamore']},
+    {id:'m2',name:'Rosa',job:'Fiorista',ico:'🌹',x:-13,z:1,col:0xff4fa0,file:'Rogue',sell:['fiori','ciocco','anello']},
+    {id:'m3',name:'Bruno',job:'Fabbro',ico:'🔨',x:13,z:1,col:0x5a6a80,file:'Knight',sell:'upg'}];
+  let lifeCol=null,mBuilt=false,lfAct=null,lfNear=null,enPill=null,socPill=null,reqPill=null,catObj=null,reqMark=null;
+  function buildMerch(){mBuilt=true;
+    for(const m of MERCH){const g=new THREE.Group();g.position.set(m.x,0,m.z);
+      const wood=new THREE.MeshLambertMaterial({color:0x8a5a34});const cnt=new THREE.Mesh(new THREE.BoxGeometry(3,1,1.1),wood);cnt.position.set(0,.5,.9);g.add(cnt);
+      for(const sx of[-1.4,1.4]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.6,6),wood);pl.position.set(sx,1.3,.9);g.add(pl)}
+      for(let i=0;i<6;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(.52,.08,1.6),new THREE.MeshLambertMaterial({color:i%2?0xffffff:m.col}));st.position.set(-1.3+i*.52,2.62,.75);st.rotation.x=-.25;g.add(st)}
+      const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex(m.ico),transparent:true}));sign.scale.set(.9,.9,.9);sign.position.set(0,3.3,.9);g.add(sign);
+      for(let i=0;i<3;i++){const it=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex(m.sell==='upg'?['👟','🔋','🍀'][i]:FOOD[m.sell[i]][0]),transparent:true}));it.scale.set(.45,.45,.45);it.position.set(-.8+i*.8,1.25,.9);g.add(it)}
+      W.scene.add(g);W.cols.push({x:m.x,z:m.z+.9,r:1.5});
+      const a=makeActor(m.file,W.scene);a.holder.position.set(m.x,0,m.z);a.holder.rotation.y=0;m.a=a;m.g=g;a.play('Idle')}}
+  const _etc={};function emojiTex(e){if(_etc[e])return _etc[e];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='100px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,64,70);const t=new THREE.CanvasTexture(c);_etc[e]=t;return t}
+  function price(p){return Math.max(1,Math.round(p*(1-discount())))}
+  function bagAdd(k,n=1){LIFE.bag[k]=(LIFE.bag[k]||0)+n;if(LIFE.bag[k]<=0)delete LIFE.bag[k];saveLife()}
+  function shopMerch(m){const fr=(REL[m.id]||0);const d=discount();
+    let body='';if(m.sell==='upg'){const L=lvlOf(QS.xp).l;body=UPG.map(([k,ic,nm,ds])=>{const l=LIFE.upg[k];const max=l>=5;const need=l+1;const c=price(upCost(l));return`<div class="ccard" style="display:flex;align-items:center;gap:10px;padding:10px;margin:6px 0"><div style="font-size:30px">${ic}</div><div style="flex:1"><b>${nm}</b> <span class="sub">Lv ${l}/5</span><div class="sub" style="white-space:normal">${ds}${!max&&L<need?' · serve livello '+need:''}</div></div>${max?'<b>MAX</b>':`<button class="btn" style="width:auto;flex:none;padding:10px 14px" data-up="${k}" ${L<need?'data-lock=1':''}>${c} 🪙</button>`}</div>`}).join('')}
+    else body=m.sell.map(k=>{const f=FOOD[k];const what=f[2]>=999?'energia piena':f[2]?'+'+f[2]+' ⚡':k==='pvel'?'velocità ×1.4 per 2 min':k==='pamore'?'gradimento ×2 per 3 min':k==='anello'?'per chiedere di fidanzarvi':'regalo: piace a tutti';return`<div class="ccard" style="display:flex;align-items:center;gap:10px;padding:10px;margin:6px 0"><div style="font-size:30px">${f[0]}</div><div style="flex:1"><b>${f[1]}</b><div class="sub">${what} · ne hai ${LIFE.bag[k]||0}</div></div><button class="btn" style="width:auto;flex:none;padding:10px 14px" data-buy="${k}">${price(f[3])} 🪙</button></div>`}).join('');
+    sheet(`<h3 style="margin:0">${m.ico} ${esc(m.name)} · ${m.job}</h3><div class="sub">${d?'🤝 Sconto amici: -'+Math.round(d*100)+'%':'Fatti più amici in città per avere sconti!'} · hai ${S.me.coins||0} 🪙</div>${body}<button class="btn ghost" id="mX" style="margin-top:8px">Chiudi</button>`);
+    $('#mX').onclick=closeSheet;
+    document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const k=b.dataset.buy;const c=price(FOOD[k][3]);if((S.me.coins||0)<c){toast('Non hai abbastanza monete 🪙');return}await addCoins(-c,FOOD[k][1]);bagAdd(k);beep();m.a.play('Cheer',false);shopMerch(m)});
+    document.querySelectorAll('[data-up]').forEach(b=>b.onclick=async()=>{const k=b.dataset.up;const l=LIFE.upg[k];if(lvlOf(QS.xp).l<l+1){toast('Serve livello '+(l+1)+': fai missioni!');return}const c=price(upCost(l));if((S.me.coins||0)<c){toast('Non hai abbastanza monete 🪙');return}await addCoins(-c,'potenziamento');LIFE.upg[k]++;saveLife();toast('⬆️ '+UPG.find(u=>u[0]===k)[2]+' Lv '+LIFE.upg[k]+'!',null,2500);try{addXP(20,'potenziamento')}catch(e){}shopMerch(m)})}
+  /* --- zaino: mangia e usa --- */
+  function useItem(k){const f=FOOD[k];if(!f||!LIFE.bag[k])return;
+    if(f[2]){LIFE.en=Math.min(enMax(),f[2]>=999?enMax():LIFE.en+f[2]);toast(f[0]+' Gnam! ⚡ '+Math.round(LIFE.en),null,1800)}
+    else if(k==='pvel'){LIFE.boost.spd=nowS()+120;toast('💨 Velocità ×1.4 per 2 minuti!',null,2200)}
+    else if(k==='pamore'){LIFE.boost.love=nowS()+180;toast('💘 Sei irresistibile per 3 minuti!',null,2200)}
+    else{toast('Questo è un regalo: dallo a qualcuno parlandoci 🎁');return}
+    bagAdd(k,-1);beep()}
+  function openBag(){const ks=Object.keys(LIFE.bag);sheet(`<h3 style="margin:0">🎒 Zaino · ⚡ ${Math.round(LIFE.en)}/${enMax()}</h3>
+    <div class="sub" style="white-space:normal">🤝 Livello sociale ${socLvl()} · ${friendsN()} amici in città (❤️❤️❤️ o più). Gli amici ti regalano cibo, monete e consigli, e ti fanno sconti.</div>
+    <div class="sub">Potenziamenti: ${UPG.map(u=>u[1]+' '+LIFE.upg[u[0]]).join(' · ')}</div>
+    ${ks.length?ks.map(k=>`<div class="ccard" style="display:flex;align-items:center;gap:10px;padding:10px;margin:6px 0"><div style="font-size:28px">${FOOD[k][0]}</div><div style="flex:1"><b>${FOOD[k][1]}</b> ×${LIFE.bag[k]}</div>${FOOD[k][2]||k[0]==='p'?`<button class="btn" style="width:auto;flex:none;padding:10px 14px" data-use="${k}">Usa</button>`:'<span class="sub">regalo</span>'}</div>`).join(''):'<p class="sub">Lo zaino è vuoto. Passa dalle bancarelle in piazza!</p>'}
+    ${LIFE.req?`<p style="white-space:normal">📜 <b>Richiesta:</b> ${esc(reqText())}</p>`:''}<button class="btn ghost" id="bX">Chiudi</button>`);
+    $('#bX').onclick=closeSheet;document.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{useItem(b.dataset.use);openBag()})}
+  /* --- richieste degli abitanti (mini missioni) --- */
+  const vById=id=>VIL.find(v=>v.id===id);
+  function reqText(){const r=LIFE.req;if(!r)return'';const f=vById(r.from),t=r.to&&vById(r.to);
+    if(r.type==='cibo')return`Porta ${FOOD[r.item][0]} ${FOOD[r.item][1]} a ${f?f.name:'?'}`;if(r.type==='lettera')return`Consegna la lettera di ${f?f.name:'?'} a ${t?t.name:'?'}`;if(r.type==='gatto')return r.got?`Riporta il gattino a ${f?f.name:'?'}`:`Trova il gattino di ${f?f.name:'?'} (segui il segnale giallo)`;return''}
+  function makeReq(v){const ty=pick2(['cibo','lettera','gatto']);const r={type:ty,from:v.id};
+    if(ty==='cibo')r.item=pick2(['cornetto','pizza','gelato','fiori','ciocco']);
+    if(ty==='lettera'){const o=pick2(VIL.filter(x=>x!==v));r.to=o.id}
+    if(ty==='gatto'){const ang=Math.random()*Math.PI*2,rad=22+Math.random()*30;let x=v.pos.x+Math.cos(ang)*rad,z=v.pos.z+Math.sin(ang)*rad;const L=Math.hypot(x,z);if(L>190){x*=190/L;z*=190/L}r.cx=x;r.cz=z}
+    return r}
+  const REQ_SAY={cibo:r=>'Ho una voglia di '+FOOD[r.item][1].toLowerCase()+'… me ne porti uno? '+FOOD[r.item][0],lettera:r=>'Puoi portare questa lettera a '+vById(r.to).name+'? 💌 Io mi vergogno…',gatto:()=>'Il mio gattino è scappato! 😿 Mi aiuti a trovarlo?'};
+  function reqReward(v){const lk=1+LIFE.upg.luck*.15;const c=Math.round((25+Math.random()*30)*lk);LIFE.req=null;saveLife();clearReqMarks();addCoins(c,'aiuto a '+v.name);try{addXP(45,'richiesta')}catch(e){}relAdd(v,12);vSay(v,pick2(['Grazie mille!! 🥰','Sei un tesoro!','Ti devo un favore!']));v.a.play('Cheer',false);v.danceT=performance.now()/1000+1.5}
+  function clearReqMarks(){if(catObj){W.scene.remove(catObj);catObj=null}}
+  function lifeTalkHTML(v){const rel=REL[v.id]||0;let h='';const r=LIFE.req;
+    if(r&&r.type==='cibo'&&r.from===v.id)h+=`<button class="btn" data-lf="give" ${LIFE.bag[r.item]?'':'style="opacity:.5"'}>${FOOD[r.item][0]} Dai ${FOOD[r.item][1].toLowerCase()}${LIFE.bag[r.item]?'':' (non ce l\'hai)'}</button>`;
+    if(r&&r.type==='lettera'&&r.to===v.id)h+=`<button class="btn" data-lf="letter">💌 Consegna la lettera</button>`;
+    if(r&&r.type==='gatto'&&r.from===v.id&&r.got)h+=`<button class="btn" data-lf="cat">🐱 Ridai il gattino</button>`;
+    if(!r&&v.wants&&rel>=15)h+=`<div class="ccard" style="padding:10px;margin-top:8px;white-space:normal">❗ <b>${esc(v.name)} ha bisogno di aiuto:</b> ${esc(REQ_SAY[v.wants.type](v.wants))}<br><button class="btn" data-lf="accept" style="margin-top:6px">👍 Ci penso io</button></div>`;
+    const gifts=['fiori','ciocco','anello'].filter(k=>LIFE.bag[k]);if(gifts.length)h+=`<div class="chips" style="margin-top:8px">${gifts.map(k=>`<button class="chip" data-gf="${k}">${FOOD[k][0]} Regala ${FOOD[k][1].toLowerCase()}</button>`).join('')}</div>`;
+    if(rel>=50)h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${LIFE.follow===v.id?'<button class="btn ghost" data-lf="stay">✋ Ci vediamo dopo</button>':'<button class="btn ghost" data-lf="follow">🚶 Vieni con me</button>'}${(LIFE.contacts||[]).includes(v.id)?'<button class="btn ghost" disabled style="opacity:.6">📱 In rubrica</button>':'<button class="btn ghost" data-lf="num">📱 Chiedi il numero</button>'}</div>`;
+    if(rel>=60)h+=`<button class="btn ghost" data-lf="help" style="margin-top:8px">🙏 Chiedi un aiuto</button>`;
+    if(rel>=90)h+=`<button class="btn" data-lf="kiss" style="margin-top:8px;background:linear-gradient(135deg,#ff4fa0,#ff9a3c)">💋 Bacio</button>`;
+    return h?`<div style="display:grid;gap:8px;margin-top:10px">${h}</div>`:''}
+  function lifeTalkBind(v){
+    document.querySelectorAll('[data-gf]').forEach(b=>b.onclick=()=>{const k=b.dataset.gf;closeSheet();bagAdd(k,-1);if(k==='anello'){if((REL[v.id]||0)>=75){REL[v.id]=Math.max(REL[v.id],90);saveRel();vSay(v,'Sì!! Sono tu'+(v.F?'a':'o')+' 💍💑');try{addXP(150,'fidanzamento')}catch(e){}toast('💑 Ora tu e '+esc(v.name)+' siete fidanzati!',null,3500)}else{vSay(v,'È… troppo presto 😳');relAdd(v,4)}return}vSay(v,k==='fiori'?'Che fiori bellissimi! 🌹':'Adoro il cioccolato! 🍫');relAdd(v,k==='fiori'?18:12)});
+    document.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{const k=b.dataset.lf;closeSheet();const r=LIFE.req;
+      if(k==='accept'){LIFE.req=v.wants;v.wants=null;saveLife();if(LIFE.req.type==='gatto')spawnCat();toast('📜 '+esc(reqText()),null,3500);vSay(v,'Grazie! Sei un tesoro! 💛')}
+      if(k==='give'){if(!LIFE.bag[r.item]){vSay(v,'Lo trovi da Gino o Rosa alle bancarelle in piazza!');return}bagAdd(r.item,-1);reqReward(v)}
+      if(k==='letter'){const f=vById(r.from);vSay(v,'Una lettera da '+(f?f.name:'')+'?! 😳💕');if(f){REL[f.id]=Math.min(100,(REL[f.id]||0)+8);saveRel()}reqReward(f||v)}
+      if(k==='cat')reqReward(v);
+      if(k==='help')friendHelp(v,true);
+      if(k==='follow'){LIFE.follow=v.id;saveLife();vSay(v,'Volentieri! Andiamo 😊')}
+      if(k==='stay'){LIFE.follow=null;saveLife();v.t=0;vSay(v,'Ok, a dopo! Scrivimi 📱')}
+      if(k==='num'){LIFE.contacts=(LIFE.contacts||[]).concat([v.id]);saveLife();vSay(v,'Ecco il mio numero! 📱');toast('📱 '+esc(v.name)+' è nella tua rubrica (tasto 📱 a sinistra)',null,3000)}
+      if(k==='kiss')kissScene(v)})}
+  function spawnCat(){clearReqMarks();const r=LIFE.req;const g=new THREE.Group();const fur=new THREE.MeshLambertMaterial({color:0xff9a3c});
+    const body=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),fur);body.scale.set(1,.8,1.4);body.position.y=.3;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),fur);head.position.set(0,.55,.38);g.add(head);
+    for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,4),fur);e.position.set(s*.11,.76,.38);g.add(e)}const tail=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.5,5),fur);tail.position.set(0,.55,-.45);tail.rotation.x=-.6;g.add(tail);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,14,8,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));beam.position.y=7;g.add(beam);
+    g.position.set(r.cx,0,r.cz);W.scene.add(g);catObj=g}
+  /* --- amici che aiutano --- */
+  function friendHelp(v,asked){const lk=1+LIFE.upg.luck*.15;const dk=lToday();
+    if(LIFE.gift[v.id]===dk){if(asked)vSay(v,'Oggi ti ho già aiutato, torna domani! 😉');return false}
+    LIFE.gift[v.id]=dk;saveLife();const q=QS&&QS.q;
+    const opts=[];if(LIFE.en<enMax()*.6)opts.push('food','food');if(q&&q.goal)opts.push('tip','tip');opts.push('coins','food','tip2');
+    const k=pick2(opts);
+    if(k==='food'){const f=pick2(['cornetto','pizza','gelato','panino']);bagAdd(f);vSay(v,'Tieni, '+FOOD[f][1].toLowerCase()+' per te! '+FOOD[f][0]);toast('🎁 '+esc(v.name)+' ti regala '+FOOD[f][0]+' (nello zaino)',null,2600)}
+    else if(k==='tip'){const dx=q.goal.x-me.pos.x,dz=q.goal.z-me.pos.z;const d=Math.round(Math.hypot(dx,dz));const dirs=['sud','sud-est','est','nord-est','nord','nord-ovest','ovest','sud-ovest'];const a=Math.atan2(dx,dz);const i=((Math.round(a/(Math.PI/4))%8)+8)%8;vSay(v,'Per la tua missione: vai verso '+dirs[i]+', a circa '+d+' metri! 🧭')}
+    else if(k==='coins'){const c=Math.round((10+Math.random()*20)*lk);addCoins(c,'regalo di '+v.name);vSay(v,'Prendi queste, mi hai sempre aiutato! 🪙')}
+    else vSay(v,pick2(['Consiglio: alle bancarelle gli amici hanno lo sconto!','Lo sapevi? Al fabbro Bruno ti potenzi con le monete 🔨','Sulle isole nel cielo ci sono forzieri ogni giorno!','Se sei stanco mangia qualcosa da Gino 🥐','Con un anello 💍 di Rosa puoi chiedere di fidanzarti!']));
+    return true}
+  function lifeGreet(v){if((REL[v.id]||0)>=60&&Math.random()<.5)setTimeout(()=>friendHelp(v,false),1600)}
+  /* --- scena del bacio --- */
+  async function kissScene(v){if(busy)return;busy=true;const t=performance.now()/1000;
+    const ang=me.face||0;v.pos.set(me.pos.x+Math.sin(ang)*1.05,0,me.pos.z+Math.cos(ang)*1.05);v.lookT=t+6;v.tgt.copy(v.pos);v.a.play('Idle');me.play('Idle');
+    const ov=document.createElement('div');ov.style.cssText='position:absolute;inset:0;z-index:9;pointer-events:none;background:radial-gradient(circle,rgba(255,120,180,0) 35%,rgba(255,60,140,.55));opacity:0;transition:opacity .6s';$('#v-piazza').appendChild(ov);requestAnimationFrame(()=>ov.style.opacity=1);
+    const vId=me.vehId;if(vId)applyVeh(me,null);const mdl=me.holder.children[0];const kY=mdl?Math.max(0,new THREE.Box3().setFromObject(mdl).min.y-(me.holder.position.y||0)+.05):0;v.kissY=kY;const oldD=cam.dist,oldP=cam.pitch,oldY=cam.yaw;cam.yaw=(me.face||0)+Math.PI/2+.55;const hearts=[];const t0=performance.now();
+    await new Promise(res=>{const step=()=>{const k=(performance.now()-t0)/1000;cam.dist=oldD+(Math.max(4.6,oldD*.6)-oldD)*Math.min(1,k/.8);cam.pitch=oldP+(0.2-oldP)*Math.min(1,k/.8);
+      const lean=Math.sin(Math.min(1,Math.max(0,(k-.6)/.7))*Math.PI/2)*.28*(k<3.4?1:Math.max(0,1-(k-3.4)*2));
+      v.face=Math.atan2(me.pos.x-v.pos.x,me.pos.z-v.pos.z);me.face=v.face+Math.PI;
+      for(const h of[me,v.a]){const H=h.holder;H.rotation.order='YXZ';H.rotation.x=lean}
+      if(k>1.1&&k<3.4&&Math.random()<.25){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex(pick2(['❤️','💖','💕','💗'])),transparent:true,depthWrite:false}));s.position.set((me.pos.x+v.pos.x)/2+(Math.random()-.5)*1.2,2+Math.random()*.4,(me.pos.z+v.pos.z)/2+(Math.random()-.5)*1.2);s.scale.setScalar(.35+Math.random()*.3);s.vy=.9+Math.random()*.8;W.scene.add(s);hearts.push(s)}
+      for(const s of hearts){s.position.y+=s.vy/60;s.material.opacity=Math.max(0,s.material.opacity-.006)}
+      if(k<4.2)requestAnimationFrame(step);else res()};step()});
+    for(const h of[me,v.a])h.holder.rotation.x=0;v.kissY=0;hearts.forEach(s=>W.scene.remove(s));ov.style.opacity=0;setTimeout(()=>ov.remove(),700);cam.dist=oldD;cam.pitch=oldP;cam.yaw=oldY;busy=false;if(vId)applyVeh(me,vId);
+    vSay(v,pick2(['💕 Ti amo!','Sei la cosa più bella della città 💖','Non smettere mai 😚']));
+    if(LIFE.gift['k'+v.id]!==lToday()){LIFE.gift['k'+v.id]=lToday();saveLife();LIFE.en=Math.min(enMax(),LIFE.en+40);try{addXP(30,'amore')}catch(e){}toast('💖 Energia +40',null,2000)}}
+  function openPhone(){const list=(LIFE.contacts||[]).map(vById).filter(Boolean);
+    sheet(`<h3 style="margin:0">📱 Rubrica della città</h3><div class="sub" style="white-space:normal">Gli abitanti con cui hai fatto amicizia. Chiamali quando vuoi: non ti seguono se non glielo chiedi.</div>
+    ${list.length?list.map(v=>`<div class="ccard" style="display:flex;align-items:center;gap:10px;padding:10px;margin:6px 0"><div style="font-size:28px">${v.F?'👩':'👦'}</div><div style="flex:1;min-width:0"><b>${esc(v.name)}</b>${LIFE.follow===v.id?' 🚶':''}<div class="sub">${hearts(REL[v.id]||0)}${v.task?' · '+esc(v.task):''}</div></div><button class="btn" style="width:auto;flex:none;padding:9px 12px" data-call="${v.id}">📞</button><button class="btn ghost" style="width:auto;flex:none;padding:9px 12px" data-goto="${v.id}">📍</button></div>`).join(''):'<p class="sub" style="white-space:normal">Ancora nessuno. Quando qualcuno ti vuole bene (❤️❤️❤️), parlaci e chiedi il numero!</p>'}
+    <button class="btn ghost" id="phX">Chiudi</button>`);$('#phX').onclick=closeSheet;
+    document.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{const v=vById(b.dataset.call);closeSheet();const ok=(REL[v.id]||0)>=50&&Math.random()<.85;if(!ok){toast('📞 '+esc(v.name)+' non risponde… riprova dopo',null,2500);return}toast('📞 '+esc(v.name)+': "Arrivo subito!"',null,2500);const a=Math.random()*Math.PI*2;v.pos.set(me.pos.x+Math.cos(a)*14,0,me.pos.z+Math.sin(a)*14);v.tgt.set(me.pos.x+Math.cos(a)*1.6,0,me.pos.z+Math.sin(a)*1.6);v.task='viene da te';v.t=25;v.arriveLine='Eccomi! Cosa facciamo? 😊'});
+    document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{const v=vById(b.dataset.goto);closeSheet();me.pos.set(v.pos.x+1.5,0,v.pos.z+1.5);try{sendMove(true)}catch(e){}toast('📍 Sei da '+esc(v.name),null,1800)})}
+  /* --- tick --- */
+  let lastP=null,reqT=0,lowWarn=0;
+  function lifeTick(dt){if(LK()!==lifeKey)loadLife();const inP=W&&W.id==='piazza'&&me;
+    if(!enPill){const col=document.createElement('div');col.id='lifeCol';col.style.cssText='position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 128px);z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-start';$('#v-piazza').appendChild(col);enPill=document.createElement('span');enPill.className='pill';enPill.style.pointerEvents='auto';enPill.onclick=openBag;col.appendChild(enPill);socPill=document.createElement('span');socPill.className='pill';socPill.style.pointerEvents='auto';socPill.onclick=openBag;col.appendChild(socPill);const ph=document.createElement('span');ph.className='pill';ph.style.pointerEvents='auto';ph.textContent='📱 Rubrica';ph.onclick=openPhone;col.appendChild(ph);lifeCol=col;
+      lfAct=document.createElement('button');lfAct.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:110px;z-index:7;display:none;border:3px solid #fff;border-radius:22px;padding:13px 20px;font:700 17px Fredoka,system-ui;color:#2a1200;background:linear-gradient(135deg,#ffd23f,#ff9a3c)';lfAct.onclick=()=>{if(lfNear)shopMerch(lfNear)};$('#v-piazza').appendChild(lfAct)}
+    if(lifeCol)lifeCol.style.display=inP?'flex':'none';if(!inP){lfAct.style.display='none';if(catObj)catObj.visible=false;return}
+    if(!mBuilt)buildMerch();if(LIFE.req&&LIFE.req.type==='gatto'&&!LIFE.req.got&&!catObj)spawnCat();
+    const t=performance.now()/1000;
+    // energia
+    if(lastP){const mv=Math.hypot(me.pos.x-lastP.x,me.pos.z-lastP.z);if(mv>.01&&mv<2&&!me.vehId)LIFE.en=Math.max(0,LIFE.en-mv*.09);else if(mv<.001)LIFE.en=Math.min(enMax(),LIFE.en+dt*.15)}lastP={x:me.pos.x,z:me.pos.z};
+    if(LIFE.en<12&&t>lowWarn){lowWarn=t+40;toast('😮‍💨 Sei stanco! Mangia qualcosa dallo zaino 🎒 o dal fornaio',openBag,3500)}
+    const et=`⚡ ${Math.round(LIFE.en)}`+(LIFE.boost.spd>nowS()?' 💨':'')+(LIFE.boost.love>nowS()?' 💘':'');if(enPill.textContent!==et)enPill.textContent=et;const st='🤝 '+socLvl();if(socPill.textContent!==st)socPill.textContent=st;
+    if(Math.floor(t)%5===0&&!lifeTick.sv){lifeTick.sv=1;saveLife()}else if(Math.floor(t)%5)lifeTick.sv=0;
+    // commercianti
+    let nm=null,nd=3;for(const m of MERCH){if(!m.a)continue;const d=Math.hypot(me.pos.x-m.x,me.pos.z-(m.z+1.6));m.a.holder.rotation.y=d<10?Math.atan2(me.pos.x-m.x,me.pos.z-m.z):0;m.a.mixer.update(dt);if(d<nd){nd=d;nm=m}}
+    lfNear=nm;const show=!!nm&&!busy;lfAct.style.display=show?'':'none';if(show){const tx='🛒 '+nm.ico+' '+nm.name+' · '+nm.job;if(lfAct.textContent!==tx)lfAct.textContent=tx}
+    // richieste: ogni tanto un abitante amico ha bisogno di aiuto
+    if(t>reqT){reqT=t+20;if(!LIFE.req&&!VIL.some(v=>v.wants)){const c=VIL.filter(v=>(REL[v.id]||0)>=15&&Math.hypot(v.pos.x-me.pos.x,v.pos.z-me.pos.z)<40);if(c.length){const v=pick2(c);v.wants=makeReq(v);vSay(v,'❗ Ehi '+myNm()+', mi aiuti?')}}}
+    for(const v of VIL)if(v.wants&&v.bubEl&&!(v.bubT>t)&&Math.hypot(v.pos.x-me.pos.x,v.pos.z-me.pos.z)<25&&Math.random()<dt*.15)vSay(v,'❗');
+    // gattino
+    if(catObj){catObj.visible=true;catObj.children[0].position.y=.3+Math.abs(Math.sin(t*4))*.08;if(Math.hypot(me.pos.x-catObj.position.x,me.pos.z-catObj.position.z)<2){LIFE.req.got=true;saveLife();clearReqMarks();beep();toast('🐱 Gattino trovato! Riportalo a '+esc((vById(LIFE.req.from)||{}).name||''),null,3000)}}
+    if(socPill)socPill.title=reqText()}
+  window._rvL={camO:()=>camera,meH:()=>me.holder,dbg:()=>({me:[me.pos.x,me.pos.z,me.holder.position.y,me.face],cam:[cam.yaw,cam.dist,cam.pitch]}),VIL,LIFE,REL,talkMenu,kissScene,shopMerch,MERCH,openBag};
+
   function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(!active||!W)return;resize();
     const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
     const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const wx=fx*-iz+(-fz)*ix,wz=fz*-iz+fx*ix;const mag=Math.hypot(wx,wz);
-    if(mag>.1&&!busy&&!mgFreeze()){const sp=W.indoor?4.5:(myVeh&&ITEM(myVeh)?ITEM(myVeh).spd:7);me.pos.x+=wx*sp*dt;me.pos.z+=wz*sp*dt;const tf=Math.atan2(wx,wz);let d=tf-me.face;d=Math.atan2(Math.sin(d),Math.cos(d));me.face+=d*Math.min(1,12*dt);me.dance=false;me.play(me.vehId?'Idle':'Running_A')}
+    if(mag>.1&&!busy&&!mgFreeze()){const sp=W.indoor?4.5:(myVeh&&ITEM(myVeh)?ITEM(myVeh).spd:7)*rvSpdK();me.pos.x+=wx*sp*dt;me.pos.z+=wz*sp*dt;const tf=Math.atan2(wx,wz);let d=tf-me.face;d=Math.atan2(Math.sin(d),Math.cos(d));me.face+=d*Math.min(1,12*dt);me.dance=false;me.play(me.vehId?'Idle':'Running_A')}
     else if(me.dance)me.play('Cheer');else if(!(me.a_wave>performance.now()))me.play('Idle');
     if(me.isl==null&&!me.fly&&!(isFly()&&me.pos.y>.5))collide(me.pos);pzTick(dt);cityTick(dt);mgTick(dt);discoTick(dt);drunkTick(dt);me.holder.position.copy(me.pos);me.holder.rotation.y=me.face;me.mixer.update(dt);sendMove(false);if(!busy)updateNear();
     if(!W.indoor){let zn='Piazza';for(const z of ZONES)if(Math.hypot(me.pos.x-z.x,me.pos.z-z.z)<z.r)zn=z.n;if(zn!==myZone){myZone=zn;lastZone=zn;$('#zoneName').textContent='📍 '+zn;trackMe();sendMove(true)}}
@@ -2027,7 +2182,7 @@ function initPiazza(){
       if(W.indoor){px=Math.max(W.bound.x0+.3,Math.min(W.bound.x1-.3,px));pz=Math.max(W.bound.z0+.6,Math.min(W.bound.z1+7.4,pz))}camera.position.lerp(v.set(px,ty,pz),Math.min(1,dt*8));camera.lookAt(look)}
     W.sun.position.set(me.pos.x+(W.id==='piazza'?32:15),W.id==='piazza'?24:40,me.pos.z+(W.id==='piazza'?-22:10));W.sun.target.position.copy(me.pos);
     const t=performance.now()/1000;if(W.ring)W.ring.rotation.z+=dt;if(W.ring2)W.ring2.rotation.z-=dt;if(W.ring3)W.ring3.rotation.z+=dt*1.5;if(W.ring4)W.ring4.rotation.z-=dt*1.5;if(W.tower){const T=W.tower;T.ring.rotation.z+=dt*.6;T.ring.position.y=T.top-2+Math.sin(t*1.2)*.4;T.terrace.position.y=T.top+11+Math.sin(t*.8)*.6;T.terrace.rotation.y+=dt*.05;if(T.cap){T.cap.rotation.y+=dt*.8;T.cap.position.y=T.top+4.2+Math.sin(t*1.5)*.3}T.portal.material.opacity=.45+Math.sin(t*2)*.15;T.door.rotation.z+=dt;T.tip.material.opacity=.7+Math.sin(t*3)*.3;T.rocks.forEach(o=>{o.a+=o.sp*dt;o.k.position.set(Math.cos(o.a)*o.r,o.y+Math.sin(t+o.a*3)*.6,Math.sin(o.a)*o.r);o.k.rotation.x+=dt*.3;o.k.rotation.y+=dt*.2})}if(W.birds)W.birds.forEach(b=>{b.a+=b.sp*dt;b.g.position.set(b.cx+Math.cos(b.a)*b.r,b.y+Math.sin(t*.7+b.a)*1.5,b.cz+Math.sin(b.a)*b.r);b.g.rotation.y=-b.a;const f=Math.sin(t*9+b.r)*.6;b.g.children[0].rotation.z=f;b.g.children[1].rotation.z=-f});if(W.disco)W.disco.forEach((s,i)=>{s.material.opacity=.35+.35*Math.abs(Math.sin(t*4+i*1.3));s.position.y=6+Math.sin(t*2+i)});
-    socialTick(dt);proxTick();musTick();qTick(dt);mapTick();villaTick(dt);cosmTick(dt);renderer.render(W.scene,camera);
+    socialTick(dt);proxTick();musTick();qTick(dt);mapTick();villaTick(dt);lifeTick(dt);cosmTick(dt);renderer.render(W.scene,camera);
     const CW=canvas.clientWidth,CH=canvas.clientHeight;for(const L of labels){if(L.w&&L.w!=='*'&&L.w!==W.id){if(L.d.style.display!=='none')L.d.style.display='none';continue}
       v.setFromMatrixPosition(L.obj.matrixWorld);const farL=L.cls!=='friend'&&me&&W&&W.id==='piazza'&&Math.hypot(v.x-me.pos.x,v.z-me.pos.z)>(L.cls==='zone'?34:24);v.y+=L.y;v.project(camera);const vis=!farL&&v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2;L.d.style.display=vis?'':'none';if(!vis)continue;
       const x=Math.round((v.x+1)/2*CW),y=Math.round((1-v.y)/2*CH);if(x!==L.lx||y!==L.ly){L.lx=x;L.ly=y;L.d.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`}}}
