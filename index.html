@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it">
-<head><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a5bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ritrovo"><link rel="apple-touch-icon" href="/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
+<head><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a5bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ritrovo"><link rel="apple-touch-icon" href="/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14101f">
@@ -106,6 +106,98 @@ input,textarea{font:16px system-ui;color:var(--ink)}
 .avpick button small{display:block;font-size:10px;color:var(--mute)}
 .avpick button.on{border-color:var(--gold);background:#3a2f12}
 .shopRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06)}.shopRow .ic{font-size:28px;width:36px;text-align:center}.shopRow b{flex:1;font-size:15px}.shopRow b small{display:block;font-weight:600;font-size:12px;opacity:.65}.shopRow .btn{width:auto;margin:0;padding:8px 12px;font-size:14px}.shopRow .btn.poor{opacity:.55}.shopRow .own{font-weight:800;color:#2e9a4a}
+
+/* ===== NUOVO LOOK RITROVO ===== */
+:root{--bg:#120c24;--panel:#1f1640;--panel2:#2c2156;--line:rgba(255,255,255,.1);--ink:#fbf7ff;--mute:#b6a9d9;--gold:#ffd23f;--accent:#ff6b4a;--pink:#ff4fa0;--cyan:#38d6ff;--green:#4ee08a;--grad:linear-gradient(135deg,#ffd23f 0%,#ff8a3d 50%,#ff4fa0 100%)}
+html,body{font-family:"Fredoka","Baloo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 70% at 50% 0%,#2a1a5e 0%,#120c24 60%) fixed}
+.view{background:transparent}
+#app{background:radial-gradient(120% 60% at 50% -10%,#2f1d6a 0%,#120c24 55%)}
+/* barra sotto */
+#nav{position:relative;z-index:20;margin:0 10px calc(env(safe-area-inset-bottom) + 8px);padding:6px;gap:4px;border:1px solid rgba(255,255,255,.14);border-radius:26px;background:rgba(32,22,70,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+#nav button{border-radius:20px;padding:8px 0 6px;font:700 11.5px "Fredoka",system-ui;color:#cbbff0;transition:background .2s,color .2s,transform .15s}
+#nav button b{font-size:25px;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+#nav button.on{background:var(--grad);color:#2a1200;box-shadow:0 6px 16px rgba(255,120,60,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+#nav button.on b{transform:translateY(-3px) scale(1.18)}
+#nav button:active{transform:scale(.94)}
+.badge{background:var(--pink);box-shadow:0 0 0 2px #20164a}
+/* intestazioni */
+.top{background:rgba(18,12,36,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:0;padding:calc(env(safe-area-inset-top) + 14px) 18px 12px}
+.top h2{font:700 30px "Fredoka",system-ui;letter-spacing:.01em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ib{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);font-size:20px}
+/* righe delle chat */
+#chatList{padding:6px 10px}
+#chatList .row,#contactList .row{border:1px solid rgba(255,255,255,.07);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));margin:8px 0;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.row:active{transform:scale(.98);background:var(--panel2)}
+.nm{font:700 16px "Fredoka",system-ui}
+.cnt{background:var(--grad);color:#2a1200}
+/* avatar */
+.av{border:3px solid rgba(255,255,255,.9);box-shadow:0 4px 12px rgba(0,0,0,.35);font-family:"Fredoka",system-ui}
+.av .ch{position:absolute;left:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;background:#20164a;border:2px solid #fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+.av.sm .ch{width:18px;height:18px;font-size:10px;left:-5px;bottom:-5px}
+/* pulsanti e campi */
+.btn{border-radius:18px;padding:15px;font:700 17px "Fredoka",system-ui;background:var(--grad);color:#2a1200;box-shadow:0 6px 0 #b8452a,0 10px 20px rgba(255,90,60,.3);transform:translateY(-2px);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b8452a}
+.btn.ghost{background:var(--panel2);color:var(--ink);box-shadow:0 5px 0 #150e30}
+.field{border-radius:16px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.1);padding:14px;font-family:"Fredoka",system-ui}
+.field:focus{border-color:var(--cyan);background:rgba(56,214,255,.08)}
+.card{border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.lbl{color:#c9bcf0}
+/* contatti */
+.invHero{margin:14px 14px 6px;padding:18px;border-radius:26px;background:linear-gradient(135deg,#7a3cff,#ff4fa0 60%,#ff8a3d);box-shadow:0 12px 30px rgba(122,60,255,.4);position:relative;overflow:hidden;color:#fff}
+.invHero:before{content:"";position:absolute;inset:-40%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.08) 0 18px,transparent 18px 44px);animation:stripes 6s linear infinite}
+.invHero>*{position:relative}
+.invHero h3{margin:0;font:700 20px "Fredoka",system-ui}
+.invHero .code{color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25);font:800 40px "Fredoka",ui-monospace,monospace;letter-spacing:.22em}
+.invHero .acts{display:flex;gap:8px}.invHero .acts button{flex:1;border:0;border-radius:16px;padding:12px;font:700 15px "Fredoka",system-ui;background:rgba(255,255,255,.95);color:#4a1a7a}
+.addRow{display:flex;gap:8px;margin:10px 14px}.addRow input{flex:1;margin:0}.addRow button{width:auto;margin:0;padding:0 18px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 14px 20px}
+.ccard{border-radius:24px;padding:14px 10px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);box-shadow:0 6px 16px rgba(0,0,0,.25);position:relative}
+.ccard.on{border-color:rgba(78,224,138,.6);box-shadow:0 0 0 2px rgba(78,224,138,.25),0 6px 16px rgba(0,0,0,.25)}
+.ccard .av{width:66px;height:66px;font-size:24px;margin:0 auto 6px}
+.ccard .nm{font-size:15px}.ccard .sub{font-size:12px;white-space:normal;height:32px;overflow:hidden}
+.ccard .acts{display:flex;gap:6px;margin-top:8px}.ccard .acts button{flex:1;border:0;border-radius:14px;padding:9px 0;font-size:18px;background:rgba(255,255,255,.1)}
+.ccard .acts button.p{background:var(--grad)}
+/* accesso */
+#auth{background:radial-gradient(120% 60% at 50% 0%,#3c1f86 0%,#120c24 65%)}
+#auth h1{font:700 60px "Fredoka",system-ui;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+#auth .card{border-radius:28px}
+.tabs{border-radius:18px;background:rgba(255,255,255,.06)}.tabs button{border-radius:14px;font-family:"Fredoka",system-ui;font-size:16px}.tabs button.on{background:var(--grad);color:#2a1200}
+#sheet .in{border-radius:28px 28px 0 0;background:linear-gradient(180deg,#2a1d58,#1a1238);border-top:1px solid rgba(255,255,255,.15)}
+.toast{border-radius:18px;background:rgba(40,28,86,.96);border:1px solid rgba(255,255,255,.15)}
+#ptop .pill,.pill{background:rgba(32,22,70,.8);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);font-family:"Fredoka",system-ui}
+#pbtns button{background:rgba(32,22,70,.7);backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.4);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+@keyframes stripes{from{transform:translateX(0)}to{transform:translateX(88px)}}
+/* intro */
+#intro{position:fixed;inset:0;z-index:200;background:#120c24;overflow:hidden;font-family:"Fredoka",system-ui;cursor:pointer}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro .band{position:absolute;left:-20%;right:-20%;height:120px;background:repeating-linear-gradient(115deg,#ffd23f 0 40px,#ff8a3d 40px 80px,#ff4fa0 80px 120px,#7a3cff 120px 160px,#38d6ff 160px 200px);opacity:.95;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:bandMove 1.6s linear infinite}
+#intro .band.b1{top:18%;transform:rotate(-8deg)}#intro .band.b2{bottom:16%;transform:rotate(-8deg);animation-direction:reverse}
+#intro .band span{position:absolute;inset:0;display:flex;align-items:center;white-space:nowrap;font:700 54px "Fredoka",system-ui;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.3);letter-spacing:.06em;animation:marq 7s linear infinite}
+#intro .band.b2 span{animation-direction:reverse}
+@keyframes bandMove{from{background-position:0 0}to{background-position:200px 0}}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#intro .logo{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;pointer-events:none}
+#intro .logo .l{display:inline-block;font:700 min(19vw,120px) "Fredoka",system-ui;background:linear-gradient(180deg,#fff6c8,#ffd23f 40%,#ff8a3d 75%,#ff4fa0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #5a1f8a) drop-shadow(0 12px 18px rgba(0,0,0,.5));opacity:0;transform:translateY(-120px) scale(.4) rotate(-12deg);animation:drop .7s cubic-bezier(.3,1.7,.5,1) forwards}
+@keyframes drop{to{opacity:1;transform:none}}
+#intro .tagline{margin-top:6px;font:600 18px "Fredoka",system-ui;color:#fff;opacity:0;animation:fade .6s 1.4s forwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#intro .tap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 34px);text-align:center;font:700 18px "Fredoka",system-ui;color:#fff;opacity:0;animation:fade .5s 3.2s forwards,pulse 1.2s 3.7s infinite}
+#intro.out{animation:introOut .5s forwards}
+#intro.small .band,#intro.small canvas{display:none}
+@keyframes fade{to{opacity:1}}@keyframes pulse{50%{transform:scale(1.08)}}@keyframes introOut{to{opacity:0;transform:scale(1.15)}}
+/* scelta personaggio */
+#picker{position:fixed;inset:0;z-index:150;background:radial-gradient(90% 60% at 50% 35%,#4a2a9a,#120c24 70%);font-family:"Fredoka",system-ui;color:#fff;display:flex;flex-direction:column}
+#picker canvas{position:absolute;inset:0;width:100%;height:100%}
+#picker .ph{position:relative;text-align:center;padding:calc(env(safe-area-inset-top) + 18px) 16px 0}
+#picker .ph h2{margin:0;font:700 30px "Fredoka",system-ui;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#picker .ph p{margin:2px 0 0;color:#d8ccff}
+#picker .pf{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,transparent,rgba(10,6,24,.92) 30%)}
+#picker .pname{text-align:center;font:700 34px "Fredoka",system-ui}#picker .pdesc{text-align:center;color:#d8ccff;margin:0 0 10px;min-height:22px}
+#picker .arr{position:absolute;top:44%;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(32,22,70,.6);color:#fff;font-size:28px;z-index:2}
+#picker .arr.l{left:12px}#picker .arr.r{right:12px}
+#picker .cols{display:flex;justify-content:center;gap:8px;margin-bottom:10px}#picker .cols button{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.3)}#picker .cols button.on{border-color:#fff;transform:scale(1.15)}
+#picker .dots{display:flex;justify-content:center;gap:6px;margin-bottom:10px}#picker .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}#picker .dots i.on{background:#ffd23f;width:22px;border-radius:5px}
+
+#signOnly2{display:none!important}
 </style>
 </head>
 <body>
@@ -143,19 +235,17 @@ input,textarea{font:16px system-ui;color:var(--ink)}
       <div id="pfade" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s"></div><div id="mini" class="hidden"></div><div id="dance" class="hidden"><canvas id="dcv"></canvas><div id="dbtns"></div></div>
       <div id="pbtns"><button id="bWave" title="Saluta">👋</button><button id="bSay" title="Dì qualcosa">💬</button><button id="bGar" title="Mezzi e compagni">🛵</button><button id="bHome" title="Arreda la casa" style="display:none">🛋️</button></div>
     </section>
-    <section class="view hidden" id="v-contacts"><div class="top"><h2>Contatti</h2></div>
-      <div class="card"><div class="lbl">Il tuo codice invito</div><div class="code" id="myCode">——</div>
-        <button class="btn ghost" id="copyLink">Copia il link d'invito</button>
-        <p class="sub" style="white-space:normal;text-align:center;margin:8px 0 0">Mandalo su WhatsApp a chi vuoi: aprendolo vi trovate subito collegati.</p></div>
-      <div class="card"><div class="lbl">Aggiungi con un codice</div><input class="field" id="addCode" placeholder="Es. 7F3A9C" maxlength="6" autocapitalize="characters"><button class="btn" id="addBtn">Aggiungi</button><div class="err" id="addErr"></div></div>
+    <section class="view hidden" id="v-contacts"><div class="top"><h2>Amici</h2></div>
+      <div class="invHero"><h3>✨ Il tuo codice amico</h3><div class="code" id="myCode">——</div><div class="acts"><button id="copyLink">📋 Copia link</button><button id="shareLink">📤 Invita</button></div></div>
+      <div class="addRow"><input class="field" id="addCode" placeholder="Codice di un amico" maxlength="6" autocapitalize="characters"><button class="btn" id="addBtn">➕</button></div><div class="err" id="addErr" style="margin:0 16px"></div>
       <div id="contactList"></div></section>
-    <section class="view hidden" id="v-me"><div class="top"><h2>Profilo</h2></div><div id="meBox"></div></section>
+    <section class="view hidden" id="v-me"><div class="top"><h2>Profilo</h2><button class="ib" id="pickBtn" style="width:auto;padding:0 14px;font:700 15px Fredoka,system-ui">🎭 Personaggio</button></div><div id="meBox"></div></section>
   </div>
   <nav id="nav">
+    <button data-v="piazza"><b>🏰</b>Città</button>
     <button data-v="chats" class="on"><b>💬</b>Chat<span class="badge hidden" id="unreadBadge"></span></button>
-    <button data-v="piazza"><b>🏘️</b>Piazza</button>
-    <button data-v="contacts"><b>👥</b>Contatti</button>
-    <button data-v="me"><b>🙂</b>Profilo</button>
+    <button data-v="contacts"><b>👥</b>Amici</button>
+    <button data-v="me"><b>⭐</b>Profilo</button>
   </nav>
 </div>
 
@@ -726,7 +816,7 @@ const ROLES=[['esploratore','🧭 Esploratore'],['pirata','🏴‍☠️ Pirata'
 const COLORS=['#ffcf5a','#ff7a59','#ff8fc8','#b58cff','#6fb8ff','#5ee28a','#f2f2f2'];
 const S={me:null,profiles:{},contacts:[],chats:[],online:{},view:'chats',open:null,members:{},typing:{}};
 const initials=n=>(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
-function avHTML(p,cls='',online=false){const c=p&&p.color||'#ffcf5a';return`<div class="av ${cls}" style="background:${esc(c)}">${esc(initials(p&&p.display_name))}${online?'<i></i>':''}</div>`}
+function avHTML(p,cls='',online=false){const c=p&&p.color||'#ffcf5a';const ce=p&&typeof AVINFO!=='undefined'&&AVINFO[p.avatar]?AVINFO[p.avatar].e:'';return`<div class="av ${cls}" style="background:radial-gradient(circle at 30% 25%,#fff8,transparent 45%),${esc(c)}">${esc(initials(p&&p.display_name))}${ce?'<span class="ch">'+ce+'</span>':''}${online?'<i></i>':''}</div>`}
 function fmtTime(ts){const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'Ieri';return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})}
 function toast(html,onClick,ms=4500){const t=document.createElement('div');t.className='toast';t.innerHTML=html;if(onClick)t.onclick=()=>{onClick();t.remove()};$('#toasts').appendChild(t);setTimeout(()=>t.remove(),ms)}
 function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=beep.c||(beep.c=new C());const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.08,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.25);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.3)}catch(e){}}
@@ -747,22 +837,68 @@ $('#fAuth').onsubmit=async e=>{e.preventDefault();const u=$('#aUser').value.trim
     await boot()}catch(err){$('#aErr').textContent=err.message}finally{$('#aGo').disabled=false}};
 
 /* ============ AVVIO ============ */
-async function boot(){const {data:{session}}=await sb.auth.getSession();if(!session){$('#auth').classList.remove('hidden');return}
+
+/* ===== Intro animata, scelta del personaggio, nuova grafica ===== */
+const AVINFO={Rogue:{n:'Ladra',d:'Veloce e furba, sempre un passo avanti',e:'🗡️'},Knight:{n:'Cavaliere',d:'Coraggioso, protegge gli amici',e:'🛡️'},Mage:{n:'Mago',d:'Conosce gli incantesimi della città',e:'🧙'},Barbarian:{n:'Barbaro',d:'Forte come una montagna',e:'🪓'},Rogue_Hooded:{n:'Ombra',d:'Misteriosa, ama i segreti',e:'🥷'}};
+const UIG={cache:null};
+function uiB64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+async function uiLoad(){if(UIG.cache)return UIG.cache;const L=new THREE.GLTFLoader();const parse=k=>new Promise((res)=>{try{L.parse(uiB64(ASSETS[k]),'',g=>res(g),()=>res(null))}catch(e){res(null)}});
+  const keys={Rogue:'Rv_Rogue',Knight:'Rv_KnightBody',Mage:'Rv_Mage',Barbarian:'Rv_BarbarianBody',Rogue_Hooded:'Rv_Rogue_Hooded'};const out={models:{},clips:{}};
+  const cl=await parse('RvClips');if(cl)cl.animations.forEach(c=>out.clips[c.name]=c);for(const k in keys){out.models[k]=await parse(keys[k])}UIG.cache=out;return out}
+function uiActor(G,k,scene){const g=G.models[k]||G.models.Rogue;if(!g)return null;const m=THREE.SkeletonUtils.clone(g.scene);m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;if(/Knife|Crossbow|Sword|Shield|Axe|Wand|Staff|Spellbook|Throwable|Mug/.test(o.name))o.visible=false}});
+  const h=new THREE.Group();h.add(m);scene.add(h);const mx=new THREE.AnimationMixer(m);let cur=null;const play=(n,loop=true)=>{const c=G.clips[n];if(!c)return;const a=mx.clipAction(c);if(cur===a)return;a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,Infinity);a.clampWhenFinished=!loop;if(cur)cur.crossFadeTo(a,.25,false);a.play();cur=a};play('Idle');return{h,mx,play}}
+function uiStage(canvas){const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.outputEncoding=THREE.sRGBEncoding;r.shadowMap.enabled=true;
+  const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(40,1,.1,200);sc.add(new THREE.HemisphereLight(0xfff0ff,0x3a2060,.9));const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(4,8,6);sun.castShadow=true;sc.add(sun);
+  const key=new THREE.PointLight(0xff4fa0,1.2,20);key.position.set(-4,3,3);sc.add(key);const key2=new THREE.PointLight(0x38d6ff,1.2,20);key2.position.set(4,3,3);sc.add(key2);
+  const resize=()=>{const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};resize();addEventListener('resize',resize);
+  return{r,sc,cam,resize,dispose(){removeEventListener('resize',resize);r.dispose()}}}
+function uiPedestal(sc,y=0){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.7,.5,48),new THREE.MeshStandardMaterial({color:0x2c1f66,roughness:.4,metalness:.3}));p.position.y=y-.25;p.receiveShadow=true;sc.add(p);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.45,.06,8,64),new THREE.MeshBasicMaterial({color:0xffd23f}));ring.rotation.x=Math.PI/2;ring.position.y=y+.01;sc.add(ring);return{p,ring}}
+async function playIntro(){const seen=(()=>{try{return localStorage.getItem('rv_intro_day')===new Date().toDateString()}catch(e){return false}})();
+  const el=document.createElement('div');el.id='intro';if(seen)el.classList.add('small');
+  const letters='RITROVO'.split('').map((c,i)=>`<span class="l" style="animation-delay:${.15+i*.09}s">${c}</span>`).join('');const marq=(' RITROVO ✦ CHAT ✦ GIOCHI ✦ AMICI ✦ LA TUA CITTÀ ✦').repeat(6);
+  el.innerHTML=`<canvas></canvas><div class="band b1"><span>${marq}</span></div><div class="band b2"><span>${marq}</span></div><div class="logo">${letters}<div class="tagline">La piazza dove ritrovi i tuoi amici</div></div><div class="tap">Tocca per entrare ✨</div>`;document.body.appendChild(el);
+  let done=false,resolveFn;const p=new Promise(r=>resolveFn=r);const finish=()=>{if(done)return;done=true;el.classList.add('out');try{localStorage.setItem('rv_intro_day',new Date().toDateString())}catch(e){}setTimeout(()=>{el.remove();resolveFn()},480)};
+  const t0=performance.now();el.addEventListener('pointerdown',()=>{if(performance.now()-t0>700)finish()});
+  if(seen){setTimeout(finish,1500);return p}
+  setTimeout(finish,9000);
+  try{const G=await uiLoad();if(done)return p;const st=uiStage(el.querySelector('canvas'));const {sc,cam,r}=st;uiPedestal(sc,0);
+    const keys=['Rogue','Knight','Mage','Barbarian','Rogue_Hooded'];const A=keys.map((k,i)=>{const a=uiActor(G,k,sc);if(!a)return null;const ang=(i-2)*.42;a.h.position.set(Math.sin(ang)*1.7,0,Math.cos(ang)*1.7-1.5);a.h.rotation.y=ang*.3;a.h.scale.setScalar(.9);return a}).filter(Boolean);
+    const conf=[];const cc=[0xffd23f,0xff4fa0,0x38d6ff,0x4ee08a,0xff8a3d];for(let i=0;i<120;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.09,.16),new THREE.MeshBasicMaterial({color:cc[i%5],side:THREE.DoubleSide}));m.position.set((Math.random()-.5)*8,4+Math.random()*6,(Math.random()-.5)*4-1);sc.add(m);conf.push({m,v:.8+Math.random()*1.4,s:Math.random()*6})}
+    let last=performance.now();const loop=()=>{if(done&&!el.isConnected){st.dispose();return}requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000;
+      A.forEach((a,i)=>{a.mx.update(dt);if(t>1.1+i*.12&&!a.cheer){a.cheer=1;a.play('Cheer')}});conf.forEach(c=>{if(t<1.3)return;c.m.position.y-=c.v*dt;c.m.rotation.x+=dt*c.s;c.m.rotation.z+=dt*c.s*.7;if(c.m.position.y<-.5)c.m.position.y=6});
+      const k=Math.min(1,t/3.2),e=1-Math.pow(1-k,3);const pf=cam.aspect<1?1.75:1;cam.position.set(Math.sin(t*.25)*(7-e*2.2)*pf,3.2-e*1.6+(pf-1)*1.5,(9-e*3.2)*pf);cam.lookAt(0,1.1,-1);r.render(sc,cam)};loop()}catch(e){console.warn('intro',e)}
+  return p}
+function openPicker(cur,col,onPick){return new Promise(async res=>{const keys=Object.keys(AVINFO);let idx=Math.max(0,keys.indexOf(cur||'Rogue'));let color=col||'#ffcf5a';const COLS=['#ffcf5a','#ff7a59','#ff8fc8','#b58cff','#6fb8ff','#5ee28a','#f2f2f2'];
+  const el=document.createElement('div');el.id='picker';el.innerHTML=`<canvas></canvas><div class="ph"><h2>Chi sei?</h2><p>Scegli il tuo personaggio</p></div><button class="arr l">‹</button><button class="arr r">›</button>
+    <div class="pf"><div class="dots">${keys.map(()=>'<i></i>').join('')}</div><div class="pname"></div><p class="pdesc"></p><div class="cols">${COLS.map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')}</div><button class="btn" id="pkGo">Sono io! ✨</button></div>`;document.body.appendChild(el);
+  const st=uiStage(el.querySelector('canvas'));const {sc,cam,r}=st;uiPedestal(sc,0);cam.position.set(0,2.4,cam.aspect<1?8.6:6.2);cam.lookAt(0,1.3,0);let G=null;try{G=await uiLoad()}catch(e){}
+  const actors={};let spin=0,last=performance.now(),alive=true;
+  const show=()=>{keys.forEach((k,i)=>{if(!actors[k]&&G){actors[k]=uiActor(G,k,sc);if(actors[k])actors[k].h.scale.setScalar(1.25)}if(actors[k])actors[k].h.visible=i===idx});const a=actors[keys[idx]];if(a){a.play('Cheer',false);setTimeout(()=>alive&&a.play('Idle'),1400)}
+    const I=AVINFO[keys[idx]];el.querySelector('.pname').textContent=I.e+' '+I.n;el.querySelector('.pdesc').textContent=I.d;el.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('on',i===idx));el.querySelectorAll('.cols button').forEach(b=>b.classList.toggle('on',b.dataset.c===color))};show();
+  el.querySelector('.arr.l').onclick=()=>{idx=(idx+keys.length-1)%keys.length;show()};el.querySelector('.arr.r').onclick=()=>{idx=(idx+1)%keys.length;show()};
+  el.querySelectorAll('.cols button').forEach(b=>b.onclick=()=>{color=b.dataset.c;show()});
+  let sx=null;el.addEventListener('pointerdown',e=>{sx=e.clientX});el.addEventListener('pointerup',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>50&&!e.target.closest('button')){idx=(idx+(e.clientX<sx?1:keys.length-1))%keys.length;show()}sx=null});
+  const loop=()=>{if(!alive)return;requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;spin+=dt*.5;const a=actors[keys[idx]];if(a){a.mx.update(dt);a.h.rotation.y=Math.sin(spin)*.6}r.render(sc,cam)};loop();
+  el.querySelector('#pkGo').onclick=()=>{alive=false;el.style.transition='opacity .35s';el.style.opacity=0;setTimeout(()=>{el.remove();st.dispose()},380);const out={avatar:keys[idx],color};if(onPick)onPick(out);res(out)}})}
+
+let introDone=false;async function boot(){if(!introDone){introDone=true;await playIntro()}const {data:{session}}=await sb.auth.getSession();if(!session){$('#auth').classList.remove('hidden');return}
   const uid=session.user.id;const {data:me,error}=await sb.from('profiles').select('*').eq('id',uid).single();if(error||!me){await sb.auth.signOut();$('#auth').classList.remove('hidden');$('#aErr').textContent='Profilo non trovato';return}
   S.me=me;S.profiles[me.id]=me;$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#myCode').textContent=me.invite_code;renderMe();
   await Promise.all([loadContacts(),loadChats()]);
   subscribeAll();touchSeen();setInterval(touchSeen,60000);
   const add=new URLSearchParams(location.search).get('add');if(add&&add.toUpperCase()!==me.invite_code){history.replaceState(null,'',location.pathname);await addContact(add)}
-  initPiazza()}
+  try{const fk='rv_picked_'+me.id;if(!localStorage.getItem(fk)){const sel=await openPicker(me.avatar,me.color);localStorage.setItem(fk,'1');if(sel.avatar!==me.avatar||sel.color!==me.color)await saveMe({avatar:sel.avatar,color:sel.color})}}catch(e){console.warn(e)}
+  initPiazza();try{$('#nav button[data-v="piazza"]').click()}catch(e){}}
 async function touchSeen(){if(S.me)await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',S.me.id)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){touchSeen();loadChats()}});
 
 /* ============ CONTATTI ============ */
 async function loadContacts(){const {data}=await sb.from('contacts').select('contact,label,profiles:contact(*)').eq('owner',S.me.id);S.contacts=(data||[]).map(r=>r.profiles).filter(Boolean);S.contacts.forEach(p=>S.profiles[p.id]=p);renderContacts();if(window.PZ)PZ.houses();if(S.recompute)S.recompute()}
 function renderContacts(){const on=S.online;const l=[...S.contacts].sort((a,b)=>(!!on[b.id]-!!on[a.id])||a.display_name.localeCompare(b.display_name));
-  $('#contactList').innerHTML=l.length?`<div class="lbl" style="padding:6px 16px 0">I tuoi contatti · ${l.length}</div>`+l.map(p=>`<button class="row" data-id="${p.id}">${avHTML(p,'',!!on[p.id])}<div class="grow"><div class="nm">${esc(p.display_name)}</div><div class="sub">${on[p.id]?'🟢 Online'+(on[p.id].zone?' · '+esc(on[p.id].zone):''):'Ultimo accesso '+esc(fmtTime(p.last_seen))}${p.status?' · '+esc(p.status):''}</div></div><span style="font-size:20px">💬</span></button>`).join(''):'<div class="empty">Ancora nessun contatto.<br>Manda il tuo link d\'invito a famiglia e amici.</div>';
-  $('#contactList').querySelectorAll('.row').forEach(b=>b.onclick=()=>openDM(b.dataset.id))}
+  const nOn=l.filter(p=>on[p.id]).length;$('#contactList').innerHTML=l.length?`<div class="lbl" style="padding:10px 18px 0">I tuoi amici · ${l.length}${nOn?' · 🟢 '+nOn+' online':''}</div><div class="cgrid">`+l.map(p=>`<div class="ccard ${on[p.id]?'on':''}">${avHTML(p,'',!!on[p.id])}<div class="nm">${esc(p.display_name)}</div><div class="sub">${on[p.id]?'🟢 '+(on[p.id].zone?esc(on[p.id].zone):'Online'):'Visto '+esc(fmtTime(p.last_seen))}${p.status?' · '+esc(p.status):''}</div><div class="acts"><button class="p" data-dm="${p.id}">💬</button>${on[p.id]?`<button data-go="${p.id}" title="Raggiungilo">📍</button>`:''}</div></div>`).join('')+'</div>':'<div class="empty">Ancora nessun amico 😢<br>Tocca <b>📤 Invita</b> e manda il link a famiglia e amici.</div>';
+  $('#contactList').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>openDM(b.dataset.dm));$('#contactList').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const st=S.online[b.dataset.go];$('#nav button[data-v="piazza"]').click();setTimeout(()=>{try{if(st&&(st.w||'piazza')==='piazza')PZ._go((st.x||0)+1.5,(st.z||0)+1.5);else toast('📍 '+esc(S.profiles[b.dataset.go].display_name)+' è in '+esc(st&&st.zone||'un locale'))}catch(e){}},400)})}
 async function addContact(code){$('#addErr').textContent='';const {data,error}=await sb.rpc('add_contact',{code:String(code).trim().toUpperCase()});
   if(error){const m=error.message.includes('non trovato')?'Codice non trovato':error.message.includes('tuo codice')?'Questo è il tuo codice':'Non riuscito';$('#addErr').textContent=m;toast('⚠️ '+esc(m));return}
   await loadContacts();await loadChats();const p=S.profiles[data.contact_id];toast(`✅ Ora sei collegato con <b>${esc(p?p.display_name:'')}</b>`);openChat(data.conversation_id)}
@@ -1520,6 +1656,8 @@ function initPiazza(){
     rebuildMe:()=>{if(!me)return;const p=me.pos,f=me.face;W.scene.remove(me.holder);const n=makeActor(S.me.avatar,W.scene);Object.assign(me,n);me.pos=p;me.face=f;me.l.obj=me.holder},coins:coinsPill,_go:(x,z)=>{me.pos.set(x,0,z)},_w:()=>W.id,_near:()=>near&&(near.label||near.soon||near.visit)};
 }
 
+$('#pickBtn').onclick=async()=>{if(!S.me)return;const sel=await openPicker(S.me.avatar,S.me.color);await saveMe({avatar:sel.avatar,color:sel.color})};
+try{$('#shareLink').onclick=()=>{const u=location.origin+'/?add='+(S.me&&S.me.invite_code||''),t='Vieni su Ritrovo con me! Entra qui: '+u;if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);toast('📋 Link copiato')}}}catch(e){}
 boot();
 }
 </script>
