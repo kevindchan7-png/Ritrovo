@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it">
-<head>
+<head><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a5bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ritrovo"><link rel="apple-touch-icon" href="/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Scimmie in Fuga!</title>
@@ -1048,7 +1048,7 @@ function menu(){G.playing=false;G.vsNext=null;if(COM){scene.remove(COM.holder);C
    <div class="worlds">${WORLDS.map((w,i)=>{const lock=!ct&&i>G.unlocked;return `<button class="wbtn" data-w="${i}" ${lock?'disabled':''}><b>${w.e} ${w.name}</b><small>${lock?'🔒 bloccato':ct?'2:30 · vince chi prende più scimmie':`${w.goal} scimmie · boss: ${w.boss.name}${G.best[i]?` · record ${Math.floor(G.best[i]/60)}:${String(G.best[i]%60).padStart(2,'0')}`:''}`}</small></button>`}).join('')}</div>
    <details><summary>Come si gioca</summary><ul><li><b>🥅 Retino</b> per catturare. Il pallino sopra la testa: 🟢 tranquilla, 🟡 sospettosa, 🔴 in fuga.</li><li><b>Eroi</b>: 🗡️ Ladra veloce con 🪝 rampino e 💨 scatto · 🧙 Mago con ✨ incantesimo e ☁️ nuvola (⤒ sale, 🌀 scende) · ⚔️ Guerriero con spadone rotante e 🛡️ scudo (tieni premuto).</li><li><b>Contro</b>: vince chi prende più scimmie in 2:30. Colpisci l'avversario (spadone, magia, bastone, fionda) per fargli cadere una preda: il rampino della Ladra gliela ruba direttamente. Lo scudo para tutto.</li><li>Joystick a metà = passo <b>furtivo</b>. <b>🔄</b> cambia gadget: 🏏 bastone e 🪨 fionda stordiscono, 📡 radar, ⭕ turbo, 🚁 elica, 🚗 macchinina.</li><li>Alcune scimmie <b>🥊 combattono</b>: schiva con la capriola quando alzano le braccia. I boss parano: colpiscili quando sono storditi ⭐, poi catturali.</li><li>Tastiera: WASD muovi · Spazio salta · J retino · <b>E potere · F secondo potere</b> · K gadget · Q cambia gadget · Shift capriola.</li></ul></details>
    <button class="btn" id="mpBtn" style="background:#3aa0ff">👥 ${NET.on?(NET.role==='host'?'Stanza '+NET.code+' · '+(R&&now()-R.t<3?'amico connesso ✅':'aspetto l\'amico…'):'Connesso a '+NET.code):'Gioca in 2 online (Storia o Contro)'}</button>
-   <a class="btn" href="calcio.html" style="background:#fff;color:#1b2a1d" onclick="location.href=this.href;return false">⚽ Calcio della Giungla (5 contro 5)</a><a class="btn alt" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);
+   <a class="btn alt" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);
   $('#mpBtn').onclick=mpMenu;
   document.querySelectorAll('.hbtn').forEach(b=>b.onclick=()=>{SFX.init();HERO=b.dataset.h;store.set('hero',HERO);setupPlayer();refreshGadget();menu()});
   document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{MENU_TAB=b.dataset.t;store.set('tab',MENU_TAB);menu()});
