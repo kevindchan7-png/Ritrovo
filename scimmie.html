@@ -779,7 +779,7 @@ function spawnMonkey(at,kind,ci){let pos=at;if(!pos){const ref=(R&&NET.role==='h
 const KTXT={normale:'',veloce:'⚡',dormiglione:'💤',fionda:'🪨',buccia:'🍌',vedetta:'📯',lottatore:'🥊'};
 
 /* ================= GIOCATORE ================= */
-let P;const input={jump:0,net:0,gad:0,roll:0,sw:0,cloud:0,p1:0,p2:0};const held={jump:false,roll:false,p2:false};const cam={yaw:0,pitch:.42,dist:MOBILE?9:8,look:V(),userT:0,shake:0};
+let P;const input={jump:0,net:0,gad:0,roll:0,sw:0,cloud:0,p1:0,p2:0};const held={jump:false,roll:false,p2:false,net:false};const cam={yaw:0,pitch:.42,dist:MOBILE?9:8,look:V(),userT:0,shake:0};
 function setupPlayer(){if(P&&P.holder)scene.remove(P.holder);const model=THREE.SkeletonUtils.clone(A[HEROES[HERO].model].scene);const sword=[],shield=[];model.traverse(o=>{if(o.isMesh){const nm=o.name+' '+(o.parent?o.parent.name:'');if(/Knife|Crossbow/.test(nm))o.visible=false;if(/1H_Sword/.test(nm)){o.visible=false;sword.push(o)}if(/Round_Shield/.test(nm)){o.visible=false;shield.push(o)}o.castShadow=true;o.frustumCulled=false}});
   const holder=new THREE.Group(),pivot=new THREE.Group();pivot.position.y=1;model.position.y=-1;pivot.add(model);holder.add(pivot);scene.add(holder);
   const mixer=new THREE.AnimationMixer(model);const acts={};let cur=null;
@@ -806,7 +806,7 @@ const BANANAS=[];
 function banana(x,y,z){const g=new THREE.Group();const m=new THREE.Mesh(new THREE.TorusGeometry(.3,.09,8,16,Math.PI*1.1),new THREE.MeshLambertMaterial({color:0xffd83a,emissive:0x3a2a00}));m.rotation.z=.6;g.add(m);g.add(sprite(0xfff080,.8));g.position.set(x,y,z);scene.add(g);BANANAS.push({g,base:y})}
 
 /* ================= INPUT ================= */
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat){input.p2=1;held.p2=true}if(e.code==='KeyE')input.p1=1;if(e.code==='Space'){input.jump=1;e.preventDefault()}if(e.code==='KeyJ')input.net=1;if(e.code==='KeyK')input.gad=1;if(e.code==='KeyQ')input.sw=1;if(e.code==='ShiftLeft'||e.code==='KeyL')input.roll=1});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyF')held.p2=false});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&!e.repeat){input.p2=1;held.p2=true}if(e.code==='KeyE')input.p1=1;if(e.code==='Space'){input.jump=1;e.preventDefault()}if(e.code==='KeyJ'){input.net=1;held.net=true}if(e.code==='KeyK')input.gad=1;if(e.code==='KeyQ')input.sw=1;if(e.code==='ShiftLeft'||e.code==='KeyL')input.roll=1});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyF')held.p2=false;if(e.code==='KeyJ')held.net=false});
 const joy={id:null,ox:0,oy:0,x:0,y:0};const jz=$('#joyzone'),jEl=$('#joy');
 jz.addEventListener('pointerdown',e=>{if(joy.id!==null)return;joy.id=e.pointerId;jz.setPointerCapture(e.pointerId);joy.ox=e.clientX;joy.oy=e.clientY;joy.x=joy.y=0;jEl.style.display='block';jEl.style.left=e.clientX+'px';jEl.style.top=e.clientY+'px';jEl.firstChild.style.transform='';$('#joyhint').style.display='none'});
 jz.addEventListener('pointermove',e=>{if(e.pointerId!==joy.id)return;let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const d=Math.hypot(dx,dy),m=50;if(d>m){dx*=m/d;dy*=m/d}joy.x=dx/m;joy.y=dy/m;jEl.firstChild.style.transform=`translate(${dx}px,${dy}px)`});
@@ -824,6 +824,26 @@ const MARKS=[];function telegraph(pos,r,t){const m=new THREE.Mesh(new THREE.Circ
 const STONES=[];let CAR=null;
 
 /* ================= AZIONI GIOCATORE ================= */
+
+/* ===== RETINO DA LANCIARE: tieni premuto per mirare, lascia per lanciare ===== */
+const NETS=[];let aimDots=null,netHintT=0;
+function netThrowTick(t,dt,wx,wz,mag){if(!P)return;if(held.net&&!P.flying){if(!P.netT0)P.netT0=now();P.netHold=now()-P.netT0}else if(!held.net&&!(P.netHold>.32))P.netT0=0;
+  const aiming=held.net&&P.netHold>.32&&(P.state==='move'||P.state==='atk');
+  if(!aimDots){aimDots=[];for(let i=0;i<9;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),new THREE.MeshBasicMaterial({color:0xffe14a,transparent:true,opacity:.9,depthTest:false}));d.renderOrder=998;scene.add(d);aimDots.push(d)}}
+  if(aiming){const tg=nearestMonkey(18,.55);if(tg)P.face+=Math.atan2(Math.sin(Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z)-P.face),Math.cos(Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z)-P.face))*Math.min(1,dt*10);
+    const fx=Math.sin(P.face),fz=Math.cos(P.face);aimDots.forEach((d,i)=>{const k=(i+1)/9;d.visible=true;d.position.set(P.pos.x+fx*k*16,P.pos.y+1.3+Math.sin(k*Math.PI)*2.4-k*1.2,P.pos.z+fz*k*16);d.scale.setScalar(i===8?2.2:1)});
+    if(netHintT<t){netHintT=t+30;msg('🎯 Mira e lascia il tasto per lanciare il retino!',2)}}
+  else aimDots.forEach(d=>d.visible=false);
+  if(!held.net&&P.netHold>.32&&!P.flying&&(P.state==='move'||P.state==='atk')){P.netHold=0;P.netT0=0;throwNet()}else if(!held.net){P.netHold=0;P.netT0=0}
+  for(let i=NETS.length-1;i>=0;i--){const n=NETS[i];n.life-=dt;n.v.y-=9*dt;if(n.tg&&!n.tg.caught){const tp=n.tg.pos.clone().add(V(0,1,0));const want=tp.sub(n.o.position);if(want.length()>.5){want.normalize().multiplyScalar(n.v.length());n.v.lerp(want,Math.min(1,dt*3))}}n.o.position.addScaledVector(n.v,dt);n.o.rotation.y+=dt*10;
+    let hit=null;for(const m of MONKEYS){if(m.caught)continue;const c=m.pos.clone().add(V(0,1*(m.big||1),0));if(c.distanceTo(n.o.position)<1.8*(m.big||1)){hit=m;break}}
+    if(hit){const m=hit;if(m.fake)poofClone(m);else if(m.isBoss){msg('💢 Il boss rompe il retino! Indeboliscilo prima');SFX.bonk()}
+      else if(m.stun>0||m.state!=='flee'||Math.random()<.6){catchMonkey(m);msg('🎯 Presa al volo!',1.6)}else{m.vel.y=11;m.ground=false;SFX.laugh();msg(`🙈 ${m.name} ha schivato il retino!`)}n.life=0}
+    if(n.life<=0||n.o.position.y<P.pos.y-6){scene.remove(n.o);burst(n.o.position,0xffffff,6,2,.4);NETS.splice(i,1)}}}
+function throwNet(){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.55,.07,8,20),new THREE.MeshLambertMaterial({color:0xffd23f}));ring.rotation.x=Math.PI/2;g.add(ring);
+  const mesh=new THREE.Mesh(new THREE.ConeGeometry(.52,.7,12,1,true),new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.6,side:THREE.DoubleSide,wireframe:true}));mesh.position.y=-.35;mesh.rotation.x=Math.PI;g.add(mesh);
+  const fx=Math.sin(P.face),fz=Math.cos(P.face);g.position.set(P.pos.x+fx*.8,P.pos.y+1.4,P.pos.z+fz*.8);scene.add(g);const tg=nearestMonkey(18,.5);let v;if(tg){const tp=tg.pos.clone().add(V(0,1*(tg.big||1),0));const d=tp.distanceTo(g.position);const tt=d/22;v=tp.sub(g.position).multiplyScalar(1/tt);v.y+=4.5*tt}else v=V(fx*22,2.5,fz*22);NETS.push({o:g,v,life:1.1,tg});
+  P.state='atk';P.atkKind='throw';P.until=now()+.35;P.hitAt=now()+99;P.hitDone=true;P.cool=.9;P.play('1H_Melee_Attack_Slice_Horizontal',{loop:false,speed:1.8,restart:true});SFX.net()}
 function nearestMonkey(maxD=26,cone=.3,incBoss=true){let best=null,bd=1e9;const fx=Math.sin(P.face),fz=Math.cos(P.face);const list=MONKEYS.concat(incBoss&&G.boss?[G.boss]:[]);for(const m of list){if(m.caught||m.fake===undefined&&m.dead)continue;const dx=m.pos.x-P.pos.x,dz=m.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d>maxD)continue;const dot=(dx*fx+dz*fz)/(d||1);if(dot<cone&&d>2.5)continue;const s=d-dot*4;if(s<bd){bd=s;best=m}}return best}
 function useGadget(t){const g=P.gads[P.gi];const cd=GADGETS[g].cd;if((P.gcool[g]||0)>t)return;P.gcool[g]=t+cd;
   if(g==='bastone'){P.state='atk';P.until=t+.42;P.hitAt=t+.16;P.hitDone=false;P.atkKind='club';P.net.visible=false;P.club.visible=true;const tg=nearestMonkey(4,0);if(tg)P.face=Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z);P.play('1H_Melee_Attack_Chop',{loop:false,speed:1.6,restart:true});SFX.swing()}
@@ -859,7 +879,7 @@ function updatePlayer(dt,t){const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA
     if(input.roll&&P.cool<=0&&P.state==='move'&&!P.flying){P.state='roll';P.until=t+.5;P.cool=.6;P.inv=.5;const d=mag>.1?Math.atan2(wx,wz):P.face;P.face=d;P.vel.x=Math.sin(d)*13;P.vel.z=Math.cos(d)*13;P.play('Jump_Idle',{restart:true});SFX.n(.3,600,.2)}
     else if(input.net&&P.state==='move'&&P.cool<=0){P.state='atk';P.atkKind='net';P.until=t+.45;P.hitAt=t+.17;P.hitDone=false;P.cool=.35;P.club.visible=false;P.net.visible=true;const tg=nearestMonkey(4,0);if(tg)P.face=Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z);P.play('1H_Melee_Attack_Slice_Horizontal',{loop:false,speed:1.5,restart:true});SFX.net()}
     else if(input.gad&&(P.state==='move'||P.state==='shoot'))useGadget(t)}
-  heroPowers(t,mag,wx,wz);input.jump=input.net=input.gad=input.roll=input.sw=input.p1=0;
+  heroPowers(t,mag,wx,wz);netThrowTick(t,dt,wx,wz,mag);input.jump=input.net=input.gad=input.roll=input.sw=input.p1=0;
   if(P.state==='atk'&&!P.hitDone&&t>=P.hitAt){P.hitDone=true;const fx2=Math.sin(P.face),fz2=Math.cos(P.face);const list=MONKEYS.concat(G.boss&&!G.boss.caught?[G.boss]:[]).concat(G.clones||[]);
     for(const m of list){if(m.caught)continue;const dx=m.pos.x-P.pos.x,dz=m.pos.z-P.pos.z,d=Math.hypot(dx,dz);const r=(m.big||1)*1.4+1.1;if(!(d<r&&Math.abs(m.pos.y-P.pos.y)<(P.flying?3.5:2)*(m.big||1)&&(dx*fx2+dz*fz2)/(d||1)>-.15))continue;
       if(m.fake){poofClone(m);continue}
@@ -1046,7 +1066,7 @@ function menu(){G.playing=false;G.vsNext=null;if(COM){scene.remove(COM.holder);C
    <div class="lbl">2 · MODALITÀ</div><div class="tabs"><button class="tab ${ct?'':'sel'}" data-t="storia"><b>📖 Storia</b><small>${NET.on?'in squadra con il tuo amico':'mondi, boss e gadget'}</small></button><button class="tab ${ct?'sel':''}" data-t="contro"><b>⚔️ Contro</b><small>${vsLbl}</small></button></div>
    <div class="lbl">3 · ${ct?'ARENA':'MONDO'}</div>
    <div class="worlds">${WORLDS.map((w,i)=>{const lock=!ct&&i>G.unlocked;return `<button class="wbtn" data-w="${i}" ${lock?'disabled':''}><b>${w.e} ${w.name}</b><small>${lock?'🔒 bloccato':ct?'2:30 · vince chi prende più scimmie':`${w.goal} scimmie · boss: ${w.boss.name}${G.best[i]?` · record ${Math.floor(G.best[i]/60)}:${String(G.best[i]%60).padStart(2,'0')}`:''}`}</small></button>`}).join('')}</div>
-   <details><summary>Come si gioca</summary><ul><li><b>🥅 Retino</b> per catturare. Il pallino sopra la testa: 🟢 tranquilla, 🟡 sospettosa, 🔴 in fuga.</li><li><b>Eroi</b>: 🗡️ Ladra veloce con 🪝 rampino e 💨 scatto · 🧙 Mago con ✨ incantesimo e ☁️ nuvola (⤒ sale, 🌀 scende) · ⚔️ Guerriero con spadone rotante e 🛡️ scudo (tieni premuto).</li><li><b>Contro</b>: vince chi prende più scimmie in 2:30. Colpisci l'avversario (spadone, magia, bastone, fionda) per fargli cadere una preda: il rampino della Ladra gliela ruba direttamente. Lo scudo para tutto.</li><li>Joystick a metà = passo <b>furtivo</b>. <b>🔄</b> cambia gadget: 🏏 bastone e 🪨 fionda stordiscono, 📡 radar, ⭕ turbo, 🚁 elica, 🚗 macchinina.</li><li>Alcune scimmie <b>🥊 combattono</b>: schiva con la capriola quando alzano le braccia. I boss parano: colpiscili quando sono storditi ⭐, poi catturali.</li><li>Tastiera: WASD muovi · Spazio salta · J retino · <b>E potere · F secondo potere</b> · K gadget · Q cambia gadget · Shift capriola.</li></ul></details>
+   <details><summary>Come si gioca</summary><ul><li><b>🥅 Retino</b> per catturare. Il pallino sopra la testa: 🟢 tranquilla, 🟡 sospettosa, 🔴 in fuga.</li><li><b>Eroi</b>: 🗡️ Ladra veloce con 🪝 rampino e 💨 scatto · 🧙 Mago con ✨ incantesimo e ☁️ nuvola (⤒ sale, 🌀 scende) · ⚔️ Guerriero con spadone rotante e 🛡️ scudo (tieni premuto).</li><li><b>Contro</b>: vince chi prende più scimmie in 2:30. Colpisci l'avversario (spadone, magia, bastone, fionda) per fargli cadere una preda: il rampino della Ladra gliela ruba direttamente. Lo scudo para tutto.</li><li>Joystick a metà = passo <b>furtivo</b>. <b>🔄</b> cambia gadget: 🏏 bastone e 🪨 fionda stordiscono, 📡 radar, ⭕ turbo, 🚁 elica, 🚗 macchinina.</li><li>Alcune scimmie <b>🥊 combattono</b>: schiva con la capriola quando alzano le braccia. I boss parano: colpiscili quando sono storditi ⭐, poi catturali.</li><li>Tastiera: WASD muovi · Spazio salta · J retino (tieni premuto J per mirare e lanciarlo) · <b>E potere · F secondo potere</b> · K gadget · Q cambia gadget · Shift capriola.</li></ul></details>
    <button class="btn" id="mpBtn" style="background:#3aa0ff">👥 ${NET.on?(NET.role==='host'?'Stanza '+NET.code+' · '+(R&&now()-R.t<3?'amico connesso ✅':'aspetto l\'amico…'):'Connesso a '+NET.code):'Gioca in 2 online (Storia o Contro)'}</button>
    <a class="btn alt" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);
   $('#mpBtn').onclick=mpMenu;
@@ -1267,6 +1287,9 @@ window.__dbg=()=>({COM:()=>COM,HOOKS,BOLTS,setHero:h=>{HERO=h;setupPlayer();refr
   A.Skeleton_Minion.animations.forEach(c=>CLIPS[c.name]=c);setupPlayer();curW=WORLDS[0];setupWorldVisuals(curW);streamTerrain(true);menu();const rm=new URLSearchParams(location.search).get('stanza');if(rm)joinRoom(rm.toUpperCase())}catch(e){console.error(e);overlay('<h1>Errore</h1><p>'+String(e&&e.message||e)+'</p>')}loop()})();
 }
 </script>
+
+
+
 <script>/* Inviti dentro Ritrovo: lista amici + messaggio in chat con il tasto per entrare */
 (function(){
   const URL_='https://zpsgrerlehpqzcqecbvx.supabase.co',KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';let sb=null;
