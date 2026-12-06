@@ -1129,8 +1129,8 @@ function shareLink(){return location.origin+'/scimmie.html?stanza='+NET.code}
 function mpMenu(){SFX.init();
   if(NET.on){overlay(`<h1 style="font-size:26px">GIOCA IN 2</h1><div class="sub">STANZA ${NET.code} · ${NET.role==='host'?'SEI L\'HOST':'SEI OSPITE'}</div>
     <p style="text-align:center">${NET.role==='host'?'Manda il link al tuo amico. Quando entra lo vedi in gioco (personaggio azzurro).':'Aspetta che il tuo amico scelga il mondo.'}</p>
-    ${NET.role==='host'?'<button class="btn" id="mpShare" style="background:#25d366">📤 Manda il link</button><button class="btn" id="mpGo">Scegli mondo</button>':''}<button class="btn alt" id="mpQuit">Esci dalla stanza</button>`);
-    if($('#mpShare'))$('#mpShare').onclick=()=>{const u=shareLink(),txt='Giochiamo a Scimmie in Fuga in 2! Entra qui: '+u;if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)};
+    ${NET.role==='host'?'<button class="btn" id="mpShare" style="background:#25d366">👥 Invita amici</button><button class="btn" id="mpGo">Scegli mondo</button>':''}<button class="btn alt" id="mpQuit">Esci dalla stanza</button>`);
+    if($('#mpShare'))$('#mpShare').onclick=()=>{const u=shareLink(),txt='Giochiamo a Scimmie in Fuga in 2! Entra qui: '+u;if(window.rvInvite)rvInvite('scimmie',NET.code,txt);else{if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)}};
     if($('#mpGo'))$('#mpGo').onclick=menu;$('#mpQuit').onclick=()=>{netLeave();menu()};return}
   overlay(`<h1 style="font-size:26px">GIOCA IN 2</h1><div class="sub">ONLINE, OGNUNO DAL SUO TELEFONO</div>
    <button class="btn" id="mpNew" style="background:#3aa0ff">Crea stanza</button>
@@ -1266,6 +1266,27 @@ window.__dbg=()=>({COM:()=>COM,HOOKS,BOLTS,setHero:h=>{HERO=h;setupPlayer();refr
 (async function(){try{const names=Object.keys(ASSETS);let n=0;for(const k of names){await new Promise((res,rej)=>setTimeout(()=>loader.parse(b64(ASSETS[k]),'',g=>{A[k]=g;cheap(g.scene);n++;$('#lbar').style.width=(n/names.length*100)+'%';res()},rej),0))}
   A.Skeleton_Minion.animations.forEach(c=>CLIPS[c.name]=c);setupPlayer();curW=WORLDS[0];setupWorldVisuals(curW);streamTerrain(true);menu();const rm=new URLSearchParams(location.search).get('stanza');if(rm)joinRoom(rm.toUpperCase())}catch(e){console.error(e);overlay('<h1>Errore</h1><p>'+String(e&&e.message||e)+'</p>')}loop()})();
 }
+</script>
+<script>/* Inviti dentro Ritrovo: lista amici + messaggio in chat con il tasto per entrare */
+(function(){
+  const URL_='https://zpsgrerlehpqzcqecbvx.supabase.co',KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';let sb=null;
+  const NAMES={allenamento:'Sala Bianca',scimmie:'Scimmie in Fuga',lyra:'Storia di Lyra',kart:'Ritrovo Kart',calcio:'Calcio della Giungla'};
+  const css=document.createElement('style');css.textContent=`#rvInv{position:fixed;inset:0;z-index:9999;background:rgba(10,12,30,.55);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui}#rvInv .c{background:#fff;color:#1f2540;width:min(440px,100%);max-height:80vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}#rvInv h3{margin:0 0 4px;font:900 19px system-ui}#rvInv p{margin:0 0 10px;font-size:13px;opacity:.7}#rvInv .f{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #eef}#rvInv .av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 14px system-ui;color:#fff}#rvInv .f b{flex:1}#rvInv button{border:0;border-radius:12px;padding:9px 13px;font:800 14px system-ui;background:#7a5bff;color:#fff}#rvInv button.g{background:#eef0ff;color:#1f2540;width:100%;margin-top:8px;padding:12px}#rvInv button.ok{background:#2e9a4a}`;document.head.appendChild(css);
+  function close(){const e=document.getElementById('rvInv');if(e)e.remove()}
+  window.rvInvite=async function(game,code,txt){close();const link=location.origin+'/'+game+'.html?stanza='+code;const box=document.createElement('div');box.id='rvInv';box.innerHTML=`<div class="c"><h3>👥 Invita i tuoi amici</h3><p>Stanza <b>${code}</b> · ${NAMES[game]||''}</p><div id="rvL"><p>Carico i tuoi amici di Ritrovo…</p></div><button class="g" id="rvCopy">📋 Copia il link</button><button class="g" id="rvShare">📤 Condividi in un'altra app</button><button class="g" id="rvX">Chiudi</button></div>`;document.body.appendChild(box);
+    box.onclick=e=>{if(e.target===box)close()};document.getElementById('rvX').onclick=close;
+    document.getElementById('rvCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);document.getElementById('rvCopy').textContent='✅ Link copiato'}catch(e){prompt('Copia il link:',link)}};
+    document.getElementById('rvShare').onclick=()=>{const t=txt||('Giochiamo insieme! Entra qui: '+link);if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t)};
+    const L=document.getElementById('rvL');
+    try{if(!window.supabase)throw 0;sb=sb||supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});const {data:{session}}=await sb.auth.getSession();
+      if(!session){L.innerHTML='<p>Entra in Ritrovo (la piazza) con il tuo account per invitare gli amici direttamente in chat.</p>';return}
+      const {data}=await sb.from('contacts').select('contact,profiles:contact(*)').eq('owner',session.user.id);const fr=(data||[]).map(r=>r.profiles).filter(Boolean);
+      if(!fr.length){L.innerHTML='<p>Non hai ancora amici su Ritrovo: aggiungili dalla sezione Contatti.</p>';return}
+      L.innerHTML=fr.map((p,i)=>`<div class="f"><span class="av" style="background:${(p.color||'#7a5bff').replace(/[^#\w]/g,'')}">${String(p.display_name||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase().replace(/[<>&]/g,'')}</span><b>${String(p.display_name||'').replace(/[<>&"]/g,'')}</b><button data-i="${i}">Invita</button></div>`).join('');
+      L.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const p=fr[+b.dataset.i];b.disabled=true;b.textContent='…';try{const {data:c,error}=await sb.rpc('add_contact',{code:p.invite_code});if(error||!c)throw error;
+        const {error:e2}=await sb.from('messages').insert({conversation_id:c.conversation_id,kind:'invite',body:'g:'+game+':'+code});if(e2)throw e2;b.textContent='✅ Inviato';b.className='ok'}catch(e){b.disabled=false;b.textContent='Riprova'}})}
+    catch(e){L.innerHTML='<p>Non riesco a leggere i tuoi amici adesso. Usa “Copia il link”.</p>'}}
+})();
 </script>
 </body>
 </html>
