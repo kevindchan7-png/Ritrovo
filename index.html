@@ -1283,14 +1283,14 @@ function initPiazza(){
     {id:'fuoco',cat:'Armi',ico:'🔥',name:'Spada di fuoco',price:150},
     {id:'ghiaccio',cat:'Armi',ico:'❄️',name:'Lama di ghiaccio',price:150},
     {id:'fulmine',cat:'Armi',ico:'⚡',name:'Lancia fulmine',price:220}];
-  const ITEM=id=>SHOP.find(i=>i.id===id)||(typeof GENMAP!=='undefined'&&GENMAP[id]);const isFly=()=>myVeh==='nuvola'||!!(myVeh&&typeof GENMAP!=='undefined'&&GENMAP[myVeh]&&GENMAP[myVeh].fly);
+  const ITEM=id=>SHOP.find(i=>i.id===id)||(typeof GENMAP!=='undefined'&&GENMAP[id]);const isFly=()=>myVeh==='nuvola'||!!(myVeh&&SHOP.find(i=>i.id===myVeh&&i.fly))||!!(myVeh&&typeof GENMAP!=='undefined'&&GENMAP[myVeh]&&GENMAP[myVeh].fly);
   const INVK=()=>'rv_inv_'+(S.me&&S.me.id||'x');
-  function inv(){let o={};try{o=JSON.parse(localStorage.getItem(INVK())||'{}')||{}}catch(e){}if(isKevin()){SHOP.forEach(i=>o[i.id]=1);if(typeof GEN!=='undefined')GEN.forEach(g=>o[g.id]=1)}return o}
+  function inv(){let o={};try{o=JSON.parse(localStorage.getItem(INVK())||'{}')||{}}catch(e){}if(isKevin()){SHOP.forEach(i=>{if(i.cat!=='Segreti')o[i.id]=1});if(typeof GEN!=='undefined')GEN.forEach(g=>o[g.id]=1)}return o}
   function saveInv(o){try{localStorage.setItem(INVK(),JSON.stringify(o));localStorage.setItem('rv_inv',JSON.stringify(o))}catch(e){}}
   let myVeh=null,myPet=null;try{myVeh=localStorage.getItem('rv_veh')||null;myPet=localStorage.getItem('rv_pet')||null}catch(e){}
   let kevinInit=false;function kevinSetup(){if(kevinInit||!S.me)return;kevinInit=true;if(isKevin()){saveInv(inv());if(localStorage.getItem('rv_veh')===null){myVeh='nuvola';try{localStorage.setItem('rv_veh','nuvola')}catch(e){}}if(localStorage.getItem('rv_pet')===null){myPet='cane';try{localStorage.setItem('rv_pet','cane')}catch(e){}}toast('👑 Ciao Kevin! Hai la Nuvola Speedy: cambia mezzo col tasto 🛵',null,4000)}}
 
-  function vehMesh(id){const GV=typeof GENMAP!=='undefined'&&GENMAP[id];if(GV){const g=vehMesh(GV.base);const tc=new THREE.Color(GV.col);g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color){m.material=m.material.clone();const hsl={};m.material.color.getHSL(hsl);if(hsl.l>.18&&!m.material.transparent)m.material.color.lerp(tc,.7)}});return g}const g=new THREE.Group();g.wheels=[];const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.1});
+  function vehMesh(id){if(typeof mountMesh==='function'&&/^(bruco|rana|cavallo|cammello|unicorno|drago|ranaoro|dragooro)$/.test(id))return mountMesh(id);const GV=typeof GENMAP!=='undefined'&&GENMAP[id];if(GV){const g=vehMesh(GV.base);const tc=new THREE.Color(GV.col);g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color){m.material=m.material.clone();const hsl={};m.material.color.getHSL(hsl);if(hsl.l>.18&&!m.material.transparent)m.material.color.lerp(tc,.7)}});return g}const g=new THREE.Group();g.wheels=[];const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.1});
     const add=(geo,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(sx)o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o};
     const wheel=(x,z,r)=>{const w=add(new THREE.TorusGeometry(r,r*.38,8,18),M(0x23252b),x,r,z);w.rotation.y=Math.PI/2;g.wheels.push(w)};
     if(id==='nuvola'){const cm=new THREE.MeshStandardMaterial({color:0xfff4c2,emissive:0xffc93f,emissiveIntensity:.35,roughness:.9});
@@ -1321,14 +1321,14 @@ function initPiazza(){
   function setVeh(id){const o=inv();if(id&&!o[id])return;myVeh=id||null;try{localStorage.setItem('rv_veh',myVeh||'')}catch(e){}if(me&&!W.indoor)applyVeh(me,myVeh);sendMove(true);trackMe()}
   function setPet(id){const o=inv();if(id&&!o[id])return;myPet=id||null;try{localStorage.setItem('rv_pet',myPet||'')}catch(e){}if(petMe){dropPet(petMe);petMe=null}if(me&&myPet)petMe=makePet(myPet,W.scene,me.pos);sendMove(true);trackMe()}
 
-  function shop(){const o=inv();const c=S.me.coins||0;const sub=i=>i.spd?`velocità ${i.spd}${i.fly?' · vola e arriva sulle isole':''}`:i.cat==='Compagni'?'ti segue ovunque e ti difende nei combattimenti':'arma per la Sala Bianca';
+  function shop(){const o=inv();const c=S.me.coins||0;const myL=()=>{try{return lvlOf(QS.xp).l}catch(e){return 1}};const sub=i=>i.spd?`velocità ${i.spd}${i.fly?' · vola e arriva sulle isole':''}${i.lv>1?' · <b style="color:'+(myL()>=i.lv?'#7ef0a0':'#ff9a9a')+'">serve Lv '+i.lv+'</b>':''}`:i.cat==='Compagni'?'ti segue ovunque e ti difende nei combattimenti':'arma per la Sala Bianca';
     sheet(`<h3 style="margin:0 0 4px">🛒 Mercato</h3><p class="sub" style="margin:0 0 6px;white-space:normal">Hai <b>🪙 ${c}</b> · ${isKevin()?'Kevin, sei l\'autore: hai già tutto 👑':'le monete le vinci giocando e con le missioni'}</p>`+
-      ['Mezzi','Compagni','Armi'].map(cat=>`<div class="lbl" style="margin-top:10px">${cat}</div>`+SHOP.filter(i=>i.cat===cat).map(i=>`<div class="shopRow"><span class="ic">${i.ico}</span><b>${i.name}<small>${sub(i)}</small></b>${o[i.id]?'<span class="own">✓ Tuo</span>':`<button class="btn buyB ${c<i.price?'poor':''}" data-b="${i.id}">🪙 ${i.price}</button>`}</div>`).join('')).join('')+
+      ['Mezzi','Cavalcature','Compagni','Armi'].map(cat=>`<div class="lbl" style="margin-top:10px">${cat}</div>`+SHOP.filter(i=>i.cat===cat).map(i=>`<div class="shopRow"><span class="ic">${i.ico}</span><b>${i.name}<small>${sub(i)}</small></b>${o[i.id]?'<span class="own">✓ Tuo</span>':`<button class="btn buyB ${c<i.price?'poor':''}" data-b="${i.id}">🪙 ${i.price}</button>`}</div>`).join('')).join('')+
       `<button class="btn ghost" id="shopX" style="margin-top:12px">Chiudi</button>`);
     $('#shopX').onclick=()=>$('#sheet').classList.add('hidden');
-    document.querySelectorAll('.buyB').forEach(b=>b.onclick=async()=>{const it=ITEM(b.dataset.b);const have=S.me.coins||0;if(have<it.price){toast(`Ti mancano ${it.price-have} monete 🪙: gioca ai giochi per guadagnarle`);return}
+    document.querySelectorAll('.buyB').forEach(b=>b.onclick=async()=>{const it=ITEM(b.dataset.b);const have=S.me.coins||0;if(it.lv&&myL()<it.lv){toast('🔒 Serve livello '+it.lv+': fai missioni in città per salire!');return}if(have<it.price){toast(`Ti mancano ${it.price-have} monete 🪙: gioca ai giochi per guadagnarle`);return}
       const o2=inv();o2[it.id]=1;saveInv(o2);await addCoins(-it.price,'· '+it.name+' è tuo!');beep();if(it.cat==='Mezzi')setVeh(it.id);if(it.cat==='Compagni')setPet(it.id);if(it.cat==='Armi'){try{localStorage.setItem('sala_w',it.id)}catch(e){}}shop()})}
-  function garage(){const o=inv();const vs=SHOP.filter(i=>i.cat==='Mezzi'&&o[i.id]).concat(typeof GEN!=='undefined'&&!isKevin()?GEN.filter(g=>g.k==='v'&&o[g.id]).slice(0,12):[]),ps=SHOP.filter(i=>i.cat==='Compagni'&&o[i.id]).concat(typeof GEN!=='undefined'&&!isKevin()?GEN.filter(g=>g.k==='p'&&o[g.id]).slice(0,12):[]);
+  function garage(){const o=inv();const vs=SHOP.filter(i=>(i.cat==='Mezzi'||i.cat==='Cavalcature'||i.cat==='Segreti')&&o[i.id]).concat(typeof GEN!=='undefined'&&!isKevin()?GEN.filter(g=>g.k==='v'&&o[g.id]).slice(0,12):[]),ps=SHOP.filter(i=>i.cat==='Compagni'&&o[i.id]).concat(typeof GEN!=='undefined'&&!isKevin()?GEN.filter(g=>g.k==='p'&&o[g.id]).slice(0,12):[]);
     sheet(`<h3 style="margin:0 0 8px">🛵 I tuoi mezzi e compagni</h3><div class="lbl">Come ti muovi</div><div class="chips"><button class="chip ${!myVeh?'on':''}" data-v="">🚶 A piedi</button>${vs.map(i=>`<button class="chip ${myVeh===i.id?'on':''}" data-v="${i.id}">${i.ico} ${i.name}</button>`).join('')}</div>
       <div class="lbl" style="margin-top:12px">Compagno</div><div class="chips"><button class="chip ${!myPet?'on':''}" data-p="">Nessuno</button>${ps.map(i=>`<button class="chip ${myPet===i.id?'on':''}" data-p="${i.id}">${i.ico} ${i.name}</button>`).join('')}</div>
       ${vs.length+ps.length?'':'<p class="sub" style="white-space:normal">Non hai ancora mezzi o compagni: li trovi al 🛒 Mercato.</p>'}<button class="btn" id="garBig" style="margin-top:12px">🎒 Tutti i miei oggetti (mercato)</button><button class="btn ghost" id="garX" style="margin-top:8px">Chiudi</button>`);$('#garBig').onclick=bigShop;
@@ -2164,7 +2164,133 @@ function initPiazza(){
     // gattino
     if(catObj){catObj.visible=true;catObj.children[0].position.y=.3+Math.abs(Math.sin(t*4))*.08;if(Math.hypot(me.pos.x-catObj.position.x,me.pos.z-catObj.position.z)<2){LIFE.req.got=true;saveLife();clearReqMarks();beep();toast('🐱 Gattino trovato! Riportalo a '+esc((vById(LIFE.req.from)||{}).name||''),null,3000)}}
     if(socPill)socPill.title=reqText()}
-  window._rvL={camO:()=>camera,meH:()=>me.holder,dbg:()=>({me:[me.pos.x,me.pos.z,me.holder.position.y,me.face],cam:[cam.yaw,cam.dist,cam.pitch]}),VIL,LIFE,REL,talkMenu,kissScene,shopMerch,MERCH,openBag};
+  window._rvL={canoeStart:()=>canoeStart(),gold:()=>({GOLD,GOLDS:GOLDS.map(g=>g.p),det:detObj&&detObj.position}),gat:()=>GATORS.map(g=>g.g.position),setVeh:id=>setVeh(id),lake:()=>W.lake,camO:()=>camera,meH:()=>me.holder,dbg:()=>({me:[me.pos.x,me.pos.z,me.holder.position.y,me.face],cam:[cam.yaw,cam.dist,cam.pitch]}),VIL,LIFE,REL,talkMenu,kissScene,shopMerch,MERCH,openBag};
+
+  /* ===== Cavalcature, alligatori, sfida in canoa, tesori d'oro segreti ===== */
+  const MOUNTS=[{id:'bruco',cat:'Cavalcature',ico:'🐛',name:'Bruco gigante',price:90,spd:9,lv:1},
+    {id:'rana',cat:'Cavalcature',ico:'🐸',name:'Rana saltatrice',price:160,spd:12,lv:2},
+    {id:'cavallo',cat:'Cavalcature',ico:'🐴',name:'Cavallo',price:280,spd:17,lv:3},
+    {id:'cammello',cat:'Cavalcature',ico:'🐫',name:'Cammello',price:340,spd:15,lv:4},
+    {id:'unicorno',cat:'Cavalcature',ico:'🦄',name:'Unicorno arcobaleno',price:800,spd:20,lv:6},
+    {id:'drago',cat:'Cavalcature',ico:'🐉',name:'Drago',price:1600,spd:25,lv:8,fly:1},
+    {id:'ranaoro',cat:'Segreti',ico:'🐸',name:'Rana d\'oro',price:0,spd:15,lv:1},
+    {id:'dragooro',cat:'Segreti',ico:'🐲',name:'Drago d\'oro',price:0,spd:28,lv:1,fly:1}];
+  MOUNTS.forEach(m=>SHOP.push(m));
+  function mountMesh(id){const g=new THREE.Group();g.wheels=[];g.legs=[];g.wings=[];g.segs=[];g.mount=id.replace('oro','');const gold=/oro$/.test(id);
+    const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:gold?0xffc83a:c,roughness:gold?.25:.7,metalness:gold?.7:0,emissive:gold?0x6a4200:0},o||{}));
+    const S=(r,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m);o.position.set(x,y,z);o.scale.set(sx||1,sy||1,sz||1);g.add(o);return o};
+    const eye=(x,y,z,r)=>{S(r,new THREE.MeshStandardMaterial({color:0xffffff}),x,y,z);S(r*.55,new THREE.MeshStandardMaterial({color:0x111111}),x,y,z+r*.6)};
+    const leg=(x,z,h,m,w)=>{const p=new THREE.Group();p.position.set(x,h,z);const l=new THREE.Mesh(new THREE.CylinderGeometry(w||.09,(w||.09)*.8,h,8),m);l.position.y=-h/2;p.add(l);const hf=new THREE.Mesh(new THREE.CylinderGeometry((w||.09)*1.15,(w||.09)*1.2,.1,8),M(0x3a2a20));hf.position.y=-h+.05;p.add(hf);g.add(p);g.legs.push(p);return p};
+    const k=g.mount;
+    if(k==='rana'){const m=M(0x5ccf4a),bel=M(0xe8f5a0);S(.75,m,0,.55,0,1,.7,1.15);S(.55,bel,0,.42,.32,1,.6,1);S(.5,m,0,.9,.55,1.1,.7,.9);eye(-.28,1.2,.62,.17);eye(.28,1.2,.62,.17);
+      const mo=new THREE.Mesh(new THREE.TorusGeometry(.22,.03,6,16,Math.PI),M(0x2a5a20));mo.position.set(0,.85,.98);mo.rotation.set(0,0,Math.PI);g.add(mo);
+      for(const s of[-1,1]){const th=S(.32,m,s*.6,.35,-.35,.8,.6,1.4);g.legs.push(th);S(.16,m,s*.45,.12,.55,1.4,.5,1.6)}g.seatY=1.15;g.hop=1}
+    else if(k==='bruco'){const cs=[0x7ed957,0xffd23f];for(let i=0;i<6;i++){const sg=S(.42-i*.03,M(cs[i%2]),0,.42,.9-i*.5);g.segs.push(sg)}const hd=g.segs[0];eye(-.17,.62,1.22,.11);eye(.17,.62,1.22,.11);
+      for(const s of[-1,1]){const an=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.5,5),M(0x333333));an.position.set(s*.15,.95,1.05);an.rotation.z=s*-.4;g.add(an);S(.07,M(0xff4fa0),s*.25,1.18,1.05)}g.seatY=.95}
+    else if(k==='cavallo'||k==='unicorno'||k==='cammello'){const camel=k==='cammello',uni=k==='unicorno';const m=M(uni?0xffffff:camel?0xd9ad6a:0x8a5530);
+      S(.55,m,0,1.25,0,1,.85,1.7);const nk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,camel?1.2:.9,10),m);nk.position.set(0,camel?1.85:1.75,.82);nk.rotation.x=camel?.25:.55;g.add(nk);
+      const hd=S(.3,m,0,camel?2.45:2.15,camel?1.15:1.18,.8,.75,1.4);eye(-.17,camel?2.55:2.25,camel?1.3:1.33,.07);eye(.17,camel?2.55:2.25,camel?1.3:1.33,.07);
+      for(const s of[-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,6),m);ear.position.set(s*.13,camel?2.7:2.42,camel?1.05:1.05);g.add(ear)}
+      if(camel){S(.35,m,0,1.75,-.35,1,.8,1);S(.33,m,0,1.72,.3,1,.75,1)}
+      else{const mane=M(uni?0xff7ad9:0x3a2416);for(let i=0;i<5;i++){const mn=new THREE.Mesh(new THREE.BoxGeometry(.08,.28,.18),uni?M([0xff5a5a,0xffb13a,0xffe14a,0x5ad16a,0x5aa8ff][i]):mane);mn.position.set(0,1.75+i*.13,.6+i*.12);mn.rotation.x=.5;g.add(mn)}
+        const tl=new THREE.Mesh(new THREE.ConeGeometry(.14,.8,8),uni?M(0xb07aff):mane);tl.position.set(0,1.1,-.95);tl.rotation.x=-2.4;g.add(tl)}
+      if(uni){const hn=new THREE.Mesh(new THREE.ConeGeometry(.06,.45,10),M(0xffd23f,{emissive:0x6a5000}));hn.position.set(0,2.5,1.32);hn.rotation.x=.7;g.add(hn)}
+      const lh=camel?1.1:.95;for(const[x,z]of[[-.28,.55],[.28,.55],[-.28,-.55],[.28,-.55]])leg(x,z,lh,m,.1);g.seatY=camel?2.15:1.85;g.gallop=1}
+    else if(k==='drago'){const m=M(0x7a4cff),bel=M(0xffc24a),wm=M(0xb06aff,{side:THREE.DoubleSide,transparent:true,opacity:.92});
+      S(.7,m,0,1.2,0,1,.85,1.6);S(.5,bel,0,1.0,.2,.9,.6,1.3);const nk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,1,10),m);nk.position.set(0,1.85,.95);nk.rotation.x=.6;g.add(nk);
+      S(.38,m,0,2.35,1.35,.9,.8,1.3);S(.22,m,0,2.22,1.75,.9,.7,1);eye(-.2,2.5,1.55,.09);eye(.2,2.5,1.55,.09);
+      for(const s of[-1,1]){const hn=new THREE.Mesh(new THREE.ConeGeometry(.07,.35,6),M(0xfff0d0));hn.position.set(s*.18,2.7,1.2);hn.rotation.x=-.6;g.add(hn);
+        const wp=new THREE.Group();wp.position.set(s*.5,1.6,0);const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(s*2.2,.5);sh.lineTo(s*1.9,-.3);sh.lineTo(s*1.2,-.1);sh.lineTo(s*.8,-.6);sh.lineTo(0,-.4);const w=new THREE.Mesh(new THREE.ShapeGeometry(sh),wm);w.rotation.x=-Math.PI/2;wp.add(w);g.add(wp);g.wings.push(wp)}
+      for(let i=0;i<4;i++){const tl=S(.28-i*.05,m,0,1.1-i*.05,-1.1-i*.45);g.segs.push(tl)}const sp=new THREE.Mesh(new THREE.ConeGeometry(.18,.4,4),bel);sp.position.set(0,1,-2.95);sp.rotation.x=-Math.PI/2;g.add(sp);
+      for(let i=0;i<4;i++){const sp2=new THREE.Mesh(new THREE.ConeGeometry(.09,.25,5),bel);sp2.position.set(0,1.9-i*.06,.55-i*.4);g.add(sp2)}
+      for(const[x,z]of[[-.35,.5],[.35,.5],[-.35,-.5],[.35,-.5]])leg(x,z,.75,m,.13);g.seatY=2.05;g.gallop=1}
+    if(gold){const sp=new THREE.PointLight(0xffd23f,.6,5);sp.position.y=1.5;g.add(sp)}
+    return g}
+  /* --- animazione della cavalcatura --- */
+  let rideLast=null;
+  function rideAnim(dt,t){if(!me||!me.veh||!me.veh.mount)return;const v=me.veh;const mv=rideLast?Math.hypot(me.pos.x-rideLast.x,me.pos.z-rideLast.z)/Math.max(dt,1e-3):0;rideLast={x:me.pos.x,z:me.pos.z};const go=Math.min(1,mv/4);
+    const model=me.holder.children[0];let lift=0;
+    if(v.hop){const h=go>.1?Math.abs(Math.sin(t*7))*.7:0;v.position.y=h;lift=h;v.legs.forEach((l,i)=>{if(i<2)l.scale.z=1+h*.6});v.scale.y=1-(go>.1&&h<.1?.15:0)}
+    if(v.gallop)v.legs.forEach((l,i)=>{l.rotation.x=Math.sin(t*12+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.7*go});
+    if(v.gallop&&!v.wings.length){lift=Math.abs(Math.sin(t*12))*.12*go;v.position.y=lift}
+    if(v.segs.length&&!v.wings.length)v.segs.forEach((s,i)=>{s.position.y=.42+Math.max(0,Math.sin(t*6-i*.9))*.25*Math.max(go,.15)});
+    if(v.wings.length){const fl=isFly()&&me.pos.y>.5;v.wings.forEach((w,i)=>{w.rotation.z=(i?-1:1)*Math.sin(t*(fl?9:3))*(fl?.7:.15)});v.segs.forEach((s,i)=>{s.position.x=Math.sin(t*3-i*.8)*.15*(i+1)});v.position.y=fl?Math.sin(t*2)*.2:0;lift=v.position.y}
+    if(model&&v.seatY)model.position.y=v.seatY*.8+lift}
+  /* --- alligatori al lago --- */
+  const GATORS=[];let biteCd=0;
+  function buildGators(){if(!W.lake)return;const L=W.lake;for(let i=0;i<3;i++){const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0x3f6a2a,roughness:.8});
+      const b=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),m);b.scale.set(.8,.4,2.4);g.add(b);const hd=new THREE.Mesh(new THREE.BoxGeometry(.6,.25,1),m);hd.position.set(0,.05,1.5);g.add(hd);
+      const jaw=new THREE.Mesh(new THREE.BoxGeometry(.55,.12,.9),m);jaw.position.set(0,-.12,1.45);g.add(jaw);g.jaw=jaw;
+      for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),new THREE.MeshStandardMaterial({color:0xffe14a,emissive:0x504000}));e.position.set(s*.2,.22,1.15);g.add(e)}
+      for(let k=0;k<6;k++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.07,.15,4),m);sp.position.set(0,.2,.6-k*.35);g.add(sp)}
+      g.position.set(L.x,.02,L.z);W.scene.add(g);GATORS.push({g,a:i/3*Math.PI*2,r:L.r-3,st:0,sp:.18+i*.05})}}
+  function gatorTick(dt,t){if(!W.lake||!GATORS.length)return;const L=W.lake;const dme=Math.hypot(me.pos.x-L.x,me.pos.z-L.z);biteCd-=dt;
+    for(const G of GATORS){let x=L.x+Math.cos(G.a)*G.r,z=L.z+Math.sin(G.a)*G.r;
+      const near=dme<L.r+3.5&&me.pos.y<.5&&Math.hypot(me.pos.x-x,me.pos.z-z)<7&&!(canoe&&canoe.on);
+      if(near){G.st=Math.min(1,G.st+dt*1.5);const tx=me.pos.x-L.x,tz=me.pos.z-L.z;const ta=Math.atan2(tz,tx);let d=ta-G.a;d=Math.atan2(Math.sin(d),Math.cos(d));G.a+=Math.sign(d)*Math.min(Math.abs(d),dt*.5);G.r=Math.min(L.r+.5,G.r+dt*3)}
+      else{G.st=Math.max(0,G.st-dt);G.a+=G.sp*dt;G.r+=(L.r-3-G.r)*dt}
+      x=L.x+Math.cos(G.a)*G.r;z=L.z+Math.sin(G.a)*G.r;G.g.position.set(x,.02+G.st*.15+Math.sin(t*2+G.a)*.03,z);G.g.rotation.y=Math.atan2(-Math.sin(G.a),Math.cos(G.a))+(near?Math.PI/2:0);
+      G.g.jaw.rotation.x=near?Math.abs(Math.sin(t*8))*.5:0;
+      if(near&&biteCd<=0&&Math.hypot(me.pos.x-x,me.pos.z-z)<2.2&&!busy){biteCd=3;const fx=me.pos.x-L.x,fz=me.pos.z-L.z,fl=Math.hypot(fx,fz)||1;me.pos.x+=fx/fl*4;me.pos.z+=fz/fl*4;try{LIFE.en=Math.max(0,LIFE.en-15)}catch(e){}beep();toast('🐊 Un alligatore ti ha morso! −15 ⚡ Stai lontano dalla riva!',null,2600)}}}
+  /* --- sfida in canoa sul lago --- */
+  let canoe=null;
+  function canoeMesh(col){const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:col,roughness:.5});const b=new THREE.Mesh(new THREE.SphereGeometry(.5,14,8),m);b.scale.set(.9,.35,3);g.add(b);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.42,.06,6,20),new THREE.MeshStandardMaterial({color:0x6a4020}));rim.scale.set(1,3.2,1);rim.rotation.x=Math.PI/2;rim.position.y=.15;g.add(rim);
+    const pd=new THREE.Group();const sh=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,2.2,5),new THREE.MeshStandardMaterial({color:0x8a5a30}));sh.rotation.z=Math.PI/2;pd.add(sh);for(const s of[-1,1]){const bl=new THREE.Mesh(new THREE.BoxGeometry(.3,.04,.18),new THREE.MeshStandardMaterial({color:0xffd23f}));bl.position.x=s*1.1;pd.add(bl)}pd.position.y=.55;g.add(pd);g.pd=pd;return g}
+  function canoeStart(){if(busy||!W.lake)return;const L=W.lake;busy=true;const buoys=[];const N=5;
+    for(let i=0;i<N;i++){const a=i/N*Math.PI*2+.4;const b=new THREE.Group();const bm=new THREE.Mesh(new THREE.SphereGeometry(.45,12,8),new THREE.MeshStandardMaterial({color:i===0?0x3fd16a:0xff5a3a}));b.add(bm);const fl=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.4,5),new THREE.MeshStandardMaterial({color:0xffffff}));fl.position.y=.7;b.add(fl);
+      b.position.set(L.x+Math.cos(a)*(L.r-4.5),.1,L.z+Math.sin(a)*(L.r-4.5));W.scene.add(b);buoys.push(b)}
+    const mk=(col,off)=>{const c=canoeMesh(col);const a0=.4-.35;c.position.set(L.x+Math.cos(a0)*(L.r-4.5+off),.1,L.z+Math.sin(a0)*(L.r-4.5+off));W.scene.add(c);return{c,next:1,lap:0,h:0,sp:0}};
+    const P=mk(0xff7a2a,0),B1=mk(0x4a8aff,1.6),B2=mk(0xd24aff,-1.6);B1.sk=.82+Math.random()*.1;B2.sk=.78+Math.random()*.1;
+    const rider=makeActor(S.me.avatar,W.scene);rider.holder.scale.setScalar(.8);P.c.add(rider.holder);rider.holder.position.y=.05;me.holder.visible=false;
+    const bots=[B1,B2].map(b=>{const a=makeActor(['Knight','Mage'][b===B1?0:1],W.scene);a.holder.scale.setScalar(.8);b.c.add(a.holder);a.holder.position.y=.05;b.a=a;return b});
+    const oldD=cam.dist;cam.dist=Math.max(cam.dist,12);canoe={on:true,P,bots,buoys,rider,t0:performance.now()/1000,laps:2,oldD,N};
+    toast('🛶 Sfida in canoa! 2 giri passando per tutte le boe (la verde è il traguardo). Usa il joystick!',null,4200);beep()}
+  function canoeEnd(win){const C=canoe;canoe=null;[C.P,...C.bots].forEach(b=>W.scene.remove(b.c));C.buoys.forEach(b=>W.scene.remove(b));me.holder.visible=true;cam.dist=C.oldD;busy=false;
+    const L=W.lake;me.pos.set(L.x+L.r+3,0,L.z);try{sendMove(true)}catch(e){}
+    if(win){addCoins(60,'sfida in canoa');try{addXP(70,'canoa')}catch(e){}}
+    sheet(`<h3 style="margin:0">${win?'🏆 Hai vinto la sfida in canoa!':'🛶 Arrivato'+(win===false?' secondo… o peggio':'')}</h3><p>${win?'+60 🪙 e tanta esperienza!':'Riprova: taglia le curve vicino alle boe.'}</p><button class="btn" id="cnOk">Ok</button>`);$('#cnOk').onclick=closeSheet}
+  function canoeTick(dt,t){const C=canoe;if(!C)return;const L=W.lake;
+    const step=(b,dx,dz,sp)=>{const l=Math.hypot(dx,dz);if(l>.05){const th=Math.atan2(dx,dz);let d=th-b.h;d=Math.atan2(Math.sin(d),Math.cos(d));b.h+=d*Math.min(1,4*dt);b.sp+=(sp*Math.min(1,l)-b.sp)*Math.min(1,2*dt)}else b.sp*=1-Math.min(1,1.5*dt);
+      b.c.position.x+=Math.sin(b.h)*b.sp*dt;b.c.position.z+=Math.cos(b.h)*b.sp*dt;const rx=b.c.position.x-L.x,rz=b.c.position.z-L.z,rl=Math.hypot(rx,rz);if(rl>L.r-1.2){b.c.position.x=L.x+rx/rl*(L.r-1.2);b.c.position.z=L.z+rz/rl*(L.r-1.2);b.sp*=.6}
+      b.c.rotation.y=b.h;b.c.position.y=.1+Math.sin(t*3+b.h)*.04;b.c.pd.rotation.x=Math.sin(t*6)*.5*Math.min(1,b.sp/3);
+      const bo=C.buoys[b.next%C.N];if(Math.hypot(b.c.position.x-bo.position.x,b.c.position.z-bo.position.z)<2.2){if(b.next%C.N===0){b.lap++}b.next++;if(b===C.P){beep();if(b.lap<C.laps)toast((b.next%C.N===1&&b.lap?'🏁 Giro '+(b.lap+1):'✅ Boa')+' '+(((b.next-1)%C.N)||C.N)+'/'+C.N,null,900)}}};
+    const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);const ix=joy.x+kx,iz=joy.y+kz;const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const wx=fx*-iz+(-fz)*ix,wz=fz*-iz+fx*ix;
+    step(C.P,wx,wz,7.5);
+    for(const b of C.bots){const bo=C.buoys[b.next%C.N];step(b,bo.position.x-b.c.position.x,bo.position.z-b.c.position.z,7.5*b.sk);b.a.mixer.update(dt)}
+    C.rider.mixer.update(dt);C.P.c.updateMatrixWorld();me.pos.set(C.P.c.position.x,0,C.P.c.position.z);me.face=C.P.h;
+    // traguardo: giro completato quando si ripassa dalla boa verde
+    const done=b=>b.lap>=C.laps;if(done(C.P)){canoeEnd(!C.bots.some(done));return}if(C.bots.some(done)&&!C.lost){C.lost=1;toast('😬 Un avversario ha finito! Chiudi la gara…',null,2200)}
+    if(t-C.t0>150)canoeEnd(false)}
+  /* --- tesori d'oro segreti (rilevatore sulle isole) --- */
+  const GK=()=>'rv_gold_'+(S.me&&S.me.id||'x');let GOLD=null,goldBuilt=false,detObj=null,goldPill=null,canoeBtn=null;
+  const GOLDS=[];
+  function loadGold(){try{GOLD=JSON.parse(localStorage.getItem(GK())||'null')}catch(e){}if(!GOLD||GOLD.k!==GK())GOLD={k:GK(),det:false,found:[]}}
+  const saveGold=()=>{try{localStorage.setItem(GK(),JSON.stringify(GOLD))}catch(e){}};
+  function buildGold(){goldBuilt=true;loadGold();let s=777;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+    const isl=W.islands||[];const pts=[];isl.slice(0,3).forEach(I=>pts.push({x:I.x+(r()-.5)*I.r*.8,y:I.y,z:I.z+(r()-.5)*I.r*.8}));
+    while(pts.length<8){const a=r()*Math.PI*2,rad=30+r()*160;const x=Math.cos(a)*rad,z=Math.sin(a)*rad;if(!W.cols.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+1.2))pts.push({x,y:0,z})}
+    const gm=new THREE.MeshStandardMaterial({color:0xffc83a,metalness:.8,roughness:.25,emissive:0x5a3a00});
+    pts.forEach((p,i)=>{const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.3,.38,.2,10),gm);base.position.y=.1;g.add(base);const bd=new THREE.Mesh(new THREE.ConeGeometry(.25,.6,10),gm);bd.position.y=.5;g.add(bd);const hd=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),gm);hd.position.y=.9;g.add(hd);
+      const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex('✨'),transparent:true,depthWrite:false}));glow.scale.setScalar(1.2);glow.position.y=.7;g.add(glow);
+      g.position.set(p.x,p.y,p.z);g.visible=false;W.scene.add(g);GOLDS.push({g,i,p})});
+    if(!GOLD.det&&isl.length){const I=isl[isl.length-1];const d=new THREE.Group();const dm=new THREE.MeshStandardMaterial({color:0x40e0ff,emissive:0x1070a0});const rod=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,6),dm);rod.position.y=.6;rod.rotation.z=.4;d.add(rod);const disk=new THREE.Mesh(new THREE.TorusGeometry(.28,.06,6,16),dm);disk.position.set(.25,.12,0);disk.rotation.x=Math.PI/2;d.add(disk);
+      const bm=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,6,10,1,true),new THREE.MeshBasicMaterial({color:0x40e0ff,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}));bm.position.y=3;d.add(bm);d.position.set(I.x,I.y,I.z);W.scene.add(d);detObj=d}}
+  function goldTick(dt,t){if(!goldBuilt)buildGold();
+    if(detObj){detObj.rotation.y+=dt*1.5;if(Math.hypot(me.pos.x-detObj.position.x,me.pos.z-detObj.position.z)<2&&Math.abs(me.pos.y-detObj.position.y)<2.5){W.scene.remove(detObj);detObj=null;GOLD.det=true;saveGold();beep();sheet(`<h3 style="margin:0">📡 Hai trovato il Rilevatore d'oro!</h3><p style="white-space:normal">In città e sulle isole sono nascoste <b>8 statuette d'oro</b>. Il rilevatore (a sinistra) suona più forte quando ti avvicini.</p><p class="sub" style="white-space:normal">Con 4 statuette sblocchi la <b>Rana d'oro</b> 🐸, con 8 il <b>Drago d'oro</b> 🐲!</p><button class="btn" id="dtOk">Andiamo!</button>`);$('#dtOk').onclick=closeSheet}}
+    if(!GOLD.det){if(goldPill)goldPill.style.display='none';return}
+    if(!goldPill&&lifeCol){goldPill=document.createElement('span');goldPill.className='pill';goldPill.style.pointerEvents='auto';goldPill.onclick=()=>toast('📡 Statuette d\'oro: '+GOLD.found.length+'/8 · segui il segnale!',null,2500);lifeCol.appendChild(goldPill)}
+    let nd=1e9;for(const G of GOLDS){if(GOLD.found.includes(G.i)){G.g.visible=false;continue}const d=Math.hypot(me.pos.x-G.p.x,me.pos.z-G.p.z)+Math.abs(me.pos.y-G.p.y)*.5;if(d<nd)nd=d;G.g.visible=d<14;if(G.g.visible){G.g.rotation.y+=dt*2;G.g.position.y=G.p.y+Math.sin(t*2)*.1}
+      if(d<1.8){GOLD.found.push(G.i);saveGold();beep();addCoins(50,'statuetta d\'oro');try{addXP(60,'tesoro d\'oro')}catch(e){}const n=GOLD.found.length;toast('🏆 Statuetta d\'oro '+n+'/8!',null,2500);
+        const o=inv();if(n>=4&&!o.ranaoro){o.ranaoro=1;saveInv(o);setTimeout(()=>sheet(`<h3 style="margin:0">🐸✨ Rana d'oro sbloccata!</h3><p>La trovi nel garage. Salta più veloce di tutte!</p><button class="btn" id="g1">Wow!</button>`)||($('#g1').onclick=closeSheet),900)}
+        if(n>=8&&!o.dragooro){o.dragooro=1;saveInv(o);setTimeout(()=>sheet(`<h3 style="margin:0">🐲✨ Drago d'oro sbloccato!</h3><p>Il mezzo più raro della città: vola ed è il più veloce di tutti.</p><button class="btn" id="g2">Leggendario!</button>`)||($('#g2').onclick=closeSheet),900)}}}
+    if(goldPill){const bars=nd<12?'▂▄▆█':nd<30?'▂▄▆':nd<70?'▂▄':'▂';const tx='📡 '+bars+' '+GOLD.found.length+'/8';if(goldPill.textContent!==tx)goldPill.textContent=tx;goldPill.style.display=GOLD.found.length>=8?'none':''}
+    if(nd<12&&Math.floor(t*(nd<5?4:2))%2===0&&!goldTick.b){goldTick.b=1}else goldTick.b=0}
+  /* --- tick generale --- */
+  function rideTick(dt){if(!W||W.id!=='piazza'||!me){if(canoeBtn)canoeBtn.style.display='none';return}const t=performance.now()/1000;
+    if(!GATORS.length&&W.lake)buildGators();rideAnim(dt,t);gatorTick(dt,t);canoeTick(dt,t);goldTick(dt,t);
+    if(!canoeBtn){canoeBtn=document.createElement('button');canoeBtn.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:170px;z-index:7;display:none;border:3px solid #fff;border-radius:22px;padding:13px 20px;font:700 17px Fredoka,system-ui;color:#fff;background:linear-gradient(135deg,#2aa8ff,#2a5aff)';canoeBtn.textContent='🛶 Sfida in canoa';canoeBtn.onclick=canoeStart;$('#v-piazza').appendChild(canoeBtn)}
+    const L=W.lake;const nearL=L&&!canoe&&!busy&&Math.abs(Math.hypot(me.pos.x-L.x,me.pos.z-L.z)-L.r-2.5)<3;canoeBtn.style.display=nearL?'':'none'}
 
   function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(!active||!W)return;resize();
     const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
@@ -2182,7 +2308,7 @@ function initPiazza(){
       if(W.indoor){px=Math.max(W.bound.x0+.3,Math.min(W.bound.x1-.3,px));pz=Math.max(W.bound.z0+.6,Math.min(W.bound.z1+7.4,pz))}camera.position.lerp(v.set(px,ty,pz),Math.min(1,dt*8));camera.lookAt(look)}
     W.sun.position.set(me.pos.x+(W.id==='piazza'?32:15),W.id==='piazza'?24:40,me.pos.z+(W.id==='piazza'?-22:10));W.sun.target.position.copy(me.pos);
     const t=performance.now()/1000;if(W.ring)W.ring.rotation.z+=dt;if(W.ring2)W.ring2.rotation.z-=dt;if(W.ring3)W.ring3.rotation.z+=dt*1.5;if(W.ring4)W.ring4.rotation.z-=dt*1.5;if(W.tower){const T=W.tower;T.ring.rotation.z+=dt*.6;T.ring.position.y=T.top-2+Math.sin(t*1.2)*.4;T.terrace.position.y=T.top+11+Math.sin(t*.8)*.6;T.terrace.rotation.y+=dt*.05;if(T.cap){T.cap.rotation.y+=dt*.8;T.cap.position.y=T.top+4.2+Math.sin(t*1.5)*.3}T.portal.material.opacity=.45+Math.sin(t*2)*.15;T.door.rotation.z+=dt;T.tip.material.opacity=.7+Math.sin(t*3)*.3;T.rocks.forEach(o=>{o.a+=o.sp*dt;o.k.position.set(Math.cos(o.a)*o.r,o.y+Math.sin(t+o.a*3)*.6,Math.sin(o.a)*o.r);o.k.rotation.x+=dt*.3;o.k.rotation.y+=dt*.2})}if(W.birds)W.birds.forEach(b=>{b.a+=b.sp*dt;b.g.position.set(b.cx+Math.cos(b.a)*b.r,b.y+Math.sin(t*.7+b.a)*1.5,b.cz+Math.sin(b.a)*b.r);b.g.rotation.y=-b.a;const f=Math.sin(t*9+b.r)*.6;b.g.children[0].rotation.z=f;b.g.children[1].rotation.z=-f});if(W.disco)W.disco.forEach((s,i)=>{s.material.opacity=.35+.35*Math.abs(Math.sin(t*4+i*1.3));s.position.y=6+Math.sin(t*2+i)});
-    socialTick(dt);proxTick();musTick();qTick(dt);mapTick();villaTick(dt);lifeTick(dt);cosmTick(dt);renderer.render(W.scene,camera);
+    socialTick(dt);proxTick();musTick();qTick(dt);mapTick();villaTick(dt);lifeTick(dt);rideTick(dt);cosmTick(dt);renderer.render(W.scene,camera);
     const CW=canvas.clientWidth,CH=canvas.clientHeight;for(const L of labels){if(L.w&&L.w!=='*'&&L.w!==W.id){if(L.d.style.display!=='none')L.d.style.display='none';continue}
       v.setFromMatrixPosition(L.obj.matrixWorld);const farL=L.cls!=='friend'&&me&&W&&W.id==='piazza'&&Math.hypot(v.x-me.pos.x,v.z-me.pos.z)>(L.cls==='zone'?34:24);v.y+=L.y;v.project(camera);const vis=!farL&&v.z<1&&Math.abs(v.x)<1.2&&Math.abs(v.y)<1.2;L.d.style.display=vis?'':'none';if(!vis)continue;
       const x=Math.round((v.x+1)/2*CW),y=Math.round((1-v.y)/2*CH);if(x!==L.lx||y!==L.ly){L.lx=x;L.ly=y;L.d.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`}}}
