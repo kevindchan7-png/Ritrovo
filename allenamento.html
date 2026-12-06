@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it">
-<head><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a5bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ritrovo"><link rel="apple-touch-icon" href="/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sala Bianca · Torre del Cielo</title>
@@ -654,6 +654,32 @@ const ATK={
  sp:{anim:'Spellcast_Shoot',dur:.42,shootAt:.2,spd:1.7}};
 
 const WEAPONS=[{id:'pugni',name:'Pugni',ico:'👊',dmg:1,rng:0},{id:'fuoco',name:'Spada di fuoco',ico:'🔥',col:0xff5a1f,dmg:1.25,rng:.55},{id:'ghiaccio',name:'Lama di ghiaccio',ico:'❄️',col:0x6fd6ff,dmg:1.1,rng:.5,stun:1.5},{id:'fulmine',name:'Lancia fulmine',ico:'⚡',col:0xffd630,dmg:1.1,rng:1}];
+
+const INV=(()=>{try{return JSON.parse(localStorage.getItem('rv_inv')||'{}')||{}}catch(e){return {}}})();
+const owns=id=>id==='pugni'||!!INV[id];
+const MYPET=(()=>{try{const p=localStorage.getItem('rv_pet');return p&&INV[p]?p:null}catch(e){return null}})();
+function petMesh(id){const g=new THREE.Group();const wolf=id==='lupo';const fur=new THREE.MeshStandardMaterial({color:wolf?0x8d939e:0xd09050,roughness:.85}),dark=new THREE.MeshStandardMaterial({color:wolf?0x4a4f5a:0x6b4426,roughness:.85}),blk=new THREE.MeshBasicMaterial({color:0x111111}),wht=new THREE.MeshStandardMaterial({color:0xfff6ea,roughness:.9});
+    const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o};
+    add(new THREE.SphereGeometry(.4,18,12),fur,0,.58,0,.9,.8,1.35);add(new THREE.SphereGeometry(.28,14,10),wht,0,.55,.25,.8,.75,.7);
+    const head=new THREE.Group();head.position.set(0,.98,.5);g.add(head);const hadd=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);head.add(o);return o};
+    hadd(new THREE.SphereGeometry(.32,18,12),fur,0,0,0);hadd(new THREE.SphereGeometry(.16,12,10),wht,0,-.07,.26,1,.8,1.2);hadd(new THREE.SphereGeometry(.06,8,6),blk,0,-.02,.43);
+    [-.13,.13].forEach(x=>{hadd(new THREE.SphereGeometry(.06,10,8),blk,x,.08,.25);hadd(new THREE.SphereGeometry(.022,6,6),new THREE.MeshBasicMaterial({color:0xffffff}),x+.02,.1,.3);const e=hadd(new THREE.ConeGeometry(.11,wolf?.34:.24,8),dark,x*1.35,.3,-.05);e.rotation.z=x>0?(wolf?-.25:-2.4):(wolf?.25:2.4)});
+    g.legs=[[.18,.36],[-.18,.36],[.18,-.36],[-.18,-.36]].map(([x,z])=>{const l=add(new THREE.CylinderGeometry(.08,.07,.4,8),dark,x,.2,z);return l});
+    g.tail=add(new THREE.ConeGeometry(.08,.45,8),fur,0,.8,-.58);g.tail.rotation.x=-.9;g.head=head;if(wolf)g.scale.setScalar(1.2);return g}
+
+const DOGS=[];
+function addDog(F,id){const m=petMesh(id);m.scale.multiplyScalar(id==='lupo'?1:1.1);scene.add(m);const D={F,id,m,pos:F.pos.clone().add(V(1.2,0,-1)),face:0,cd:1.5,st:'follow',t:0};DOGS.push(D);F.dog=D;return D}
+function clearDogs(){DOGS.forEach(D=>scene.remove(D.m));DOGS.length=0}
+function updDogs(dt){const t=now();for(const D of DOGS){const F=D.F;D.cd-=dt;let tgt=null;const T=opp(F);
+  if(!F.remote&&G.state==='fight'&&T&&T.hp>0&&T.st!=='ko'&&D.cd<=0&&Math.hypot(T.pos.x-F.pos.x,T.pos.z-F.pos.z)<9){D.st='run';D.T=T}
+  if(D.st==='run'){const T2=D.T;if(!T2||T2.hp<=0||G.state!=='fight'){D.st='follow'}else{tgt=T2.pos;const d=Math.hypot(T2.pos.x-D.pos.x,T2.pos.z-D.pos.z);
+      if(d<1.15){const dir=V(T2.pos.x-D.pos.x,0,T2.pos.z-D.pos.z).normalize();deliverHit(F,T2,{dmg:D.id==='lupo'?6:4,kb:3,up:1,stun:.45,guard:0},dir);spark(T2.pos.clone().add(V(0,.6,0)),0xffffff,8,4,.3,.6);D.st='back';D.t=0;D.cd=D.id==='lupo'?2.6:3.2}}}
+  if(D.st==='back'){D.t+=dt;if(D.t>.6)D.st='follow'}
+  if(D.st!=='run')tgt=V(F.pos.x-Math.sin(F.face)*1.3+Math.cos(F.face)*1,0,F.pos.z-Math.cos(F.face)*1.3-Math.sin(F.face)*1);
+  const dx=tgt.x-D.pos.x,dz=tgt.z-D.pos.z,d=Math.hypot(dx,dz);const sp=D.st==='run'?13:Math.max(4,d*4);const run=d>.3;
+  if(d>.05){const k=Math.min(d,sp*dt)/d;D.pos.x+=dx*k;D.pos.z+=dz*k;let df=Math.atan2(dx,dz)-D.face;df=Math.atan2(Math.sin(df),Math.cos(df));D.face+=df*Math.min(1,dt*12)}
+  if(d>15){D.pos.set(tgt.x,0,tgt.z)}const r=Math.hypot(D.pos.x,D.pos.z);if(r>ARENA-.3){D.pos.x*=(ARENA-.3)/r;D.pos.z*=(ARENA-.3)/r}
+  D.m.position.set(D.pos.x,run?Math.abs(Math.sin(t*16))*.1:0,D.pos.z);D.m.rotation.y=D.face;D.m.legs.forEach((l,i)=>l.rotation.x=run?Math.sin(t*16+(i===0||i===3?0:Math.PI))*.8:0);D.m.tail.rotation.z=Math.sin(t*(run?20:7))*.6;D.m.head.rotation.x=D.st==='run'&&d<2?-.3:0}}
 const WI=id=>WEAPONS.find(w=>w.id===id)||WEAPONS[0];
 function setWeapon(F,id){const W=WI(id);F.weapon=W;if(F.wmesh){F.wmesh.parent&&F.wmesh.parent.remove(F.wmesh);F.wmesh=null}if(!W.col||!F.hand)return;
   const g=new THREE.Group();const len=W.id==='fulmine'?1.5:1;const blade=new THREE.Mesh(new THREE.BoxGeometry(.07,len,.16),new THREE.MeshStandardMaterial({color:W.col,emissive:W.col,emissiveIntensity:.9,roughness:.3}));blade.position.y=len/2+.12;g.add(blade);
@@ -837,20 +863,20 @@ function onNet(d){NET.last=now();
   if(d.t==='rs'){if(NET.role==='guest')startRound(d.r);return}
   if(d.t==='re'){if(NET.role==='guest'){d.w.forEach((w,i)=>{if(G.P[i])G.P[i].wins=w});G.state='fight';endRound(d.win,true)}return}
   const me=G.P[G.me],R=G.P[d.fs];if(!me||!R||R===me)return;R.lastMsg=now();
-  if(d.t==='s'){R.tpos=V(d.p[0],d.p[1],d.p[2]);(R.snap=R.snap||[]).push({t:now(),p:R.tpos.clone(),f:d.f});if(R.snap.length>12)R.snap.shift();if(d.an!==undefined&&d.an!==R.an){R.an=d.an;R.animR=true}R.vel.set(d.v[0],d.v[1],d.v[2]);R.tface=d.f;if(d.a!==R.anim||R.animR){const a=d.a||'';if(/Attack|Spin|Spellcast/.test(a))SFX.whoosh();else if(/Dodge/.test(a))SFX.dash();else if(/Jump_Start/.test(a))SFX.jump()}if(d.w&&(!R.weapon||R.weapon.id!==d.w))setWeapon(R,d.w);R.st=d.st;R.anim=d.a;R.hp=d.hp;R.ki=d.ki;R.blocking=!!d.bl;R.charging=!!d.ch;R.air=!!d.air;R.inv=d.iv||0;return}
+  if(d.t==='s'){R.tpos=V(d.p[0],d.p[1],d.p[2]);(R.snap=R.snap||[]).push({t:now(),p:R.tpos.clone(),f:d.f});if(R.snap.length>12)R.snap.shift();if(d.an!==undefined&&d.an!==R.an){R.an=d.an;R.animR=true}R.vel.set(d.v[0],d.v[1],d.v[2]);R.tface=d.f;if(d.a!==R.anim||R.animR){const a=d.a||'';if(/Attack|Spin|Spellcast/.test(a))SFX.whoosh();else if(/Dodge/.test(a))SFX.dash();else if(/Jump_Start/.test(a))SFX.jump()}if(d.w&&(!R.weapon||R.weapon.id!==d.w))setWeapon(R,d.w);if(d.pt&&!R.dog)addDog(R,d.pt);R.st=d.st;R.anim=d.a;R.hp=d.hp;R.ki=d.ki;R.blocking=!!d.bl;R.charging=!!d.ch;R.air=!!d.air;R.inv=d.iv||0;return}
   if(d.t==='hit'){if(d.to!==undefined&&d.to!==G.me)return;const h={dmg:d.d,kb:d.kb,up:d.up,stun:d.st,guard:d.g,launch:d.l,spike:d.s,heavy:d.hv};const dir=V(d.x,0,d.z);const res=applyHit(me,h,dir,R);if(res)hitFx(R,me,h,res==='block');return}
   if(d.t==='bl'){const p=V(d.p[0],d.p[1],d.p[2]);spawnBall(d.fs,p,V(Math.sin(d.f),0,Math.cos(d.f)).multiplyScalar(d.b?17:23),!!d.b,R.ch.col);return}
   if(d.t==='bx'){const ow=d.ow===undefined?G.me:d.ow;for(let i=BALLS.length-1;i>=0;i--)if(BALLS[i].owner===ow){scene.remove(BALLS[i].g);BALLS.splice(i,1);break}return}
   if(d.t==='su'){G.slow=.35;G.flash=.3;SFX.sup();banner(R.ch.name.toUpperCase()+': RAFFICA!',1.2);return}}
 function netTick(dt){if(!netOn()||G.mode!=='net')return;if(G.state==='fight'||G.state==='intro'){for(const F of G.P){if(F.remote&&!F.left){if(!F.lastMsg)F.lastMsg=now();else if(now()-F.lastMsg>7)onNet({t:'bye',fs:F.slot,id:F.nid,host:F.slot===0?1:0})}}}NET.sendT-=dt;if(NET.sendT>0)return;NET.sendT=G.P.length>2?1/9:1/15;const F=G.P[G.me];if(!F)return;
-  netSend('s',{p:[r2(F.pos.x),r2(F.pos.y),r2(F.pos.z)],v:[r2(F.vel.x),r2(F.vel.y),r2(F.vel.z)],f:r2(F.face),st:F.st,a:F.anim,an:F.pn.n,w:F.weapon?F.weapon.id:'pugni',hp:r2(F.hp),ki:Math.round(F.ki),bl:F.blocking?1:0,ch:F.charging?1:0,air:F.air?1:0,iv:r2(F.inv)})}
+  netSend('s',{p:[r2(F.pos.x),r2(F.pos.y),r2(F.pos.z)],v:[r2(F.vel.x),r2(F.vel.y),r2(F.vel.z)],f:r2(F.face),st:F.st,a:F.anim,an:F.pn.n,pt:F.dog?F.dog.id:'',w:F.weapon?F.weapon.id:'pugni',hp:r2(F.hp),ki:Math.round(F.ki),bl:F.blocking?1:0,ch:F.charging?1:0,air:F.air?1:0,iv:r2(F.inv)})}
 function updRemote(F,dt){if(!F.tpos)return;const S=F.snap;if(S&&S.length>1){const rt=now()-(G.P.length>2?.17:.11);let i=S.length-1;while(i>0&&S[i-1].t>rt)i--;const A=S[Math.max(0,i-1)],B=S[i];let p;if(rt>=B.t){p=B.p.clone().addScaledVector(F.vel,Math.min(rt-B.t,.15))}else{const u=clamp((rt-A.t)/Math.max(1e-3,B.t-A.t),0,1);p=A.p.clone().lerp(B.p,u)}if(F.pos.distanceTo(p)>4)F.pos.copy(p);else F.pos.lerp(p,1-Math.exp(-25*dt));let df=B.f-F.face;df=Math.atan2(Math.sin(df),Math.cos(df));F.face+=df*(1-Math.exp(-16*dt));return}const k=1-Math.exp(-14*dt);F.tpos.addScaledVector(F.vel,dt*.5);if(F.pos.distanceTo(F.tpos)>5)F.pos.copy(F.tpos);else F.pos.lerp(F.tpos,k);let df=(F.tface||0)-F.face;df=Math.atan2(Math.sin(df),Math.cos(df));F.face+=df*k}
 
 /* ---------- partita e round ---------- */
 function startMatch(c0,c1,meSlot,extra,ids){G.P.forEach(disposeFighter);BALLS.forEach(b=>scene.remove(b.g));BALLS.length=0;
   G.P=[makeFighter(CHARS[c0],0),makeFighter(CHARS[c1],1)];(extra||[]).forEach((c,i)=>{const F=makeFighter(CHARS[c],2+i);F.ai=G.mode!=='net';G.P.push(F)});G.me=meSlot||0;const R=G.P[G.me===1?0:1];
   if(G.mode==='net'){G.P.forEach((F,i)=>{if(i!==G.me){F.remote=true;F.ai=false}if(ids)F.nid=ids[i]})}else{R.ai=true}
-  buildMore();G.P.forEach((F,i)=>{if(i===G.me)setWeapon(F,G.weapon);else if(F.ai)setWeapon(F,WEAPONS[(Math.random()*WEAPONS.length)|0].id);else setWeapon(F,'pugni')});
+  buildMore();clearDogs();if(!owns(G.weapon))G.weapon='pugni';G.P.forEach((F,i)=>{if(i===G.me){setWeapon(F,G.weapon);if(MYPET&&G.mode!=='train')addDog(F,MYPET)}else if(F.ai)setWeapon(F,WEAPONS[(Math.random()*WEAPONS.length)|0].id);else setWeapon(F,'pugni')});
   if(G.mode==='train'){R.hp=100;R.ki=0}
   $('#menu').classList.add('hidden');$('#end').classList.add('hidden');$('#hud').classList.remove('hidden');$('#n0').textContent=CHARS[c0].name+(G.me===0?' (tu)':G.mode==='com'?' ':'');$('#n1').textContent=(G.mode==='train'?'Manichino':CHARS[c1].name)+(G.me===1?' (tu)':G.mode==='com'?' · COM':'');if(G.mode==='net'&&G.P.length>2)G.P.slice(2).forEach((F,i)=>{if(i+2===G.me)F.isMe=true});
   $('#trainBar').classList.toggle('hidden',G.mode!=='train');document.body.classList.toggle('train',G.mode==='train');
@@ -871,8 +897,8 @@ let banT=0;function banner(s,d){const b=$('#ban');b.textContent=s;b.classList.re
 let comboEl=$('#combo'),comboHide=0;function comboUI(n,dmg){comboEl.innerHTML=`<b>${n}</b> COLPI<small>${Math.round(dmg)} danni</small>`;comboEl.classList.add('on');comboHide=1.4}
 function buildMore(){const m=$('#more');m.innerHTML='';G.P.slice(2).forEach(F=>{const d=document.createElement('div');d.className='mini';d.innerHTML=`<b style="color:#${new THREE.Color(F.ch.col).getHexString()}">${F.ch.name}${F.slot===G.me?' (tu)':''}</b><span><i></i></span>`;m.appendChild(d);F.mini=d.querySelector('i')})}
 function mvPanel(){const P=$('#mvp');
-  P.innerHTML=`<h4>Arma</h4><div class="row">${WEAPONS.map(w=>`<button data-w="${w.id}" class="${G.weapon===w.id?'on':''}">${w.ico} ${w.name}</button>`).join('')}</div>
-  <h4 style="margin-top:10px">Tasto speciale</h4><div class="row"><button data-sp="hv" class="${G.special==='hv'?'on':''}">💥 Colpo forte</button><button data-sp="sp" class="${G.special==='sp'?'on':''}">🔮 Sfera</button></div>
+  P.innerHTML=`<h4>Arma</h4><div class="row">${WEAPONS.map(w=>owns(w.id)?`<button data-w="${w.id}" class="${G.weapon===w.id?'on':''}">${w.ico} ${w.name}</button>`:`<button data-lock="1" style="opacity:.5">🔒 ${w.name}</button>`).join('')}</div>
+  ${WEAPONS.some(w=>!owns(w.id))?'<p style="margin:6px 0 0;font-size:12px;opacity:.7">🔒 Le armi si comprano con le monete al 🛒 Mercato della piazza.</p>':''}${MYPET?'<p style="margin:6px 0 0;font-size:12px">🐕 Il tuo cane combatte con te.</p>':''}<h4 style="margin-top:10px">Tasto speciale</h4><div class="row"><button data-sp="hv" class="${G.special==='hv'?'on':''}">💥 Colpo forte</button><button data-sp="sp" class="${G.special==='sp'?'on':''}">🔮 Sfera</button></div>
   <h4 style="margin-top:10px">Mosse</h4><ul><li>ATTACCA 3 volte = combo, l'ultimo lancia in aria</li><li>In aria: ATTACCA = colpo dall'alto</li><li>Colpo forte rompe la parata</li><li>Sfera: tieni premuto per caricare energia</li><li>Energia piena + Colpo forte = <b>RAFFICA</b></li><li>Scatto anche in aria, doppio salto</li></ul>`;
   P.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{G.weapon=b.dataset.w;try{localStorage.setItem('sala_w',G.weapon)}catch(e){}const me=G.P[G.me];if(me)setWeapon(me,G.weapon);mvPanel()});
   P.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{G.special=b.dataset.sp;try{localStorage.setItem('sala_s',G.special)}catch(e){}mvPanel()})}
@@ -941,7 +967,7 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(.05,now()-last);last
     for(const F of G.P){if(F.remote){updRemote(F,dt);updFighter(F,dt,null)}else if(F.ai){updFighter(F,dt,aiChain(F)||aiInput(F,dt))}else updFighter(F,dt,inp)}
     if(G.mode==='train'){const D=G.P[1];if(D.regen>0){D.regen-=dt;if(D.regen<=0){D.hp=100}}if(D.st==='ko'){D.hp=100;setTimeout(()=>{if(D.st==='ko'){D.st='idle';D.play('Idle_Combat')}},900)}D.ki=0}
     else if(G.state==='fight'&&(G.mode!=='net'||NET.role==='host')){const alive=G.P.filter(F=>F.hp>0);if(alive.length<=1||G.P[G.me].hp<=0&&G.P.length>2&&alive.every(F=>F.ai)&&false){endRound(alive.length?alive[0].slot:-1)}}
-    updBalls(dt);netTick(dt);updCam(dt);hud(dt)}
+    updBalls(dt);updDogs(dt);netTick(dt);updCam(dt);hud(dt)}
   else{const t=now()*.15;camera.position.set(Math.sin(t)*16,5,Math.cos(t)*16);camera.lookAt(0,1.5,0)}
   for(let i=AFTER.length-1;i>=0;i--){const a=AFTER[i];a.l-=dt;a.g.material.opacity=a.l*2;if(a.l<=0){scene.remove(a.g);AFTER.splice(i,1)}}
   updParts(dt);renderer.render(scene,camera)}
