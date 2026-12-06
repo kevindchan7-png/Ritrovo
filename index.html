@@ -1826,7 +1826,7 @@ function initPiazza(){
   const LINES={chat:['Che bella giornata in città!','Hai visto il mostro gigante l\'altro giorno?','Io vengo sempre al laghetto a guardare le papere.','Dicono che sulle isole ci siano forzieri pieni di monete!'],
     ok:['Haha, mi piaci!','Sei proprio simpatico!','Che bello parlare con te 😊','Wow, davvero?'],no:['Mmm… non è il mio genere.','Ehm… ok.','Non mi interessa tanto 😐','Sei un po\' strano…']};
   function talkMenu(v){const rel=REL[v.id]||0;const pr=v.F?'lei':'lui';
-    sheet(`<div style="display:flex;align-items:center;gap:10px"><div style="font-size:38px">${v.F?'👩':'👦'}</div><div style="flex:1"><h3 style="margin:0">${esc(v.name)}</h3><div class="sub">${hearts(rel)} · ${esc(v.pers)} · ama ${v.likes.map(l=>(TOPICS.find(t=>t[0]===l)||['',''])[1]).join(' ')}</div></div></div>
+    sheet(`<div style="display:flex;align-items:center;gap:10px"><div style="font-size:38px">${v.F?'👩':'👦'}</div><div style="flex:1"><h3 style="margin:0">${esc(v.name)}</h3><div class="sub">${hearts(rel)}${rel>=90?' 💑':''} · ${esc(v.pers)}${v.task?' · ora: '+esc(v.task):''} · ama ${v.likes.map(l=>(TOPICS.find(t=>t[0]===l)||['',''])[1]).join(' ')}</div></div></div>
       <div class="chips" style="margin-top:12px">${TOPICS.map(t=>`<button class="chip" data-tp="${t[0]}">${t[1]} ${t[0]}</button>`).join('')}</div><p class="sub" style="margin:6px 0 0;white-space:normal">Scegli di cosa parlare: se indovini quello che ama ${pr}, il gradimento sale di più!</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn ghost" data-v="comp">😊 Complimento</button><button class="btn ghost" data-v="joke">😂 Barzelletta</button><button class="btn ghost" data-v="gift">🎁 Regalo · 25 🪙</button><button class="btn ghost" data-v="dance">💃 Balla con ${pr}</button>
       <button class="btn" data-v="dinner" ${rel<30?'style="opacity:.5"':''}>🍝 Invita a cena${rel<30?' (serve ❤️❤️)':''}</button><button class="btn" data-v="disco" ${rel<45?'style="opacity:.5"':''}>🪩 Invita in disco${rel<45?' (serve ❤️❤️❤️)':''}</button></div>
@@ -1852,18 +1852,49 @@ function initPiazza(){
     busy=false;score=Math.max(0,Math.min(100,score));const great=score>=70;relAdd(v,great?20:score>=45?8:-6);
     sheet(`<h3 style="margin:0">${great?'💖 Serata fantastica!':score>=45?'🙂 Bella serata':'😕 Serata un po\' storta'}</h3><p>Gradimento finale: <b>${score}%</b></p><p>${great?esc(v.name)+' ti ha detto che vuole rivederti presto! Ora siete '+(REL[v.id]>=90?'fidanzati 💑':'molto vicini 💞')+'.':score>=45?esc(v.name)+' si è divertit'+(v.F?'a':'o')+', ma si può fare meglio.':'La prossima volta ascolta di più quello che le piace.'}</p><button class="btn" id="dOk2">Torna in città</button>`);
     $('#dOk2').onclick=()=>{closeSheet();goWorld('piazza',myWorldExit||{x:0,z:8})};try{addXP(great?80:30,'appuntamento')}catch(e){}}
+
+  /* --- IA degli abitanti: routine, chiacchiere, memoria, pettegolezzi --- */
+  const POI=[['piazza',0,8,'Che bello stare in piazza!'],['bar',24,0,'Un caffè al bar ci sta sempre ☕'],['lago',-44,96,'Guardo le papere 🦆'],['mercato',-22,22,'Vediamo le offerte al mercato…'],['disco',0,21,'Stasera si balla! 🪩'],['torre',14,-7,'Da qui si vedono le isole!']];
+  const myNm=()=>((S.me&&(S.me.display_name||S.me.username))||'amico').split(' ')[0];
+  const CHAT2=[['Hai sentito? Hanno aperto un portale sulle isole!','Davvero? Ci devo andare!'],['Che caldo oggi…','Andiamo al laghetto?'],['Ieri ho visto un mostro gigante!','Speriamo che qualcuno lo sconfigga…'],['Stasera discoteca?','Sì! Porto anche gli amici 🪩'],['Al mercato c\'è un cappello rarissimo','Costa una fortuna però 😅'],['Hai visto le scimmie al parco?','Sono scappate di nuovo! 🐒'],['Come va il lavoro?','Tutto bene, e tu?'],['Che buona la pizza al bar!','La migliore della città 🍕']];
+  let REP=0;try{REP=+localStorage.getItem('rv_rep_'+(S.me&&S.me.id||'x'))||0}catch(e){}
+  const saveRep=()=>{try{localStorage.setItem('rv_rep_'+(S.me&&S.me.id||'x'),REP)}catch(e){}};
+  const showBub=(v,dme)=>dme<28;
+  function gossip(victim){const t=performance.now()/1000;REP=Math.max(-100,REP-10);saveRep();
+    for(const o of VIL){if(o===victim)continue;const d=Math.hypot(o.pos.x-victim.pos.x,o.pos.z-victim.pos.z);if(d<22){o.scared=t+90;REL[o.id]=Math.max(0,(REL[o.id]||0)-6);o.mem=(o.mem||[]).concat(['hit:'+victim.name]).slice(-4);if(Math.random()<.5)setTimeout(()=>vSay(o,pick2(['Hai visto?! '+myNm()+' ha picchiato '+victim.name+'!','Che paura… stiamogli lontano','Chiamate la polizia! 🚨'])),400+Math.random()*900)}}saveRel()}
+  function vBrain(v,t,dt,dme){
+    const rel=REL[v.id]||0;
+    // paura: il giocatore ricercato o che ha fatto del male
+    if((v.scared>t||WANT.stars>0||rel<8)&&dme<9){const fx=v.pos.x-me.pos.x,fz=v.pos.z-me.pos.z,fl=Math.hypot(fx,fz)||1;v.tgt.set(v.pos.x+fx/fl*5,0,v.pos.z+fz/fl*5);v.task='evita';if(!(v.saidT>t)){v.saidT=t+8;vSay(v,pick2(['Stai lontano da me!','Non ti avvicinare 😨','Vai via!']))}return 4.2}
+    // fidanzati: ti segue
+    if(rel>=90&&dme<30&&!WANT.stars){v.task='segue';const bx=me.pos.x-Math.sin((me.face||0)+.9)*1.8,bz=me.pos.z-Math.cos((me.face||0)+.9)*1.8;v.tgt.set(bx,0,bz);if(!(v.saidT>t)&&Math.random()<dt*.06){v.saidT=t+20;vSay(v,pick2(['Dove andiamo, amore? 💕','Mi piace passeggiare con te 😊','Andiamo in disco stasera? 🪩','Ti offro un gelato! 🍦']))}return Math.hypot(bx-v.pos.x,bz-v.pos.z)>4?6:2.6}
+    // saluto quando passi vicino
+    if(dme<6&&!(v.greetT>t)){v.greetT=t+45;v.lookT=t+2;
+      if(rel>=50){vSay(v,pick2(['Ciao '+myNm()+'! 👋','Ehi '+myNm()+', che bello vederti!','Oh, '+myNm()+'! Mi mancavi 😊']));v.a.play('Cheer',false);v.danceT=t+1.2}
+      else if(REP<=-30||(v.mem||[]).some(m=>m.startsWith('hit')))vSay(v,pick2(['Mmm… tu sei quello che picchia la gente','Ti tengo d\'occhio…']));
+      else if(rel>=25)vSay(v,pick2(['Ciao!','Buongiorno!','Ehi, come va?']));}
+    if(v.lookT>t){v.face=Math.atan2(me.pos.x-v.pos.x,me.pos.z-v.pos.z);return 0}
+    // chiacchiere tra abitanti
+    if(v.pal){const o=v.pal;const d=Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z);if(v.chatEnd<t||o.pal!==v){v.pal=null;v.t=0}else if(d>1.8){v.tgt.set(o.pos.x,0,o.pos.z);v.task='va a parlare';return 2.2}else{v.face=Math.atan2(o.pos.x-v.pos.x,o.pos.z-v.pos.z);if(v.chatLine&&v.chatAt<t){if(showBub(v,dme))vSay(v,v.chatLine);v.chatLine=null}return 0}}
+    if(!v.pal&&Math.random()<dt*.02){for(const o of VIL){if(o===v||o.pal||o.down>0||o.flee>0)continue;if(Math.hypot(o.pos.x-v.pos.x,o.pos.z-v.pos.z)<14){const c=pick2(CHAT2);v.pal=o;o.pal=v;v.chatEnd=o.chatEnd=t+9;v.chatLine=c[0];v.chatAt=t+2;o.chatLine=c[1];o.chatAt=t+4.5;v.task=o.task='chiacchiera';return 0}}}
+    // routine: sceglie un posto in base all'ora e alla personalità
+    v.t-=dt;if(v.t<=0){const h=new Date().getHours();let pref=v.pers==='sportiva'?['lago','torre']:v.pers==='romantica'?['lago','disco']:v.pers==='secchiona'?['mercato','torre']:v.pers==='avventurosa'?['torre','lago']:['bar','piazza'];if(h>=20||h<3)pref=['disco','bar'];
+      if(Math.random()<.45){const P=POI.find(q=>q[0]===pick2(pref))||POI[0];v.tgt.set(P[1]+(Math.random()-.5)*8,0,P[2]+(Math.random()-.5)*8);v.task=P[0];v.t=14+Math.random()*12;v.arriveLine=P[3]}
+      else{v.tgt.set(v.home.x+(Math.random()-.5)*20,0,v.home.z+(Math.random()-.5)*20);v.task='casa';v.t=4+Math.random()*5;v.arriveLine=null}}
+    if(v.arriveLine&&Math.hypot(v.tgt.x-v.pos.x,v.tgt.z-v.pos.z)<1){if(showBub(v,dme)&&Math.random()<.4)vSay(v,v.arriveLine);v.arriveLine=null}
+    return v.task&&v.task!=='casa'?2.6:1.8}
   /* --- GTA: colpire, stelle, polizia, arresto --- */
-  function hitVillager(v){if(v.down>0)return;me.a_wave=performance.now()+500;me.play('Cheer',false);v.down=2.2;v.flee=8;relAdd(v,-25);vSay(v,pick2(['Ahia! Ma sei matto?!','Aiuto! Polizia!','Ehi!! Perché?!']));setWanted(WANT.stars+1);beep()}
+  function hitVillager(v){if(v.down>0)return;me.a_wave=performance.now()+500;me.play('Cheer',false);v.down=2.2;v.flee=8;relAdd(v,-25);vSay(v,pick2(['Ahia! Ma sei matto?!','Aiuto! Polizia!','Ehi!! Perché?!']));setWanted(WANT.stars+1);beep();gossip(v)}
   function setWanted(n){WANT.stars=Math.max(0,Math.min(5,n));WANT.calm=0;if(!WANT.hud){WANT.hud=document.createElement('div');WANT.hud.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 50px);z-index:8;font-size:24px;text-shadow:0 2px 4px #000;pointer-events:none';$('#v-piazza').appendChild(WANT.hud)}
     WANT.hud.textContent=WANT.stars?'⭐'.repeat(WANT.stars)+'☆'.repeat(5-WANT.stars):'';while(COPS.length<WANT.stars)spawnCop();while(COPS.length>WANT.stars){const c=COPS.pop();W.scene.remove(c.a.holder)}}
   function spawnCop(){const a=makeActor('Knight',W.scene);a.holder.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.multiply(new THREE.Color(0x7aa0ff))}});const ang=Math.random()*Math.PI*2;const p=new THREE.Vector3(me.pos.x+Math.cos(ang)*35,0,me.pos.z+Math.sin(ang)*35);a.holder.position.copy(p);
     const siren=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0xff2020}));siren.position.y=2.4;a.holder.add(siren);COPS.push({a,pos:p,siren,face:0});toast('🚓 Arriva la polizia!',null,1500)}
   async function arrest(){const fine=Math.min(S.me.coins||0,40*WANT.stars+20);const f=$('#pfade');f.style.opacity=1;await new Promise(r=>setTimeout(r,400));setWanted(0);me.pos.set(JAIL.x+1,0,JAIL.z+1);sendMove(true);f.style.opacity=0;if(fine)await addCoins(-fine,'multa');sheet(`<h3 style="margin:0">🚓 Arrestato!</h3><p>Hai fatto del male agli abitanti del villaggio. Multa: <b>${fine} 🪙</b>.</p><p class="sub" style="white-space:normal">Comportati bene: gli abitanti si ricordano di te!</p><button class="btn" id="arOk">Ok…</button>`);$('#arOk').onclick=closeSheet}
   function villaTick(dt){if(!W||W.id!=='piazza'||!me){VIL.forEach(v=>{if(v.bubEl)v.bubEl.style.display='none'});if(vAct)vAct.style.display='none';if(WANT.hud)WANT.hud.style.display='none';return}if(WANT.hud)WANT.hud.style.display='';if(!VIL.length)buildVillagers();const t=performance.now()/1000;let near=null,nd=3.2;
-    for(const v of VIL){const dme=Math.hypot(v.pos.x-me.pos.x,v.pos.z-me.pos.z);const vis=dme<70;v.a.holder.visible=vis;if(!vis)continue;
+    for(const v of VIL){const dme=Math.hypot(v.pos.x-me.pos.x,v.pos.z-me.pos.z);const vis=dme<70;v.a.holder.visible=vis;if(!vis){if(Math.random()<.1){const dx=v.tgt.x-v.pos.x,dz=v.tgt.z-v.pos.z,d=Math.hypot(dx,dz);if(d>.5){v.pos.x+=dx/d*Math.min(d,2.2*dt*10);v.pos.z+=dz/d*Math.min(d,2.2*dt*10)}else{v.t=0;vBrain(v,t,dt*10,dme)}}continue}
       if(v.down>0){v.down-=dt;v.a.holder.rotation.x=-Math.PI/2*Math.min(1,(2.2-v.down)*4);v.a.holder.position.y=.3;if(v.down<=0){v.a.holder.rotation.x=0;v.a.holder.position.y=0}v.a.mixer.update(dt);continue}
       let sp=0;if(v.flee>0){v.flee-=dt;const fx=v.pos.x-me.pos.x,fz=v.pos.z-me.pos.z,fl=Math.hypot(fx,fz)||1;v.tgt.set(v.pos.x+fx/fl*6,0,v.pos.z+fz/fl*6);sp=5.5}
-      else if(v.talkT>t||v.danceT>t){v.face=Math.atan2(me.pos.x-v.pos.x,me.pos.z-v.pos.z)}else{v.t-=dt;if(v.t<=0){v.t=3+Math.random()*5;v.tgt.set(v.home.x+(Math.random()-.5)*20,0,v.home.z+(Math.random()-.5)*20)}sp=1.8}
+      else if(v.talkT>t||v.danceT>t){v.face=Math.atan2(me.pos.x-v.pos.x,me.pos.z-v.pos.z)}else sp=vBrain(v,t,dt,dme);
       const dx=v.tgt.x-v.pos.x,dz=v.tgt.z-v.pos.z,d=Math.hypot(dx,dz);if(sp&&d>.3){v.pos.x+=dx/d*Math.min(d,sp*dt);v.pos.z+=dz/d*Math.min(d,sp*dt);v.face=Math.atan2(dx,dz);collide(v.pos);v.a.play('Running_A')}else if(!(v.danceT>t))v.a.play('Idle');
       v.a.holder.position.set(v.pos.x,0,v.pos.z);v.a.holder.rotation.y=v.face;v.a.mixer.update(dt);if(dme<nd&&!v.flee){nd=dme;near=v}
       if(v.bubEl){const on=v.bubT>t;v.bubEl.style.display=on?'':'none';if(on){const p=v.pos.clone();p.y=2.6;p.project(camera);v.bubEl.style.left=((p.x+1)/2*innerWidth)+'px';v.bubEl.style.top=((1-p.y)/2*innerHeight)+'px'}}}
