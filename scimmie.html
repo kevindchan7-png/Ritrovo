@@ -826,8 +826,20 @@ const STONES=[];let CAR=null;
 /* ================= AZIONI GIOCATORE ================= */
 
 /* ===== RETINO DA LANCIARE: tieni premuto per mirare, lascia per lanciare ===== */
+
+const NETFX=[];
+function netCapture(m){const g=new THREE.Group();const sc=1.25*(m.big||1);const dome=new THREE.Mesh(new THREE.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.85}));g.add(dome);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.08,8,28),new THREE.MeshLambertMaterial({color:0xffd23f}));rim.rotation.x=Math.PI/2;g.add(rim);const handle=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.2,6),new THREE.MeshLambertMaterial({color:0x8a5a2a}));handle.position.set(1.4,1.2,0);handle.rotation.z=-.9;g.add(handle);
+  g.scale.setScalar(sc);g.position.copy(m.pos).add(V(0,5,0));scene.add(g);NETFX.push({g,m,t:0,sc});burst(m.pos.clone().add(V(0,1.5,0)),0xffffff,12,3,.5)}
+function swoosh(){const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,2.5,24,1,-Math.PI*.55,Math.PI*1.1),new THREE.MeshBasicMaterial({color:0xfff6c0,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.copy(P.pos).add(V(0,1.1,0));ring.rotation.z=-P.face+Math.PI/2;scene.add(ring);NETFX.push({swoosh:ring,t:0})}
+function netFxTick(dt){for(let i=NETFX.length-1;i>=0;i--){const f=NETFX[i];f.t+=dt;
+    if(f.swoosh){f.swoosh.material.opacity=.75*(1-f.t/.28);f.swoosh.rotation.z-=dt*9;f.swoosh.position.copy(P.pos).add(V(0,1.1,0));if(f.t>.28){scene.remove(f.swoosh);NETFX.splice(i,1)}continue}
+    const m=f.m,mp=m.m&&m.m.g?m.m.g.position:m.pos;
+    if(f.t<.3){const k=f.t/.3;f.g.position.set(mp.x,mp.y+5-k*k*4.8,mp.z);f.g.rotation.y+=dt*6}
+    else if(f.t<.9){const k=(f.t-.3)/.6;f.g.position.set(mp.x,mp.y+.2,mp.z);f.g.scale.set(f.sc*(1-k*.35),f.sc*(1+k*.2),f.sc*(1-k*.35));if(m.m&&m.m.g)m.m.g.scale.setScalar(Math.max(.45,1-k*.55)*(m.big||1))}
+    else{f.g.position.set(mp.x,mp.y+.2,mp.z);f.g.children[0].material.opacity=Math.max(0,.85-(f.t-.9)*.6);if(f.t>2.4){scene.remove(f.g);NETFX.splice(i,1)}}}}
 const NETS=[];let aimDots=null,netHintT=0;
-function netThrowTick(t,dt,wx,wz,mag){if(!P)return;if(held.net&&!P.flying){if(!P.netT0)P.netT0=now();P.netHold=now()-P.netT0}else if(!held.net&&!(P.netHold>.32))P.netT0=0;
+function netThrowTick(t,dt,wx,wz,mag){if(!P)return;netFxTick(dt);if(held.net&&!P.flying){if(!P.netT0)P.netT0=now();P.netHold=now()-P.netT0}else if(!held.net&&!(P.netHold>.32))P.netT0=0;
   const aiming=held.net&&P.netHold>.32&&(P.state==='move'||P.state==='atk');
   if(!aimDots){aimDots=[];for(let i=0;i<9;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),new THREE.MeshBasicMaterial({color:0xffe14a,transparent:true,opacity:.9,depthTest:false}));d.renderOrder=998;scene.add(d);aimDots.push(d)}}
   if(aiming){const tg=nearestMonkey(18,.55);if(tg)P.face+=Math.atan2(Math.sin(Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z)-P.face),Math.cos(Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z)-P.face))*Math.min(1,dt*10);
@@ -862,7 +874,7 @@ function damagePlayer(n,from){if(P.inv>0||!G.playing)return;if(P.blocking&&from&
   if(from){const d=P.pos.clone().sub(from).setY(0).normalize();P.vel.x=d.x*10;P.vel.z=d.z*10;P.vel.y=5}P.play('Hit_A',{loop:false,restart:true});P.state='hit';P.until=now()+.35;
   if(P.hp<=0&&(NET.on||G.vs)){P.inv=3.2;P.state='hit';P.until=now()+3;P.play('Death_A',{loop:false});msg('😵 KO! Rientri tra 3 secondi…',3);setTimeout(()=>{P.hp=P.maxhp;P.state='move';P.until=0;hud();msg('💪 Di nuovo in gioco!')},3000);return}if(P.hp<=0){G.playing=false;P.play('Death_A',{loop:false});msg('Sei finita KO! Si ricomincia…',3);setTimeout(()=>startWorld(G.wi,G.mode==='boss'),2600)}}
 function stunMonkey(m,d){if(m.caught)return;m.stun=d;m.state='stun';m.vel.set(0,0,0);SFX.bonk();burst(m.pos.clone().add(V(0,1.7,0)),0xfff060,8,2,.4)}
-function catchMonkey(m){if(m.caught)return;m.caught=true;try{if(!m.isBoss&&!m.fake&&m.name){const z=store.get('zoo',[]);if(!z.some(q=>q.n===m.name)){z.push({n:m.name,k:m.kind||'',c:m.ci||0});if(z.length>60)z.shift();store.set('zoo',z)}}}catch(e){}SFX.catch();m.beam=0;const b=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,30,16,1,true),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));b.position.copy(m.pos).add(V(0,15,0));scene.add(b);m.beamM=b;
+function catchMonkey(m){if(m.caught)return;m.caught=true;try{if(!m.isBoss&&!m.fake&&m.name){const z=store.get('zoo',[]);if(!z.some(q=>q.n===m.name)){z.push({n:m.name,k:m.kind||'',c:m.ci||0});if(z.length>60)z.shift();store.set('zoo',z)}}}catch(e){}SFX.catch();try{netCapture(m)}catch(e){}m.beam=0;const b=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,30,16,1,true),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));b.position.copy(m.pos).add(V(0,15,0));scene.add(b);m.beamM=b;
   if(m.isBoss){bossCaught();return}if(G.vs){vsCount(m);return}G.caught++;hud();msg(`🥅 Presa <b>${m.name}</b>! (${G.caught}/${curW.goal})`);if(G.caught>=curW.goal)setTimeout(()=>bossPortal(),1200)}
 function vsCount(m){if(NET.role!=='guest'){const by=G.by||'me';G.score[by==='me'?'me':'op']++;msg(by==='me'?`🥅 Presa <b>${m.name}</b>! Tu ${G.score.me} – ${G.score.op}`:`${G.vs==='com'?'🤖 Il COM':'👥 Il tuo amico'} ha preso <b>${m.name}</b> (${G.score.op})`,1.8)}hud()}
 function updatePlayer(dt,t){const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),kz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
@@ -877,7 +889,7 @@ function updatePlayer(dt,t){const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA
     if(mag>.1&&(P.state==='move')){let d=Math.atan2(wx,wz)-P.face;d=Math.atan2(Math.sin(d),Math.cos(d));P.face+=d*Math.min(1,14*dt)}
     if(input.jump&&P.state!=='hit'&&!P.flying){if(P.onGround||t-P.lastG<.12){P.fallTop=P.pos.y+2;P.vel.y=10.5;P.onGround=false;P.jumps=1;P.lastG=-9;SFX.jump();P.play('Jump_Start',{loop:false,restart:true});P.jT=t+.25}else if(P.jumps<2){P.vel.y=9.5;P.jumps=2;SFX.jump();burst(P.pos.clone().add(V(0,.3,0)),0xffffff,8,3,.5);P.play('Jump_Start',{loop:false,restart:true});P.jT=t+.25}}
     if(input.roll&&P.cool<=0&&P.state==='move'&&!P.flying){P.state='roll';P.until=t+.5;P.cool=.6;P.inv=.5;const d=mag>.1?Math.atan2(wx,wz):P.face;P.face=d;P.vel.x=Math.sin(d)*13;P.vel.z=Math.cos(d)*13;P.play('Jump_Idle',{restart:true});SFX.n(.3,600,.2)}
-    else if(input.net&&P.state==='move'&&P.cool<=0){P.state='atk';P.atkKind='net';P.until=t+.45;P.hitAt=t+.17;P.hitDone=false;P.cool=.35;P.club.visible=false;P.net.visible=true;const tg=nearestMonkey(4,0);if(tg)P.face=Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z);P.play('1H_Melee_Attack_Slice_Horizontal',{loop:false,speed:1.5,restart:true});SFX.net()}
+    else if(input.net&&P.state==='move'&&P.cool<=0){P.state='atk';P.atkKind='net';P.until=t+.45;P.hitAt=t+.17;P.hitDone=false;P.cool=.35;P.club.visible=false;P.net.visible=true;const tg=nearestMonkey(4,0);if(tg)P.face=Math.atan2(tg.pos.x-P.pos.x,tg.pos.z-P.pos.z);P.play('1H_Melee_Attack_Slice_Horizontal',{loop:false,speed:1.5,restart:true});SFX.net();swoosh()}
     else if(input.gad&&(P.state==='move'||P.state==='shoot'))useGadget(t)}
   heroPowers(t,mag,wx,wz);netThrowTick(t,dt,wx,wz,mag);input.jump=input.net=input.gad=input.roll=input.sw=input.p1=0;
   if(P.state==='atk'&&!P.hitDone&&t>=P.hitAt){P.hitDone=true;const fx2=Math.sin(P.face),fz2=Math.cos(P.face);const list=MONKEYS.concat(G.boss&&!G.boss.caught?[G.boss]:[]).concat(G.clones||[]);
