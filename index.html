@@ -1522,8 +1522,9 @@ function initPiazza(){
       <button class="btn" id="mgHide">🙈 Nascondino <small style="display:block;font-weight:600;opacity:.8">uno cerca, gli altri si nascondono in città</small></button>
       <button class="btn" id="mgCops" style="background:#3a6ad8">🚓 Guardie e ladri <small style="display:block;font-weight:600;opacity:.8">le guardie arrestano, i ladri liberano gli amici in prigione</small></button>
       <button class="btn" id="mgSolo" style="background:#6a9a3a">🐒 Caccia alle scimmie <small style="display:block;font-weight:600;opacity:.8">da solo: trova le 6 scimmiette nascoste in 90 secondi</small></button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="mgBris" style="background:#1f7a4a;color:#fff">🃏 Briscola</button><button class="btn" id="mgScopa" style="background:#1f7a4a;color:#fff">🃏 Scopa</button></div>
       <button class="btn ghost" id="mgX">Chiudi</button>`);
-    $('#mgX').onclick=closeSheet;$('#mgSolo').onclick=()=>{closeSheet();mgSolo()};
+    $('#mgX').onclick=closeSheet;$('#mgBris').onclick=()=>{closeSheet();briscola()};$('#mgScopa').onclick=()=>{closeSheet();scopa()};$('#mgSolo').onclick=()=>{closeSheet();mgSolo()};
     [['#mgHide','hide'],['#mgCops','cops']].forEach(([b,g])=>$(b).onclick=()=>{closeSheet();if(!on.length){toast('Nessun amico in piazza adesso: invitali dalla chat, oppure gioca alla Caccia alle scimmie!',null,4000);return}
       MG.lobby={game:g,host:S.me.id,players:new Set([S.me.id])};mgSend({t:'inv',game:g});mgLobby()})}
   function mgLobby(){const L=MG.lobby;if(!L)return;const n=L.game==='hide'?'🙈 Nascondino':'🚓 Guardie e ladri';
@@ -1855,6 +1856,61 @@ function initPiazza(){
     // polizia
     for(const c of COPS){const dx=me.pos.x-c.pos.x,dz=me.pos.z-c.pos.z,d=Math.hypot(dx,dz);const sp=6.4+WANT.stars*.35;if(d>1){c.pos.x+=dx/d*sp*dt;c.pos.z+=dz/d*sp*dt;c.face=Math.atan2(dx,dz)}c.a.holder.position.copy(c.pos);c.a.holder.rotation.y=c.face;c.a.play('Running_A');c.a.mixer.update(dt);c.siren.material.color.setHex(Math.floor(t*6)%2?0xff2020:0x2060ff);if(d<1.4&&!busy){arrest();break}if(d>90){c.pos.set(me.pos.x+dx/d*-40,0,me.pos.z+dz/d*-40)}}
     if(WANT.stars){const nearest=Math.min(...COPS.map(c=>Math.hypot(c.pos.x-me.pos.x,c.pos.z-me.pos.z)));if(nearest>30){WANT.calm+=dt;if(WANT.calm>12){setWanted(WANT.stars-1);if(!WANT.stars)toast('😮‍💨 La polizia ha perso le tue tracce',null,2500)}}else WANT.calm=0}}
+  /* ===== Carte napoletane: Briscola e Scopa contro il COM ===== */
+  const SUITS=[['denari','🪙','#d89a10'],['coppe','🏆','#c8302a'],['spade','⚔️','#2a5ab8'],['bastoni','🪵','#2a8a3a']];
+  const FIG={8:'Fante',9:'Cavallo',10:'Re'};
+  const deck40=()=>{const d=[];SUITS.forEach((s,si)=>{for(let v=1;v<=10;v++)d.push({s:si,v,id:si*10+v})});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d};
+  const cardHTML=(c,cls='',attr='')=>{const S2=SUITS[c.s];const lab=c.v===1?'A':c.v>7?FIG[c.v][0]:c.v;return`<div class="cd ${cls}" ${attr} style="--c:${S2[2]}"><b>${lab}</b><span>${S2[1]}</span><i>${c.v>7?FIG[c.v]:c.v===1?'Asso':''}</i></div>`};
+  const backHTML=()=>'<div class="cd back"></div>';
+  let cardsCss=false;function cardsStyle(){if(cardsCss)return;cardsCss=true;const st=document.createElement('style');st.textContent=`#cg{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 40%,#1f7a4a,#0c3a24 75%);color:#fff;font-family:Fredoka,system-ui;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px)}
+    #cg .hd{display:flex;align-items:center;gap:8px}#cg .hd b{flex:1;font-size:20px}#cg .hd button{border:0;border-radius:12px;padding:8px 12px;background:rgba(0,0,0,.3);color:#fff;font:700 14px Fredoka}
+    #cg .row{display:flex;justify-content:center;gap:8px;min-height:110px;align-items:center;flex-wrap:wrap}#cg .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}
+    .cd{width:66px;height:100px;border-radius:10px;background:#fffaf0;border:2px solid #e8dcc0;box-shadow:0 4px 10px rgba(0,0,0,.35);color:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;transition:transform .2s}
+    .cd b{position:absolute;top:4px;left:7px;font:900 20px Fredoka}.cd span{font-size:34px}.cd i{position:absolute;bottom:4px;font:600 10px Fredoka;font-style:normal;color:#6a5a40}
+    .cd.back{background:repeating-linear-gradient(45deg,#7a3cff 0 8px,#5a2acf 8px 16px);border-color:#fff}.cd.pl{cursor:pointer}.cd.pl:active{transform:translateY(-10px)}.cd.sel{transform:translateY(-14px);box-shadow:0 0 0 3px #ffd23f}
+    .cd.sm{width:48px;height:72px}.cd.sm span{font-size:24px}.cd.sm b{font-size:15px}#cg .info{text-align:center;font-size:15px;min-height:22px;text-shadow:0 2px 4px rgba(0,0,0,.4)}#cg .sc{display:flex;justify-content:space-around;font-size:14px;opacity:.9}`;document.head.appendChild(st)}
+  function cgOpen(title){cardsStyle();busy=true;const el=document.createElement('div');el.id='cg';el.innerHTML=`<div class="hd"><b>${title}</b><button id="cgX">Esci</button></div><div class="sc" id="cgSc"></div><div class="row" id="cgCom"></div><div class="mid"><div class="row" id="cgTab"></div><div class="info" id="cgInfo"></div></div><div class="row" id="cgMe"></div>`;document.body.appendChild(el);
+    el.querySelector('#cgX').onclick=()=>{el.remove();busy=false};return el}
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  /* --- Briscola --- */
+  const BR_RANK={1:10,3:9,10:8,9:7,8:6,7:5,6:4,5:3,4:2,2:1},BR_PTS={1:11,3:10,10:4,9:3,8:2};
+  async function briscola(){const el=cgOpen('🃏 Briscola contro il COM');const D=deck40();const me2=[D.pop(),D.pop(),D.pop()],com=[D.pop(),D.pop(),D.pop()];const brisc=D.shift();D.push(brisc);D.reverse();// la briscola resta in fondo
+    let pts=[0,0],lead=Math.random()<.5?0:1;const T=brisc.s;
+    const wins=(a,b)=>{if(a.s===b.s)return BR_RANK[a.v]>BR_RANK[b.v];if(b.s===T)return false;return true};// a = prima carta
+    const draw=()=>{const sc=el.querySelector('#cgSc');sc.innerHTML=`<span>Tu: <b>${pts[0]}</b></span><span>Mazzo: ${D.length}</span><span>COM: <b>${pts[1]}</b></span>`;el.querySelector('#cgCom').innerHTML=com.map(backHTML).join('');el.querySelector('#cgMe').innerHTML=me2.map((c,i)=>cardHTML(c,'pl',`data-i="${i}"`)).join('')};
+    const pickMine=()=>new Promise(res=>{el.querySelectorAll('#cgMe [data-i]').forEach(b=>b.onclick=()=>res(+b.dataset.i))});
+    const comChoose=(first)=>{let best=0;if(!first){let c=com.map((c,i)=>i).sort((a,b)=>(BR_PTS[com[a].v]||0)-(BR_PTS[com[b].v]||0)+(com[a].s===T)-(com[b].s===T));return c[0]}
+      const val=BR_PTS[first.v]||0;const winners=com.map((c,i)=>i).filter(i=>!wins(first,com[i]));if(winners.length&&(val>=3||Math.random()<.4)){winners.sort((a,b)=>BR_RANK[com[a].v]-BR_RANK[com[b].v]+((com[a].s===T)-(com[b].s===T))*20);return winners[0]}
+      const low=com.map((c,i)=>i).sort((a,b)=>(BR_PTS[com[a].v]||0)-(BR_PTS[com[b].v]||0)+((com[a].s===T)-(com[b].s===T))*5);return low[0]};
+    while(me2.length||com.length){if(!el.isConnected)return;draw();el.querySelector('#cgTab').innerHTML=(D.length?cardHTML(brisc,'sm'):'')+'<span style="opacity:.8;font-size:13px">Briscola: '+SUITS[T][1]+' '+SUITS[T][0]+'</span>';let a,b,ai,bi;
+      if(lead===0){el.querySelector('#cgInfo').textContent='Tocca a te: gioca una carta';const i=await pickMine();a=me2.splice(i,1)[0];draw();el.querySelector('#cgTab').innerHTML=cardHTML(a);await wait(600);const j=comChoose(a);b=com.splice(j,1)[0]}
+      else{el.querySelector('#cgInfo').textContent='Gioca il COM…';await wait(700);const j=comChoose(null);a=com.splice(j,1)[0];draw();el.querySelector('#cgTab').innerHTML=cardHTML(a);el.querySelector('#cgInfo').textContent='Rispondi!';const i=await pickMine();b=me2.splice(i,1)[0]}
+      el.querySelector('#cgTab').innerHTML=cardHTML(a)+cardHTML(b);const firstWins=wins(a,b);const winner=firstWins?lead:1-lead;const got=(BR_PTS[a.v]||0)+(BR_PTS[b.v]||0);pts[winner]+=got;el.querySelector('#cgInfo').textContent=(winner===0?'✅ Presa tua':'❌ Presa del COM')+(got?' · +'+got+' punti':'');await wait(1300);
+      lead=winner;if(D.length){const order=winner===0?[me2,com]:[com,me2];order.forEach(h=>{if(D.length)h.push(D.pop())})}}
+    draw();const win=pts[0]>60;el.querySelector('#cgInfo').innerHTML=pts[0]===60?'🤝 Pareggio 60 a 60!':win?`🏆 Hai vinto ${pts[0]} a ${pts[1]}! +20 🪙`:`😅 Ha vinto il COM ${pts[1]} a ${pts[0]}`;if(win){addCoins(20,'Briscola');try{addXP(40,'Briscola')}catch(e){}}
+    el.querySelector('#cgMe').innerHTML='<button class="btn" id="cgAg" style="max-width:240px">Rivincita</button>';el.querySelector('#cgAg').onclick=()=>{el.remove();busy=false;briscola()}}
+  /* --- Scopa --- */
+  function subsets(table,val){const res=[];const n=table.length;for(let m=1;m<(1<<n);m++){let s=0;const idx=[];for(let i=0;i<n;i++)if(m&(1<<i)){s+=table[i].v;idx.push(i)}if(s===val)res.push(idx)}return res}
+  function capturesFor(table,c){const singles=table.map((t,i)=>t.v===c.v?[i]:null).filter(Boolean);return singles.length?singles:subsets(table,c.v)}
+  function primiera(cards){const pv={7:21,6:18,1:16,5:15,4:14,3:13,2:12,8:10,9:10,10:10};let tot=0;for(let s=0;s<4;s++){const best=Math.max(0,...cards.filter(c=>c.s===s).map(c=>pv[c.v]));if(!best)return 0;tot+=best}return tot}
+  async function scopa(total=[0,0]){const el=cgOpen('🃏 Scopa contro il COM');const D=deck40();let tab=[D.pop(),D.pop(),D.pop(),D.pop()];let me2=[],com=[];const pile=[[],[]],scope=[0,0];let last=0,turn=Math.random()<.5?0:1;
+    const deal=()=>{for(let i=0;i<3;i++){if(D.length)me2.push(D.pop());if(D.length)com.push(D.pop())}};deal();let sel=null;
+    const draw=()=>{el.querySelector('#cgSc').innerHTML=`<span>Tu: ${total[0]} pt · ${pile[0].length} carte · ${scope[0]} scope</span><span>COM: ${total[1]} pt · ${scope[1]} scope</span>`;el.querySelector('#cgCom').innerHTML=com.map(backHTML).join('');
+      el.querySelector('#cgTab').innerHTML=tab.map((c,i)=>cardHTML(c,'sm',`data-t="${i}"`)).join('')||'<span style="opacity:.7">Tavolo vuoto</span>';el.querySelector('#cgMe').innerHTML=me2.map((c,i)=>cardHTML(c,'pl',`data-i="${i}"`)).join('')};
+    const doPlay=async(who,c)=>{const hand=who===0?me2:com;hand.splice(hand.indexOf(c),1);const opts=capturesFor(tab,c);if(opts.length){let o=opts[0];if(opts.length>1){const score=ix=>ix.reduce((s,i)=>s+(tab[i].s===0?3:1)+(tab[i].s===0&&tab[i].v===7?10:0),0);o=opts.sort((a,b)=>score(b)-score(a))[0]}
+        const took=o.map(i=>tab[i]);tab=tab.filter((t,i)=>!o.includes(i));pile[who].push(c,...took);last=who;const isScopa=!tab.length&&(D.length||me2.length||com.length);if(isScopa)scope[who]++;el.querySelector('#cgInfo').textContent=(who===0?'Prendi ':'Il COM prende ')+took.map(t=>t.v).join('+')+(isScopa?' · 🧹 SCOPA!':'')}
+      else{tab.push(c);el.querySelector('#cgInfo').textContent=(who===0?'Hai lasciato ':'Il COM lascia ')+'un '+c.v+' sul tavolo'}draw();await wait(1000)};
+    const comPick=()=>{let best=com[0],bs=-1e9;for(const c of com){const o=capturesFor(tab,c);let s=0;if(o.length){const ix=o[0];s=10+ix.length*2+ix.reduce((a,i)=>a+(tab[i].s===0?3:0)+(tab[i].v===7?4:0),0)+(c.s===0?2:0);if(ix.length===tab.length)s+=30}else s=-c.v-(c.s===0?5:0)-(c.v===7?8:0);if(s>bs){bs=s;best=c}}return best};
+    while(true){if(!el.isConnected)return;if(!me2.length&&!com.length){if(!D.length)break;deal()}draw();
+      if(turn===0){el.querySelector('#cgInfo').textContent+=' · Tocca a te';const i=await new Promise(res=>el.querySelectorAll('#cgMe [data-i]').forEach(b=>b.onclick=()=>res(+b.dataset.i)));await doPlay(0,me2[i])}
+      else{await wait(500);await doPlay(1,comPick())}turn=1-turn}
+    if(tab.length){pile[last].push(...tab);tab=[]}draw();
+    const pts=[scope[0],scope[1]];const why=[];const cmp=(a,b,n)=>{if(a>b){pts[0]++;why.push(n+' a te')}else if(b>a){pts[1]++;why.push(n+' al COM')}};
+    cmp(pile[0].length,pile[1].length,'Carte');cmp(pile[0].filter(c=>c.s===0).length,pile[1].filter(c=>c.s===0).length,'Denari');if(pile[0].some(c=>c.s===0&&c.v===7)){pts[0]++;why.push('Settebello a te')}else{pts[1]++;why.push('Settebello al COM')}cmp(primiera(pile[0]),primiera(pile[1]),'Primiera');
+    total=[total[0]+pts[0],total[1]+pts[1]];const end=Math.max(...total)>=11&&total[0]!==total[1];
+    el.querySelector('#cgInfo').innerHTML=`Mano: tu ${pts[0]} – COM ${pts[1]}<br><small>${why.join(' · ')} · scope ${scope[0]}–${scope[1]}</small><br><b>Totale: ${total[0]} – ${total[1]}</b>${end?(total[0]>total[1]?'<br>🏆 Hai vinto la partita! +25 🪙':'<br>😅 Ha vinto il COM'):''}`;
+    if(end&&total[0]>total[1]){addCoins(25,'Scopa');try{addXP(50,'Scopa')}catch(e){}}
+    el.querySelector('#cgMe').innerHTML=`<button class="btn" id="cgAg" style="max-width:240px">${end?'Nuova partita':'Prossima mano'}</button>`;el.querySelector('#cgAg').onclick=()=>{el.remove();busy=false;scopa(end?[0,0]:total)}}
 
   function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(!active||!W)return;resize();
     const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
