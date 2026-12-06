@@ -922,7 +922,7 @@ function initPiazza(){
     prop('building_well_blue',0,0,0,0,5);col(0,0,2);
     prop('building_tavern_yellow',32,0,-2,-Math.PI/2,7);col(32,-2,4.6);col(33,-5,3);col(33,1,3);
     W.doors.push({x:26.5,z:-2,r:2.6,to:'bar',label:'🍺 Entra nel Bar'});
-    prop('building_stage_A',0,0,33,Math.PI,11);col(0,35,4.5);W.doors.push({x:0,z:27.5,r:3.5,game:'dance',label:'💃 Sali in pista e balla'});
+    prop('building_stage_A',0,0,33,Math.PI,11);col(0,35,4.5);W.doors.push({x:0,z:27.5,r:3.5,to:'disco',label:'🪩 Entra in Discoteca'});
     prop('building_market_green',-30,0,22,Math.PI/2,6);col(-30,22,4.8);W.doors.push({x:-24,z:22,r:2.6,game:'shop',label:'🛒 Entra nel Mercato'});
     prop('tent',30,0,30,0,14);col(30,30,3.6);prop('flag_red',22,0,22,0,10);W.doors.push({x:26,z:25,r:3,soon:'🏎️ La pista kart è in costruzione: presto gare con gli amici!'});
     prop('building_castle_blue',0,0,-78,0,6);col(0,-78,7);prop('building_windmill_blue',45,0,-30,-.6,7);col(45,-30,3.6);prop('building_church_red',-44,0,-28,.6,7);col(-44,-28,3.6);
@@ -1009,7 +1009,7 @@ function initPiazza(){
       w.fl.push(label(esc(p.display_name.split(' ')[0]),f,.8,'',null,'casa'))})}
 
   // ---------- costruzione ----------
-  function build(){buildOutdoor();buildBar();buildCasa();try{if(isKevin())hsave(hcfg());buildFurniture()}catch(e){console.error(e)}W=WORLDS.piazza;
+  function build(){buildOutdoor();buildBar();buildCasa();try{buildDisco();buildDarts()}catch(e){console.error('disco',e)}try{if(isKevin())hsave(hcfg());buildFurniture()}catch(e){console.error(e)}W=WORLDS.piazza;
     me=makeActor(S.me.avatar,W.scene);me.pos=new THREE.Vector3((Math.random()-.5)*10,0,6+Math.random()*4);me.face=Math.PI;me.dance=false;
     me.l=label(`<span style="color:${esc(S.me.color)}">${esc(S.me.display_name)}</span>`,me.holder,2.7,'',null,'*');
     houses_();familyWall();sync();trackMe();coinsPill();loop()}
@@ -1019,7 +1019,7 @@ function initPiazza(){
   async function goWorld(id,spawn){if(busy)return;busy=true;if(me){me.isl=null;me.fly=null;me.pos.y=0}const f=$('#pfade');f.style.opacity=1;await new Promise(r=>setTimeout(r,350));
     const prev=W;if(prev&&prev.id==='piazza')myWorldExit={x:me.pos.x*.93,z:me.pos.z*.93};W=WORLDS[id];W.scene.add(me.holder);for(const oid in others)removeOther(oid);
     me.pos.set(spawn?spawn.x:0,0,spawn?spawn.z:4);me.face=Math.PI;cam.yaw=0;cam.pitch=W.camPitch;cam.dist=W.camDist;
-    lastZone=W.indoor?W.name:'Piazza';myZone='';sync();await trackMe();sendMove(true);$('#zonebox').classList.add('hidden');
+    lastZone=W.indoor?W.name:'Piazza';myZone='';sync();trackMe();sendMove(true);$('#zonebox').classList.add('hidden');
     camera.position.set(me.pos.x,6,me.pos.z+10);f.style.opacity=0;busy=false;near=null}
   let myWorldExit=null;
   const wid=()=>W?(W.id==='casa'?'casa:'+S.me.id:W.id):'piazza';
@@ -1078,7 +1078,7 @@ function initPiazza(){
     await new Promise(r=>$('#miniOk').onclick=r);ui.classList.add('hidden');w.ball.visible=false;w.cups.forEach((c,i)=>{c.position.set(slots[i],1.25,-3.1)});
     if(coins)addCoins(coins,'a Bicchieri');if(wins>=3)missionDone('cups');cam.focus=null;me.holder.visible=true;$('#pbtns').classList.remove('hidden');busy=false}
   // ---------- minigioco: Ballo ----------
-  async function danceGame(){if(busy)return;busy=true;me.pos.set(0,0,28.5);me.face=Math.PI;cam.focus={pos:new THREE.Vector3(0,5.5,19),look:new THREE.Vector3(0,2.2,28.5)};$('#pbtns').classList.add('hidden');me.dance=true;S.pres&&S.pres.send({type:'broadcast',event:'fx',payload:{id:S.me.id,t:'dance',on:true}});
+  async function danceGame(){if(busy)return;busy=true;if(W.id==='disco'){me.pos.set(0,0,.6);me.face=0;cam.focus={pos:new THREE.Vector3(0,3.4,7.2),look:new THREE.Vector3(0,1.4,.6)}}else{me.pos.set(0,0,28.5);me.face=Math.PI;cam.focus={pos:new THREE.Vector3(0,5.5,19),look:new THREE.Vector3(0,2.2,28.5)}}$('#pbtns').classList.add('hidden');me.dance=true;S.pres&&S.pres.send({type:'broadcast',event:'fx',payload:{id:S.me.id,t:'dance',on:true}});
     const ov=$('#dance');ov.classList.remove('hidden');const cv=$('#dcv');const g=cv.getContext('2d');const lanes=['←','↓','↑','→'],cols=['#ff4fa0','#4fc3ff','#5ee28a','#ffe04f'];
     let AC=null;try{const C=window.AudioContext||window.webkitAudioContext;AC=new C()}catch(e){}
     const bpm=112,beat=60/bpm,len=36;const notes=[];for(let t=2;t<len;t+=beat/ (Math.random()<.25?2:1)){if(Math.random()<.8)notes.push({t,l:Math.floor(Math.random()*4),hit:0})}
@@ -1086,7 +1086,7 @@ function initPiazza(){
     const tone=(f,d,type,v,at)=>{if(!AC)return;const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(v,at);gn.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(gn).connect(AC.destination);o.start(at);o.stop(at+d+.02)};
     if(AC){const base=AC.currentTime+.3;const prog=[55,55,65.4,49];for(let i=0;i*beat<len+1;i++){const at=base+i*beat;tone(110,.12,'sine',.5,at);if(i%2)tone(9000,.03,'square',.04,at);tone(prog[Math.floor(i/4)%4]*2,.22,'sawtooth',.08,at+beat/2);tone([440,523,659,784][i%4],.12,'triangle',.05,at)}}
     const hitLane=l=>{const now=performance.now()/1000-t0;let bestN=null,bd=1;for(const n of notes){if(n.hit||n.l!==l)continue;const d=Math.abs(n.t-now);if(d<bd){bd=d;bestN=n}}
-      if(bestN&&bd<.22){bestN.hit=1;const p=bd<.08?300:bd<.15?150:60;score+=p*(1+Math.floor(combo/10));combo++;best=Math.max(best,combo);judge=bd<.08?'PERFETTO!':bd<.15?'BENE':'OK';tone(880+l*110,.08,'square',.05,AC?AC.currentTime:0)}else{combo=0;judge='MANCATO'}judgeT=performance.now()};
+      if(bestN&&bd<.22){bestN.hit=1;const p=bd<.08?300:bd<.15?150:60;score+=p*(1+Math.floor(combo/10));combo++;best=Math.max(best,combo);judge=bd<.08?'PERFETTO!':bd<.15?'BENE':'OK';danceStep(l);tone(880+l*110,.08,'square',.05,AC?AC.currentTime:0)}else{combo=0;judge='MANCATO'}judgeT=performance.now()};
     const btns=$('#dbtns');btns.innerHTML=lanes.map((a,i)=>`<button data-l="${i}" style="background:${cols[i]}">${a}</button>`).join('');
     btns.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();hitLane(+b.dataset.l)}));
     const keyH=e=>{const m={ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3}[e.code];if(m!=null){e.preventDefault();hitLane(m)}};addEventListener('keydown',keyH);
@@ -1128,7 +1128,7 @@ function initPiazza(){
     if(n===near)return;near=n;const zb=$('#zonebox');if(!n||busy){zb.classList.add('hidden');return}
     if(n.visit){const p=S.profiles[n.visit];zb.innerHTML=`<h3>🏠 Casa di ${esc(p?p.display_name:'')}</h3><p>${S.online[n.visit]?'🟢 È online adesso':'Ora non è in casa'}</p><button class="btn" id="zAct">💬 Scrivigli</button>`;zb.classList.remove('hidden');$('#zAct').onclick=()=>openDM(n.visit);return}
     zb.innerHTML=n.soon?`<p style="margin:0;color:var(--ink)">${esc(n.soon)}</p>`:`<button class="btn" id="zAct" style="margin:0">${esc(n.label)}</button>`;zb.classList.remove('hidden');
-    if(!n.soon)$('#zAct').onclick=()=>{zb.classList.add('hidden');if(n.href)location.href=n.href;else if(n.to)goWorld(n.to,n.to==='piazza'?(myWorldExit||{x:0,z:8}):{x:0,z:3});else if(n.game==='cups')cupsGame();else if(n.game==='dance')danceGame();else if(n.game==='shop')shop();else if(n.game==='mini')miniMenu();else if(n.diary)diary()}}
+    if(!n.soon)$('#zAct').onclick=()=>{zb.classList.add('hidden');if(n.href)location.href=n.href;else if(n.to)goWorld(n.to,n.to==='piazza'?(myWorldExit||{x:0,z:8}):{x:0,z:3});else if(n.game==='cups')cupsGame();else if(n.game==='dance')danceGame();else if(n.game==='shop')shop();else if(n.game==='mini')miniMenu();else if(n.game==='darts')dartsGame();else if(n.game==='drinks')drinksMenu();else if(n.diary)diary()}}
   const clock=new THREE.Clock();const v=new THREE.Vector3();
   /* ===== Mondo tondo, isole nel cielo, mercato, mezzi e cani ===== */
   const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -1397,13 +1397,70 @@ function initPiazza(){
   function buildMiniSpots(s){W.spots.push({x:0,z:5.5,r:2.2,game:'mini',label:'🎪 Giochi di gruppo'});const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,32),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.8,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(0,.05,5.5);s.add(ring);
     const jail=new THREE.Group();jail.position.set(JAIL.x,0,JAIL.z);s.add(jail);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const b=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.6,6),new THREE.MeshLambertMaterial({color:0x555566}));b.position.set(Math.cos(a)*2.2,1.3,Math.sin(a)*2.2);jail.add(b)}
     try{label('🚓 Prigione',jail,3.2,'',null,'piazza')}catch(e){}}
+  /* ===== Discoteca vera, freccette e cocktail al bar ===== */
+  function buildDisco(){const w=world('disco',{name:'Discoteca',bg:0x07040f,fog:[20,45],sky:0x6a4aff,ground:0x100818,hemi:.35,sun:.15,bound:{x0:-7.6,x1:7.6,z0:-7.4,z1:7.4},camDist:10,camPitch:.6,indoor:true});const s=w.scene;
+    const M=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(16,16),M(0x15101f));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
+    // pista LED
+    w.tiles=[];const tg=new THREE.PlaneGeometry(1.15,1.15);for(let i=0;i<7;i++)for(let j=0;j<7;j++){const m=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({color:0x222244}));m.rotation.x=-Math.PI/2;m.position.set(-3.6+i*1.2,.02,-4.2+j*1.2);s.add(m);w.tiles.push({m,i,j})}
+    // muri e luci
+    [[0,-8,0],[-8,0,Math.PI/2],[8,0,-Math.PI/2]].forEach(([x,z,ry])=>{const wl=new THREE.Mesh(new THREE.PlaneGeometry(16,6),M(0x1a1030,{side:THREE.DoubleSide}));wl.position.set(x,3,z);wl.rotation.y=ry;s.add(wl);
+      for(let k=0;k<6;k++){const st=new THREE.Mesh(new THREE.PlaneGeometry(.25,5),new THREE.MeshBasicMaterial({color:[0xff4fa0,0x4fc3ff,0x8f5bff][k%3]}));st.position.set(x+(ry?0:-6+k*2.4),3,z+(ry?-6+k*2.4:0)+(ry?0:.02));st.rotation.y=ry;if(ry)st.position.x+=ry>0?.02:-.02;s.add(st)}});
+    // console del DJ con scimmia DJ
+    const dj=new THREE.Group();dj.position.set(0,0,-6.6);s.add(dj);const desk=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,1.2),M(0x2a2a3a));desk.position.y=.6;dj.add(desk);const front=new THREE.Mesh(new THREE.PlaneGeometry(3.8,1),new THREE.MeshBasicMaterial({color:0xff4fa0}));front.position.set(0,.6,.61);dj.add(front);w.djFront=front;
+    [-1,1].forEach(x=>{const dk=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.08,20),M(0x111111));dk.position.set(x,1.25,0);dj.add(dk)});
+    const mk=W.folk&&W.folk.find(f=>f.k==='monkey');if(mk){const m2=mk.m.clone(true);m2.position.set(0,1,-.6);dj.add(m2);w.djMonkey=m2}
+    col(0,-6.6,2,w);col(-1.5,-6.6,1.2,w);col(1.5,-6.6,1.2,w);
+    // casse
+    [-6.5,6.5].forEach(x=>{const sp=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.6,1.2),M(0x111118));sp.position.set(x,1.3,-6.2);s.add(sp);[.6,1.7].forEach(y=>{const c=new THREE.Mesh(new THREE.CircleGeometry(.38,20),M(0x333344));c.position.set(x,y,-5.59);s.add(c)});col(x,-6.2,1,w)});
+    // palla da discoteca e fari
+    const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),new THREE.MeshPhongMaterial({color:0xcfd6e8,emissive:0x3a3a5a,specular:0xffffff,shininess:90,flatShading:true}));ball.position.set(0,5.2,.6);s.add(ball);w.ball=ball;
+    const cable=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1,4),M(0x888888));cable.position.set(0,6,.6);s.add(cable);
+    w.spots2=[0xff4fa0,0x4fc3ff,0x5ee28a,0xffe04f].map((c,i)=>{const l=new THREE.SpotLight(c,2.2,22,.45,.5,1);l.position.set(-6+i*4,5.8,4);l.target.position.set(0,0,0);s.add(l,l.target);return l});
+    w.dots=[];for(let i=0;i<24;i++){const d=new THREE.Mesh(new THREE.CircleGeometry(.12,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));d.rotation.x=-Math.PI/2;s.add(d);w.dots.push({d,a:i/24*Math.PI*2,r:1.5+(i%4)*1.2})}
+    // ballerini
+    w.dancers=[];for(let i=0;i<6;i++){const src=W.folk&&W.folk[i%W.folk.length];if(!src)break;const m=src.m.clone(true);const a=i/6*Math.PI*2;m.position.set(Math.cos(a)*5.6,0,Math.sin(a)*4.2+.6);s.add(m);w.dancers.push({m,ph:i})}
+    w.doors.push({x:0,z:7,r:1.8,to:'piazza',label:'🚪 Esci in piazza'});w.spots.push({x:0,z:.6,r:2.4,game:'dance',label:'💃 Balla sulla pista!'});
+    const exit=new THREE.Mesh(new THREE.PlaneGeometry(2.4,3.2),new THREE.MeshBasicMaterial({color:0x5ee28a}));exit.position.set(0,1.6,7.9);exit.rotation.y=Math.PI;s.add(exit);
+    return w}
+  let beatT=0,danceMove=null;
+  function discoTick(dt){if(!W||W.id!=='disco')return;const t=performance.now()/1000;const beat=Math.floor(t*1.87);
+    if(beat!==beatT){beatT=beat;const pal=[0xff4fa0,0x4fc3ff,0x5ee28a,0xffe04f,0x8f5bff,0x222244];W.tiles.forEach(o=>o.m.material.color.setHex(pal[(o.i+o.j+beat)%pal.length===5?5:Math.floor(Math.random()*5)]));if(W.djFront)W.djFront.material.color.setHex(pal[beat%5])}
+    if(W.ball)W.ball.rotation.y+=dt*.8;W.spots2.forEach((l,i)=>{l.target.position.set(Math.sin(t*.9+i*1.7)*5,0,Math.cos(t*1.1+i)*4)});W.dots.forEach(o=>{const a=o.a+t*.5;o.d.position.set(Math.cos(a)*o.r,.03,Math.sin(a)*o.r+.6)});
+    W.dancers.forEach(o=>{o.m.position.y=Math.abs(Math.sin(t*5.9+o.ph))*.35;o.m.rotation.y=Math.sin(t*2+o.ph)*1.2});if(W.djMonkey)W.djMonkey.rotation.y=Math.sin(t*3)*.4;
+    if(me&&danceMove){const d=danceMove;d.t+=dt;const u=Math.min(1,d.t/d.dur);const model=me.holder.children[0];
+      if(d.f0===undefined)d.f0=me.face;if(d.k===0||d.k===3){me.face=d.f0+(d.k===0?1:-1)*u*Math.PI*2}else if(d.k===2){me.pos.y=Math.sin(u*Math.PI)*1.1}else if(d.k===1){if(model)model.scale.y=1-Math.sin(u*Math.PI)*.35}
+      if(u>=1){danceMove=null;me.pos.y=0;me.face=d.f0;if(model)model.scale.y=1}}}
+  function danceStep(l){danceMove={k:l,t:0,dur:.42}}
+  /* --- freccette --- */
+  async function dartsGame(){if(busy)return;busy=true;const w=WORLDS.bar;me.pos.set(3.4,0,-4.2);me.face=Math.PI/2;cam.focus={pos:new THREE.Vector3(2.7,1.95,-4.2),look:new THREE.Vector3(5.75,1.9,-4.2)};$('#pbtns').classList.add('hidden');me.holder.visible=false;
+    const ov=document.createElement('div');ov.id='darts';ov.style.cssText='position:fixed;inset:0;z-index:40;touch-action:none';ov.innerHTML='<div id="dHud" style="position:absolute;top:calc(env(safe-area-inset-top) + 60px);left:50%;transform:translateX(-50%);background:rgba(20,22,48,.85);color:#fff;font:800 15px system-ui;padding:8px 14px;border-radius:14px">🎯 Tocca per lanciare</div><div id="dCross" style="position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #ff3b3b;border-radius:50%;box-shadow:0 0 0 2px #fff;pointer-events:none"></div>';document.body.appendChild(ov);
+    let darts=5,score=0;const tilt=drunk.lvl;const t0=performance.now();
+    const throwOne=()=>{const t=(performance.now()-t0)/1000;const ax=Math.sin(t*1.7)*(.5+tilt*.6)+Math.sin(t*3.1)*.15,ay=Math.sin(t*2.3+1)*(.45+tilt*.6);const d=Math.hypot(ax,ay);const pts=d<.08?50:d<.2?25:d<.4?15:d<.65?10:d<.9?5:0;score+=pts;darts--;
+      const dt2=new THREE.Mesh(new THREE.ConeGeometry(.04,.3,6),new THREE.MeshLambertMaterial({color:0xff3b3b}));dt2.rotation.z=Math.PI/2;dt2.position.set(5.66,1.9+ay*.55,-4.2+ax*.55);w.scene.add(dt2);(w.dartsMesh=w.dartsMesh||[]).push(dt2);
+      $('#dHud').textContent=pts?`🎯 +${pts}! · totale ${score} · freccette ${darts}`:`😬 Fuori! · totale ${score} · freccette ${darts}`;beep()};
+    await new Promise(res=>{ov.addEventListener('pointerdown',e=>{e.preventDefault();if(darts>0){throwOne();if(darts===0)setTimeout(res,900)}});
+      const loop2=()=>{if(!document.getElementById('darts'))return;const t=(performance.now()-t0)/1000;const ax=Math.sin(t*1.7)*(.5+tilt*.6)+Math.sin(t*3.1)*.15,ay=Math.sin(t*2.3+1)*(.45+tilt*.6);
+        const v=new THREE.Vector3(5.7,1.9+ay*.55,-4.2+ax*.55).project(camera);const c=$('#dCross');c.style.left=((v.x+1)/2*innerWidth)+'px';c.style.top=((1-v.y)/2*innerHeight)+'px';requestAnimationFrame(loop2)};loop2()});
+    ov.remove();(w.dartsMesh||[]).forEach(m=>w.scene.remove(m));w.dartsMesh=[];cam.focus=null;me.holder.visible=true;$('#pbtns').classList.remove('hidden');busy=false;
+    const coins=Math.floor(score/15);sheet(`<h3 style="margin:0">🎯 Freccette</h3><p>${score} punti${tilt?' (eri un po\' brillo… 🍹)':''}</p>${coins?`<p><b style="color:var(--gold)">+${coins} 🪙</b></p>`:''}<button class="btn" id="dOk">Ok</button>`);$('#dOk').onclick=closeSheet;if(coins)addCoins(coins,'a freccette')}
+  function buildDarts(){const w=WORLDS.bar;if(!w)return;const g=new THREE.Group();g.position.set(5.75,1.9,-4.2);g.rotation.y=-Math.PI/2;w.scene.add(g);
+    [[.6,0x1a1a1a],[.48,0xe8e0c8],[.36,0x2a8a3a],[.24,0xe8e0c8],[.12,0xc8302a],[.05,0x2a8a3a]].forEach(([r,c],i)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshLambertMaterial({color:c}));m.position.z=.01*i;g.add(m)});
+    w.spots.push({x:3.6,z:-4.2,r:1.4,game:'darts',label:'🎯 Gioca a freccette'});w.spots.push({x:2.8,z:-2,r:1.2,game:'drinks',label:'🍹 Ordina un cocktail magico'})}
+  /* --- cocktail magici --- */
+  const drunk={lvl:0,until:0};
+  const DRINKS=[{n:'Spritz Spaziale',ico:'🍹',p:5,l:1},{n:'Frullato Vortice',ico:'🥤',p:8,l:2},{n:'Pozione del Drago',ico:'🧪',p:12,l:3}];
+  function drinksMenu(){sheet(`<h3 style="margin:0 0 6px">🍹 Cocktail magici di Bruno</h3><p class="sub" style="white-space:normal">Fanno girare la testa per un po'! (Hai 🪙 ${S.me.coins||0})</p>${DRINKS.map((d,i)=>`<div class="shopRow"><span class="ic">${d.ico}</span><b>${d.n}<small>${'🌀'.repeat(d.l)} giramento di testa</small></b><button class="btn buyD" data-d="${i}">🪙 ${d.p}</button></div>`).join('')}<button class="btn ghost" id="drX" style="margin-top:10px">Chiudi</button>`);
+    $('#drX').onclick=closeSheet;document.querySelectorAll('.buyD').forEach(b=>b.onclick=async()=>{const d=DRINKS[+b.dataset.d];if((S.me.coins||0)<d.p){toast('Non hai abbastanza monete 🪙');return}await addCoins(-d.p,'· '+d.n);closeSheet();drunk.lvl=Math.min(4,drunk.lvl+d.l);drunk.until=performance.now()/1000+25+d.l*10;toast(d.ico+' Gnam! La testa inizia a girare… 🌀',null,2500);beep()})}
+  function drunkTick(dt){const c=document.querySelector('#v-piazza canvas')||canvas;const t=performance.now()/1000;if(drunk.lvl>0&&t>drunk.until){drunk.lvl=Math.max(0,drunk.lvl-1);drunk.until=t+12;if(!drunk.lvl)toast('😌 Ti è passato il giramento di testa',null,2000)}
+    if(drunk.lvl>0){const k=drunk.lvl;c.style.filter=`blur(${(k*.6+Math.sin(t*1.3)*k*.4).toFixed(2)}px) hue-rotate(${Math.round(Math.sin(t*.7)*k*25)}deg) saturate(${1+k*.15})`;cam.yaw+=Math.sin(t*1.1)*dt*.25*k;if(me){me.face+=Math.sin(t*1.7)*dt*.4*k}}else if(c.style.filter)c.style.filter=''}
 
   function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(!active||!W)return;resize();
     const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
     const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const wx=fx*-iz+(-fz)*ix,wz=fz*-iz+fx*ix;const mag=Math.hypot(wx,wz);
     if(mag>.1&&!busy&&!mgFreeze()){const sp=W.indoor?4.5:(myVeh&&ITEM(myVeh)?ITEM(myVeh).spd:7);me.pos.x+=wx*sp*dt;me.pos.z+=wz*sp*dt;const tf=Math.atan2(wx,wz);let d=tf-me.face;d=Math.atan2(Math.sin(d),Math.cos(d));me.face+=d*Math.min(1,12*dt);me.dance=false;me.play(me.vehId?'Idle':'Running_A')}
     else if(me.dance)me.play('Cheer');else if(!(me.a_wave>performance.now()))me.play('Idle');
-    if(me.isl==null&&!me.fly&&!(myVeh==='nuvola'&&me.pos.y>.5))collide(me.pos);pzTick(dt);cityTick(dt);mgTick(dt);me.holder.position.copy(me.pos);me.holder.rotation.y=me.face;me.mixer.update(dt);sendMove(false);if(!busy)updateNear();
+    if(me.isl==null&&!me.fly&&!(myVeh==='nuvola'&&me.pos.y>.5))collide(me.pos);pzTick(dt);cityTick(dt);mgTick(dt);discoTick(dt);drunkTick(dt);me.holder.position.copy(me.pos);me.holder.rotation.y=me.face;me.mixer.update(dt);sendMove(false);if(!busy)updateNear();
     if(!W.indoor){let zn='Piazza';for(const z of ZONES)if(Math.hypot(me.pos.x-z.x,me.pos.z-z.z)<z.r)zn=z.n;if(zn!==myZone){myZone=zn;lastZone=zn;$('#zoneName').textContent='📍 '+zn;trackMe();sendMove(true)}}
     else if(myZone!==W.name){myZone=W.name;$('#zoneName').textContent='📍 '+W.name}
     for(const id in others){const o=others[id];o.pos.lerp(o.tgt,Math.min(1,dt*8));const mv=o.pos.distanceTo(o.tgt)>.05||o.moving;o.a.holder.position.copy(o.pos);o.a.holder.rotation.y=o.face;o.a.play(o.a.vehId?'Idle':mv?'Running_A':o.dance?'Cheer':'Idle');o.a.mixer.update(dt)}
