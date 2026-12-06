@@ -921,7 +921,7 @@ function initPiazza(){
     prop('building_stage_A',0,0,33,Math.PI,11);col(0,35,4.5);W.doors.push({x:0,z:27.5,r:3.5,game:'dance',label:'💃 Sali in pista e balla'});
     prop('building_market_green',-30,0,22,Math.PI/2,6);col(-30,22,4.8);W.doors.push({x:-24,z:22,r:2.6,soon:'🛒 Il mercato apre presto: qui comprerai oggetti per la tua casa con le monete.'});
     prop('tent',30,0,30,0,14);col(30,30,3.6);prop('flag_red',22,0,22,0,10);W.doors.push({x:26,z:25,r:3,soon:'🏎️ La pista kart è in costruzione: presto gare con gli amici!'});
-    prop('building_castle_blue',0,0,-78,0,6);col(0,-78,7);prop('building_windmill_blue',45,0,-30,-.6,7);col(45,-30,3.6);prop('building_church_red',-44,0,-28,.6,7);col(-44,-28,3.6);
+    const castle=prop('building_castle_blue',0,0,-78,0,6);col(0,-78,7);W.doors.push({x:0,z:-70.5,r:3.2,castle:1,label:'🏰 Castello di Kevin'});try{label('🏰 Castello di Kevin · l\'autore',castle,16,'zone',null,'piazza');const fl=glow(0xffd877,6);fl.position.set(0,16,-78);s.add(fl)}catch(e){}prop('building_windmill_blue',45,0,-30,-.6,7);col(45,-30,3.6);prop('building_church_red',-44,0,-28,.6,7);col(-44,-28,3.6);
     let seed=7;const rr=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
     for(let i=0;i<46;i++){const a=rr()*Math.PI*2,r=48+rr()*36;const x=Math.cos(a)*r,z=Math.sin(a)*r;prop(['trees_A_large','trees_B_large','trees_A_medium','tree_single_A'][i%4],x,0,z,rr()*6,4+rr()*2);col(x,z,1.6)}
     for(let i=0;i<8;i++){const o=prop(rr()<.5?'cloud_big':'cloud_small',(rr()-.5)*160,30+rr()*15,(rr()-.5)*160,rr()*6,6);o.traverse(m=>{if(m.isMesh)m.castShadow=false})}
@@ -1060,14 +1060,14 @@ function initPiazza(){
     for(let round=1;round<=5;round++){const ballCup=Math.floor(Math.random()*3);
       say(`<b>Round ${round}/5</b> · vittorie ${wins}<br><span class="sub">Guarda dove va la pallina…</span>`);
       w.ball.visible=true;const lift=async up=>{for(let k=0;k<=10;k++){w.cups.forEach(c=>c.position.y=1.25+(up?k:10-k)*.05);w.ball.position.x=cupAt(ballCup).position.x;await wait(25)}};
-      w.ball.position.x=cupAt(ballCup).position.x;await lift(true);await wait(700);await lift(false);
+      w.ball.position.x=cupAt(ballCup).position.x;await lift(true);await wait(700);await lift(false);w.ball.visible=false;
       const swaps=2+round*2,dur=Math.max(160,420-round*55);
       for(let s=0;s<swaps;s++){const a=Math.floor(Math.random()*3);let b=(a+1+Math.floor(Math.random()*2))%3;const ca=w.cups[order.indexOf(a)],cb=w.cups[order.indexOf(b)];
         const xa=slots[a],xb=slots[b];const st=performance.now();await new Promise(r=>{const f=()=>{const k=Math.min(1,(performance.now()-st)/dur);const e=k*k*(3-2*k);ca.position.x=xa+(xb-xa)*e;cb.position.x=xb+(xa-xb)*e;ca.position.z=-3.1+Math.sin(k*Math.PI)*.35;cb.position.z=-3.1-Math.sin(k*Math.PI)*.35;k<1?requestAnimationFrame(f):r()};f()});
         const ia=order.indexOf(a),ib=order.indexOf(b);order[ia]=b;order[ib]=a;beep()}
       w.ball.position.x=cupAt(ballCup).position.x;
       const pickSlot=await new Promise(r=>{say(`<b>Dov'è la pallina?</b><div style="display:flex;gap:8px;margin-top:8px">${['⬅️ Sinistra','⬆️ Centro','➡️ Destra'].map((t,i)=>`<button class="btn" style="margin:0" data-s="${i}">${t}</button>`).join('')}</div>`);ui.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>r(+b.dataset.s))});
-      const correct=order[ballCup]===pickSlot;await lift(true);if(correct){wins++;say('✅ <b>Trovata!</b>');beep()}else say('❌ <b>Era sotto un altro bicchiere</b>');await wait(1200);await lift(false)}
+      const correct=order[ballCup]===pickSlot;w.ball.position.x=cupAt(ballCup).position.x;w.ball.visible=true;await lift(true);if(correct){wins++;say('✅ <b>Trovata!</b>');beep()}else say('❌ <b>Era sotto un altro bicchiere</b>');await wait(1200);await lift(false)}
     const coins=wins*3;say(`<b>Fine partita: ${wins}/5</b><br>${coins?`+${coins} 🪙`:'Riprova, Bruno è furbo!'}<button class="btn" id="miniOk">Ok</button>`);
     await new Promise(r=>$('#miniOk').onclick=r);ui.classList.add('hidden');w.ball.visible=false;w.cups.forEach((c,i)=>{c.position.set(slots[i],1.25,-3.1)});
     if(coins)addCoins(coins,'a Bicchieri');if(wins>=3)missionDone('cups');cam.focus=null;me.holder.visible=true;$('#pbtns').classList.remove('hidden');busy=false}
@@ -1118,6 +1118,9 @@ function initPiazza(){
     if(store.get('keyQuest')==='found'&&W.id==='bar'&&Math.hypot(me.pos.x,me.pos.z+5)<3.4){store.set('keyQuest','done');dialog('Bruno il barista',[{t:'Le mie chiavi! Sei un mito. Questa è per te: offre la casa!'}],()=>addCoins(25,'missione del barista'))}
     if(n&&n.visit&&!visited[n.visit]){visited[n.visit]=1;missionDone('visit')}
     if(n===near)return;near=n;const zb=$('#zonebox');if(!n||busy){zb.classList.add('hidden');return}
+    if(n.castle){const isK=p=>p&&/kevin/i.test(p.display_name||'');const mine=isK(S.me);const kev=mine?S.me:Object.values(S.profiles||{}).find(isK);
+      zb.innerHTML=mine?`<h3>🏰 Il tuo castello</h3><p>Bentornato, Kevin. Qui vive l'autore di Ritrovo.</p><button class="btn" id="zAct">🚪 Entra nel castello</button>`:`<h3>🏰 Castello di Kevin</h3><p>Qui vive Kevin, l'autore di Ritrovo.</p>${kev?'<button class="btn" id="zAct">💬 Scrivigli</button>':''}`;zb.classList.remove('hidden');
+      if($('#zAct'))$('#zAct').onclick=()=>{zb.classList.add('hidden');if(mine)goWorld('casa',{x:0,z:3});else openDM(kev.id)};return}
     if(n.visit){const p=S.profiles[n.visit];zb.innerHTML=`<h3>🏠 Casa di ${esc(p?p.display_name:'')}</h3><p>${S.online[n.visit]?'🟢 È online adesso':'Ora non è in casa'}</p><button class="btn" id="zAct">💬 Scrivigli</button>`;zb.classList.remove('hidden');$('#zAct').onclick=()=>openDM(n.visit);return}
     zb.innerHTML=n.soon?`<p style="margin:0;color:var(--ink)">${esc(n.soon)}</p>`:`<button class="btn" id="zAct" style="margin:0">${esc(n.label)}</button>`;zb.classList.remove('hidden');
     if(!n.soon)$('#zAct').onclick=()=>{zb.classList.add('hidden');if(n.href)location.href=n.href;else if(n.to)goWorld(n.to,n.to==='piazza'?(myWorldExit||{x:0,z:8}):{x:0,z:3});else if(n.game==='cups')cupsGame();else if(n.game==='dance')danceGame();else if(n.diary)diary()}}
