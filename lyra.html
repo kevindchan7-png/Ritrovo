@@ -64,6 +64,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120a1c;color:#fff;fon
 .hidden{display:none!important}
 #flash{position:fixed;z-index:8;inset:0;pointer-events:none;background:radial-gradient(transparent 40%,rgba(255,0,0,.55));opacity:0}
 #fade{position:fixed;z-index:35;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}
+.lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}.lv{border:0;border-radius:10px;padding:9px 0;font:900 15px system-ui;background:#ffd34a;color:#2a1a00}.lv.lk{background:rgba(255,255,255,.12);color:#fff}
 </style>
 <style>/*BADGEFIX*/#btns{bottom:calc(env(safe-area-inset-bottom) + 66px)!important}</style></head>
 <body>
@@ -772,9 +773,9 @@ const TYPES={minion:{file:'Skeleton_Minion',hp:3,speed:3,reach:1.7,dmg:1,weapon:
   mage:{file:'Skeleton_Mage',hp:3,speed:0,ranged:true,scale:1.05},
   boss:{file:'Skeleton_Warrior',hp:40,speed:3.4,reach:3.4,dmg:2,weapon:['Barbarian','2H_Axe'],atk:'2H_Melee_Attack_Slice',walk:'Walking_D_Skeletons',scale:1.9,boss:true}};
 function spawn(type,x,y,z,zone,bound,o={}){const T=TYPES[type];const a=makeActor(T.file,T.scale);LG.add(a.root);if(T.weapon)attach(a,T.weapon[0],T.weapon[1]);
-  const e=Object.assign(a,{type,T,hp:T.hp,pos:V(x,y,z),home:V(x,y,z),zone,bound,active:false,state:'sleep',until:0,next:0,face:o.face||0,dead:false,atkN:0,grave:!!o.grave});
+  const e=Object.assign(a,{type,T,hp:Math.round(T.hp*(T.boss?1:(G.diffK||1))),pos:V(x,y,z),home:V(x,y,z),zone,bound,active:false,state:'sleep',until:0,next:0,face:o.face||0,dead:false,atkN:0,grave:!!o.grave});
   a.root.position.copy(e.pos);a.root.rotation.y=e.face;if(e.grave){a.play('Skeletons_Inactive_Floor_Pose',{loop:false,fade:0})}else{a.play('Idle_Combat');if(a.cur)a.cur.time=Math.random()}
-  W.enemies.push(e);if(zone){(W.zones[zone].list).push(e)}return e}
+  e.maxhp=e.hp;if(T.tint)a.mats.forEach(m=>m.color.multiply(new THREE.Color(T.tint)));W.enemies.push(e);if(zone){(W.zones[zone].list).push(e)}return e}
 function zone(name,trigger,o={}){W.zones[name]=Object.assign({trigger,list:[],started:false,done:false},o)}
 
 /* ================= LIVELLI ================= */
@@ -866,6 +867,68 @@ const LEVELS=[
   zone('boss',-80,{boss:true});spawn('boss',0,6.5,-91,'boss',{x0:-10,x1:10,z0:-98,z1:-78});
   return mv}}];
 
+
+/* ================= LIVELLI 4–20 (generati) ================= */
+TYPES.elite={file:'Skeleton_Rogue',hp:4,speed:6.4,reach:1.7,dmg:1,weapon:['Rogue','Knife'],atk:'1H_Melee_Attack_Chop',walk:'Running_C',scale:1.12,tint:0xff9a9a};
+TYPES.golem={file:'Skeleton_Warrior',hp:12,speed:2.3,reach:2.9,dmg:2,weapon:['Barbarian','2H_Axe'],atk:'2H_Melee_Attack_Slice',walk:'Walking_D_Skeletons',scale:1.55,tint:0x9ab0ff};
+TYPES.archmage={file:'Skeleton_Mage',hp:5,speed:0,ranged:true,scale:1.2,tint:0xffb0ff,fast:1};
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const THEMES=[
+ {k:'valle',hex:1,names:['Le Colline del Vento','Il Lago dei Ninfei','I Prati Sospesi'],sky:[0x3f8fe0,0xffd9a8,0x6aa8d8],fog:[0xbfd8f0,40,140],hemi:[0xdff0ff,0x6a8a4a,1.0],sun:[0xfff0d0,1.6],root:65.4,water:0x2a7ab8,
+  deco:['trees_A_large','trees_B_large','trees_A_medium','tree_single_A'],far:['mountain_A_grass_trees','mountain_B_grass','hills_A_trees']},
+ {k:'cripta',names:['Le Torri d\'Ossidiana','I Ponti del Crepuscolo','La Biblioteca Perduta'],sky:[0x150a35,0x7a3a6a,0x1a0c28],fog:[0x3a2050,30,100],hemi:[0xc8b0ff,0x3a2030,.8],sun:[0xffd0a0,1.5],stars:1,moon:1,root:55,floor:'floor_tile_large',torch:1,deco:['pillar','barrel_small','box_small']},
+ {k:'autunno',hex:1,names:['Il Bosco delle Zucche','La Valle d\'Ambra','I Campi del Tramonto'],sky:[0x5a3a8a,0xff9a50,0xffc070],fog:[0xe8a878,35,120],hemi:[0xffe0c0,0x6a4a2a,1.0],sun:[0xffb070,1.6],root:58.3,water:0x6a4aa8,
+  deco:['pumpkin_orange_jackolantern','trees_B_large','tree_single_B','tree_dead_medium'],far:['hills_A_trees','mountain_B_grass']},
+ {k:'cimitero',names:['Le Paludi Spettrali','La Valle dei Lamenti','Il Mausoleo Nero'],sky:[0x061a18,0x2a5a40,0x041010],fog:[0x1a3a30,25,90],hemi:[0x9fe8c0,0x1a2a20,.75],sun:[0xc0ffd8,1.1],stars:1,moon:1,root:49,floor:'floor_dirt',lantern:1,deco:['gravestone','grave_A','tree_dead_large','skull_candle']},
+ {k:'ghiaccio',names:['Il Ghiacciaio Cantante','Le Vette di Cristallo','La Fortezza di Brina'],sky:[0x6ab0e8,0xe8f6ff,0xbfe0f8],fog:[0xe0f0ff,30,110],hemi:[0xffffff,0x8ab0d0,1.1],sun:[0xffffff,1.5],root:61.7,floor:'floor_tile_large',ice:0xd8f0ff,deco:['rock_single_E','pillar','crate_A_small']},
+ {k:'lava',names:['Le Forge del Re Nero','Il Fiume di Fuoco','Il Trono di Cenere'],sky:[0x1a0505,0x8a2a10,0x2a0805],fog:[0x4a1508,25,95],hemi:[0xffb090,0x3a1008,.8],sun:[0xff9050,1.5],stars:1,root:46.2,floor:'floor_tile_large',lava:0xff4a10,torch:1,deco:['pillar','skull_candle','barrel']}];
+const STORY=n=>[
+ 'Con il primo frammento della Corona, Lyra scoprì la verità: il Re Nero l\'aveva spezzata in cinque pezzi.',
+ 'Il vento portava le risate degli scheletri. Erano sempre di più, e sempre più forti.',
+ 'Un vecchio mercante disse a Lyra: «Le isole più alte nascondono i nemici più furbi.»',
+ 'La strada saliva tra le nuvole. Ogni passo era più difficile del precedente.',
+ 'Il Re Nero mandò i suoi campioni migliori a fermare la ladra.',
+ 'Lyra non era più sola: il suo coraggio aveva svegliato tutta la valle.',
+ 'Oltre le montagne, il cielo diventava rosso come il fuoco.',
+ 'Le leggende parlavano di golem d\'ossa alti come case.',
+ 'Ogni frammento della Corona brillava più forte del precedente.',
+ 'Il castello del Re Nero era ormai visibile all\'orizzonte.'][n%10];
+function genLevel(n){const th=n===20?THEMES[5]:THEMES[(n-4)%THEMES.length];const boss=n%5===0;const name=boss?(n===20?'Il Trono del Re Nero':th.names[2]):th.names[Math.floor((n-4)/THEMES.length)%2];
+  return{name,sub:'LIVELLO '+n+(boss?' · BOSS':''),sky:th.sky,fog:th.fog,hemi:th.hemi,sun:th.sun,stars:th.stars||0,moon:th.moon||0,root:th.root,exposure:1,gen:n,boss,
+   intro:[{p:[-22,18,14],to:[20,15,-8],l:[0,3,-30],dur:6,text:n===20?'Il Trono del Re Nero. L\'ultimo frammento della Corona era lì, nelle sue mani.':STORY(n)}],
+   build(){const R=mulberry(n*7919+13),r=(a,b)=>a+R()*(b-a),rp=a=>a[Math.floor(R()*a.length)];W.fallY=-14;G.diffK=1+(n-3)*.09;G.spdK=1+(n-3)*.025;G.dmgK=n>=12?1:0;
+    // sfondo
+    if(th.water||th.ice||th.lava){const col=th.water||th.ice||th.lava;const m=th.lava?new THREE.MeshBasicMaterial({color:col}):new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:.92});const pl=new THREE.Mesh(new THREE.PlaneGeometry(700,700),m);pl.rotation.x=-Math.PI/2;pl.position.y=th.lava?-12:-6;LG.add(pl);W.water=pl;W.fallY=th.lava?-10:-8;if(th.lava){for(let i=0;i<10;i++){const s=sprite(0xff6a20,rnd(8,16));s.position.set(rnd(-60,60),-10,rnd(-200,20));LG.add(s)}}}
+    if(th.far)for(let i=0;i<14;i++){const a=i/14*Math.PI*2,rr=rnd(80,120);prop(pick(th.far),Math.cos(a)*rr,-6.5,Math.sin(a)*rr-80,rnd(0,6),rnd(14,24))}
+    for(let i=0;i<10;i++)cloud(rnd(-80,80),th.stars?rnd(-20,-6):rnd(18,34),rnd(-200,40),rnd(4,8));
+    const H=th.hex;let mv=null;
+    const small=(x,z,y,move)=>{let p;if(H)p=hexTile(x,z,y,{move});else p=addPlat(x-2,x+2,z-2,z+2,y,{floor:th.floor,move});if(move&&!mv)mv=p;coin(x,y+1.8,z);return p};
+    const zext=w=>H?1.5*HR*(w>=10?3:2)+HR:0;const big=(cx,cz,w,d,y)=>{if(H){const I=hexIsland(cx,cz,w>=10?3:2,y);I.cells.filter(c=>c.edge).forEach((c,i)=>{if(i%3===0)prop(pick(th.deco),c.x,y,c.z,rnd(0,6),pick([2.6,3.2]))});return{cx,cz,r:I.r-1.2,z0:cz-I.r,z1:cz+I.r,y}}
+      addPlat(cx-w,cx+w,cz-d,cz+d,y,{floor:th.floor,depth:5});[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{const x=cx+sx*(w-.6),z=cz+sz*(d-.6);if(th.torch)torch(x,y,z,th.lava?0xff7040:0xffaa55);else if(th.lantern)lantern(x,y,z)});
+      for(let i=0;i<4;i++)prop(pick(th.deco),cx+rp([-1,1])*(w-1.2),y,cz+r(-d+1,d-1),rnd(0,6),1.1);return{x0:cx-w,x1:cx+w,z0:cz-d,z1:cz+d,y}};
+    // partenza
+    let y=0,z=0;if(H){hexIsland(0,0,2,0)}else addPlat(-6,6,-10,2,0,{floor:th.floor,depth:4});
+    shop(4,0,-5,'MERCANTE',n>=6?['heal','heart','bow']:['heal','heart']);check(99,0,0,0);coinLine(-1,-1,-1,-7,0,4);crate(-4,0,-6,4);
+    z=H?-9.5:-10;const segs=3+Math.floor((n-4)/5);const pool=['minion','rogue','minion','brute'];if(n>=6)pool.push('mage');if(n>=8)pool.push('elite');if(n>=11)pool.push('golem');if(n>=14)pool.push('archmage','elite');
+    for(let s=0;s<segs;s++){
+      const J=3+Math.floor(R()*2)+(n>=10?1:0);
+      for(let j=0;j<J;j++){z-=j===0?(H?(s===0?6.6:5.2):4.6):(H?r(6.6,7.4):r(5.8,6.8));const x=r(-3.5,3.5);y=Math.max(0,y+rp([0,0,1,1.5,-1,1]));const move=R()<.15+n*.02?{ax:'x',amp:r(2.5,4.5),sp:r(.8,1.2+n*.03)}:null;small(x,z,y,move)}
+      const w=r(8,10.5),d=r(7,9);z-=(H?zext(w)+4.6:d+3);const A2=big(0,z,w,d,y);const ze=H?zext(w):d;check(z+ze+.5,0,y,z+ze-2);
+      const zn='z'+s;zone(zn,z+ze-1.5,{msg:pick(['⚔️ Scheletri! Sconfiggili tutti','💀 Arrivano i guardiani!','🔥 Non arrenderti!']),doneMsg:'✨ Via libera!'});
+      const cnt=Math.min(10,3+Math.floor(n/3)+s);const bd=H?{cx:0,cz:z,r:A2.r}:{x0:-w,x1:w,z0:z-d,z1:z+d};
+      for(let k=0;k<cnt;k++){const ty=rp(pool);const a=k/cnt*Math.PI*2;const rr=H?A2.r*.55:Math.min(w,d)*.6;spawn(ty,Math.sin(a)*rr,y,z+Math.cos(a)*rr*.8,zn,bd,{grave:ty==='minion'&&R()<.5})}
+      if(!H&&R()<.5){const gate=prop(th.k==='cimitero'?'arch_gate':'wall_gated',0,y,z-d,0,1.05);W.gates.push({obj:gate,solid:solid(-2.3,2.3,z-d-.5,z-d+.5,y+7,4.5),zone:zn})}
+      for(let c=0;c<3;c++)crate(r(-w+2,w-2),y,z+r(-d+2,d-2),3);
+      z-=ze}
+    for(let j=0;j<3;j++){z-=j===0?(H?4.8:5.2):(H?7:6.2);y+=1;small(r(-2,2),z,y,null)}
+    if(boss){z-=H?zext(11)+4.6:16;const A3=big(0,z,11,11,y);const ze3=H?zext(11):11;const bd=H?{cx:0,cz:z,r:A3.r}:{x0:-11,x1:11,z0:z-11,z1:z+11};check(z+ze3+.5,0,y,z+ze3-2);
+      zone('boss',z+ze3-1.5,{boss:true});const b=spawn('boss',0,y,z-2,'boss',bd);b.hp=Math.round(b.hp*(1+n*.04));b.maxhp=b.hp;if(n===20){b.root.scale.multiplyScalar(1.2);b.mats.forEach(m=>m.color.multiply(new THREE.Color(0x8a7aff)))}
+      W.bossZ=z}
+    else{z-=H?11.5:9;if(H)hexIsland(0,z,1,y);else addPlat(-5,5,z-5,z+5,y,{floor:th.floor,depth:5});exitPortal(0,y,z-2);check(z+4,0,y,z+3)}
+    return mv},
+   ambient:t=>{if(W.water)W.water.position.y=(W.water.material.isMeshBasicMaterial?-12:-6)+Math.sin(t*.8)*.12}}}
+for(let n=4;n<=20;n++)LEVELS.push(genLevel(n));
+
 /* ================= INPUT ================= */
 const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(G.cineOn){if(e.code==='Space'||e.code==='Enter')skipCine();return}if(e.code==='Space'){input.jump=true;e.preventDefault()}if(e.code==='KeyJ')input.atk=true;if(e.code==='KeyK')input.shoot=true;if(e.code==='ShiftLeft'||e.code==='KeyL')input.dodge=true});
@@ -952,7 +1015,7 @@ function updatePlayer(dt,t){
   if(near!==curShop){curShop=near;if(near){renderShop(near);$('#shop').classList.remove('hidden')}else $('#shop').classList.add('hidden')}
   // uscita / corona
   if(W.exit&&!G.busy&&Math.hypot(P.pos.x-W.exit.pos.x,P.pos.z-W.exit.pos.z)<1.8&&Math.abs(P.pos.y-W.exit.pos.y)<2.5){const open=Object.values(W.zones).every(z=>z.done||z.boss);if(open)levelComplete();else if(!(P.blockMsg>t)){msg('🔒 Prima sconfiggi i nemici della zona');P.blockMsg=t+2}}
-  if(W.crown&&!G.busy&&P.pos.distanceTo(W.crown.position)<2.2)finale();
+  if(W.crown&&!G.busy&&P.pos.distanceTo(W.crown.position)<2.2){if(G.lvl===LEVELS.length-1)finale();else{LG.remove(W.crown);W.crown=null;levelComplete()}}
 }
 function damagePlayer(n,from,fall){if(P.state==='dead'||P.state==='win'||G.cineOn)return;if(!fall&&P.inv>0)return;G.hp-=n;hud();hurtFlash();SFX.hurt();shake=.35;P.flash();
   if(G.hp<=0){P.state='dead';P.until=1e9;P.pivot.rotation.x=0;P.play('Death_A',{loop:false,fade:.1});G.deaths++;$('#shop').classList.add('hidden');setTimeout(gameOver,1500);return}
@@ -979,7 +1042,7 @@ function breakCrate(c){c.dead=true;LG.remove(c.obj);SFX.hit();burst(V((c.x0+c.x1
 
 /* ================= NEMICI ================= */
 function hurtEnemy(e,dmg,dir,kb=4){if(e.dead||e.state==='sleep'||e.state==='rise')return;e.hp-=dmg;e.flash(0xff2020);SFX.hit();burst(e.pos.clone().add(V(0,1.2*e.T.scale,0)),0xffffff,6,3,.45);
-  if(e.T.boss){$('#bossbar').style.width=Math.max(0,e.hp/e.T.hp*100)+'%';shake=.15}
+  if(e.T.boss){$('#bossbar').style.width=Math.max(0,e.hp/(e.maxhp||e.T.hp)*100)+'%';shake=.15}
   if(e.hp<=0){e.dead=true;e.state='dead';e.play(e.T.boss?'Death_A':'Death_C_Skeletons',{loop:false,fade:.1});SFX.bone();e.deadT=0;
     const n=e.T.boss?20:e.type==='brute'?6:e.type==='mage'?4:3;for(let i=0;i<n;i++)coin(e.pos.x,e.pos.y+1,e.pos.z,V(rnd(-3,3),rnd(5,9),rnd(-3,3)));if(e.T.boss)bossDown(e);return}
   if(!e.T.boss&&!e.T.ranged){e.state='hit';e.until=now()+.35;e.play('Hit_B',{loop:false,fade:.05,restart:true});if(dir)e.kb=dir.multiplyScalar(e.type==='brute'?kb*.4:kb)}}
@@ -997,22 +1060,22 @@ function updateEnemies(dt,t){
     if(e.kb){e.pos.addScaledVector(e.kb,dt);e.kb.multiplyScalar(Math.pow(.02,dt));if(e.kb.length()<.2)e.kb=null}
     if(e.state==='rise'){if(t>e.until)e.state='chase'}
     else if(e.state==='hit'){if(t>e.until)e.state='chase'}
-    else if(e.T.ranged){e.face+=df*Math.min(1,5*dt);if(d<30&&t>e.next&&P.state!=='dead'){e.play('Spellcast_Shoot',{loop:false,fade:.1,restart:true});e.next=t+2.6+Math.random();e.castAt=t+.55}
+    else if(e.T.ranged){e.face+=df*Math.min(1,5*dt);if(d<30&&t>e.next&&P.state!=='dead'){e.play('Spellcast_Shoot',{loop:false,fade:.1,restart:true});e.next=t+(e.T.fast?1.5:2.6)+Math.random();e.castAt=t+.55}
       if(e.castAt&&t>e.castAt){e.castAt=0;fireball(e)}if(e.cur&&!e.cur.isRunning())e.play('Idle_Combat')}
-    else if(e.state==='attack'){if(!e.hitDone&&t>e.hitAt){e.hitDone=true;const rr=e.spin?4.6:e.T.reach+.6;if(d<rr&&Math.abs(P.pos.y-e.pos.y)<2.5&&P.state!=='dead')damagePlayer(e.T.dmg,e.pos);if(e.T.boss||e.type==='brute'){shake=e.T.boss?.3:.12;SFX.boom();burst(e.pos.clone().add(V(Math.sin(e.face)*2,.3,Math.cos(e.face)*2)),0xffffff,10,5,.7)}}if(t>e.until)e.state='chase'}
+    else if(e.state==='attack'){if(!e.hitDone&&t>e.hitAt){e.hitDone=true;const rr=e.spin?4.6:e.T.reach+.6;if(d<rr&&Math.abs(P.pos.y-e.pos.y)<2.5&&P.state!=='dead')damagePlayer(e.T.dmg+(G.dmgK||0),e.pos);if(e.T.boss||e.type==='brute'){shake=e.T.boss?.3:.12;SFX.boom();burst(e.pos.clone().add(V(Math.sin(e.face)*2,.3,Math.cos(e.face)*2)),0xffffff,10,5,.7)}}if(t>e.until)e.state='chase'}
     else{e.face+=df*Math.min(1,(e.T.boss?3:7)*dt);
       if(d<e.T.reach&&t>e.next&&P.state!=='dead'&&Math.abs(P.pos.y-e.pos.y)<2.5){e.state='attack';e.atkN++;e.spin=e.T.boss&&e.atkN%3===0;const an=e.spin?'2H_Melee_Attack_Spin':e.T.atk;const sp=e.T.boss?1:1.2;
         const dur=e.play(an,{loop:false,fade:.08,speed:sp,restart:true});e.until=t+dur;e.hitAt=t+dur*(e.spin?.5:.45);e.hitDone=false;e.next=t+dur+(e.T.boss?.6:.9)}
-      else if(d<40&&d>e.T.reach*.8){const sp=e.T.speed*(e.T.boss&&e.hp<e.T.hp/2?1.35:1);e.pos.x+=Math.sin(e.face)*sp*dt;e.pos.z+=Math.cos(e.face)*sp*dt;e.play(e.T.walk,{fade:.15,speed:e.T.boss?.9:1.1})}
+      else if(d<40&&d>e.T.reach*.8){const sp=e.T.speed*(G.spdK||1)*(e.T.boss&&e.hp<(e.maxhp||e.T.hp)/2?1.35:1);e.pos.x+=Math.sin(e.face)*sp*dt;e.pos.z+=Math.cos(e.face)*sp*dt;e.play(e.T.walk,{fade:.15,speed:e.T.boss?.9:1.1})}
       else e.play('Idle_Combat',{fade:.2})}
-    if(e.T.boss&&!e.summoned&&e.hp<=e.T.hp/2){e.summoned=true;msg('💀 Evoca i suoi servitori!');[[-6,-84],[6,-84]].forEach(([x,z])=>{const m=spawn('minion',x,e.pos.y,z,'boss',e.bound,{grave:1});m.active=true;m.state='rise';m.until=t+2.2;m.play('Skeletons_Awaken_Floor',{loop:false})})}
+    if(e.T.boss&&!e.summoned&&e.hp<=(e.maxhp||e.T.hp)/2){e.summoned=true;msg('💀 Evoca i suoi servitori!');[[e.home.x-6,e.home.z+6],[e.home.x+6,e.home.z+6]].concat(G.lvl>=9?[[e.home.x,e.home.z+8]]:[]).forEach(([x,z])=>{const m=spawn('minion',x,e.pos.y,z,'boss',e.bound,{grave:1});m.active=true;m.state='rise';m.until=t+2.2;m.play('Skeletons_Awaken_Floor',{loop:false})})}
     if(d<1.1&&d>0){e.pos.x-=dx/d*(1.1-d)*.5;e.pos.z-=dz/d*(1.1-d)*.5}
     for(const o of W.enemies){if(o===e||o.dead||!o.active)continue;const ox=o.pos.x-e.pos.x,oz=o.pos.z-e.pos.z,od=Math.hypot(ox,oz);const mn=(e.T.boss||o.T.boss)?2.2:1.2;if(od<mn&&od>0){e.pos.x-=ox/od*(mn-od)*.5;e.pos.z-=oz/od*(mn-od)*.5}}
     inBound(e);e.root.position.copy(e.pos);e.root.rotation.y=e.face}}
 async function startBoss(z){const b=z.list[0];G.bossOn=false;
-  await cutscene([{p:[b.pos.x+3,b.pos.y+3,b.pos.z+9],to:[b.pos.x+1.5,b.pos.y+3.6,b.pos.z+6],l:[b.pos.x,b.pos.y+3,b.pos.z],dur:4.5,text:'IL TERRORE D\'OSSA: «Nessuno toccherà la Corona del mio re!»',act:()=>{b.play('Taunt',{loop:false,fade:.1,restart:true});shake=.4;SFX.boom()}}],true);
+  await cutscene([{p:[b.pos.x+3,b.pos.y+3,b.pos.z+9],to:[b.pos.x+1.5,b.pos.y+3.6,b.pos.z+6],l:[b.pos.x,b.pos.y+3,b.pos.z],dur:4.5,text:G.lvl===LEVELS.length-1?'IL RE NERO: «La Corona è mia, piccola ladra!»':'IL TERRORE D\'OSSA: «Nessuno toccherà la Corona del mio re!»',act:()=>{b.play('Taunt',{loop:false,fade:.1,restart:true});shake=.4;SFX.boom()}}],true);
   b.active=true;b.state='chase';b.face=0;G.bossOn=true;$('#boss').classList.remove('hidden');$('#bossbar').style.width='100%';msg('💀 Sconfiggi il Terrore d\'Ossa!')}
-function bossDown(e){G.bossOn=false;setTimeout(()=>$('#boss').classList.add('hidden'),1200);msg('🏆 Il Terrore d\'Ossa è caduto! Prendi la Corona',4);SFX.boom();shake=.6;
+function bossDown(e){G.bossOn=false;setTimeout(()=>$('#boss').classList.add('hidden'),1200);msg(G.lvl===LEVELS.length-1?'🏆 Il Re Nero è caduto! Prendi la Corona':'🏆 Il guardiano è caduto! Prendi il frammento della Corona',4);SFX.boom();shake=.6;
   W.zones.boss.list.forEach(m=>{if(!m.dead&&m!==e){m.hp=0;hurtEnemy(m,99)}});W.zones.boss.done=true;
   const c=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.55,.12,8,24),new THREE.MeshLambertMaterial({color:0xffd34a,emissive:0x7a5000}));ring.rotation.x=Math.PI/2;c.add(ring);
   for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.12,.4,6),ring.material);const a=i/6*Math.PI*2;sp.position.set(Math.cos(a)*.55,.25,Math.sin(a)*.55);c.add(sp)}
@@ -1055,11 +1118,11 @@ async function cutscene(shots,keepHud,ttl){G.cineOn=true;$('#cine').classList.ad
 function fade(on){$('#fade').style.opacity=on?1:0;return new Promise(r=>setTimeout(r,650))}
 
 /* ================= FLUSSO ================= */
-function saveProgress(){try{localStorage.setItem('lyra_save',JSON.stringify({lvl:G.lvl,coins:G.coins,maxhp:G.maxhp,upgraded:G.upgraded}))}catch(e){}}
+function saveProgress(){try{localStorage.setItem('lyra_save',JSON.stringify({lvl:G.lvl,coins:G.coins,maxhp:G.maxhp,upgraded:G.upgraded}));if(G.lvl>(+localStorage.getItem('lyra_best')||0))localStorage.setItem('lyra_best',G.lvl)}catch(e){}}
 function loadProgress(){try{return JSON.parse(localStorage.getItem('lyra_save')||'null')}catch(e){return null}}
 function buildLevel(i){const L=LEVELS[i];resetWorld();setSky(...L.sky);scene.fog.color.setHex(L.fog[0]);scene.fog.near=L.fog[1];scene.fog.far=L.fog[2];hemi.color.setHex(L.hemi[0]);hemi.groundColor.setHex(L.hemi[1]);hemi.intensity=L.hemi[2];
   sun.color.setHex(L.sun[0]);sun.intensity=L.sun[1];stars.visible=!!L.stars;moon.visible=!!L.moon;renderer.toneMappingExposure=L.exposure;SFX.root=L.root;
-  L.build();G.check=null;G.bossOn=false;$('#boss').classList.add('hidden');curShop=null;$('#shop').classList.add('hidden');
+  G.diffK=1;G.spdK=1;G.dmgK=0;L.build();G.check=null;G.bossOn=false;$('#boss').classList.add('hidden');curShop=null;$('#shop').classList.add('hidden');
   P.pos.copy(W.checks[0].pos);P.vel.set(0,0,0);P.face=Math.PI;P.state='move';P.until=0;P.inv=0;P.pivot.rotation.x=0;P.root.visible=true;cam.yaw=0;cam.look.copy(P.pos);hud()}
 async function playLevel(i,withIntro=true){G.busy=true;G.lvl=i;await fade(true);buildLevel(i);G.levelStart={coins:G.coins,maxhp:G.maxhp,upgraded:G.upgraded};G.hp=G.maxhp;hud();saveProgress();
   G.started=true;G.playing=true;$('#overlay').classList.add('hidden');await fade(false);
@@ -1098,12 +1161,13 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),1
   renderer.render(scene,camera)}
 (async function(){
   try{await loadAll();setupPlayer();resetWorld();buildLevel(0);
-    const sv=loadProgress();
+    const sv=loadProgress();const best=(()=>{try{return Math.max(+localStorage.getItem('lyra_best')||0,sv?sv.lvl:0)}catch(e){return 0}})();
     overlay(`<h1>LYRA</h1><div class="sub">E LA CORONA D'AURORA</div>
-     <p>Un'avventura in 3 livelli: la <b>Valle di Smeraldo</b>, le <b>Cripte Sospese</b> e il <b>Cimitero Eterno</b>.</p>
+     <p>Un'avventura in <b>20 livelli</b>: valli, cripte, cimiteri, ghiacciai e forge di lava. Ogni 5 livelli un boss custodisce un frammento della Corona. I mostri diventano sempre più forti!</p>
      <ul><li><b>Salta</b> due volte per il doppio salto</li><li><b>👊 Colpo</b> tre volte di fila: pugnale, pugno, calcio</li><li><b>🌀 Rotola</b> con la capriola per evitare i colpi</li><li><b>🏹 Spara</b>: la balestra mira da sola</li><li>Spendi le monete da mercanti e forge per i potenziamenti</li><li>Se finisci i cuori, il livello ricomincia</li></ul>
-     ${sv&&sv.lvl>0?`<button class="btn" id="cont">Continua · Livello ${sv.lvl+1}</button><button class="btn alt" id="go">Nuova partita</button>`:'<button class="btn" id="go">Nuova partita</button>'}<a class="btn alt" style="text-decoration:none" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);
+     ${best>0?`<div class="lvgrid">${LEVELS.map((L,i)=>`<button class="lv ${i<=best?'':'lk'}" data-lv="${i}" ${i<=best?'':'disabled'}>${i<=best?i+1:'🔒'}</button>`).join('')}</div>`:''}${sv&&sv.lvl>0?`<button class="btn" id="cont">Continua · Livello ${sv.lvl+1}</button><button class="btn alt" id="go">Nuova partita</button>`:'<button class="btn" id="go">Nuova partita</button>'}<a class="btn alt" style="text-decoration:none" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);
     $('#go').onclick=()=>{SFX.init();G.coins=0;G.maxhp=5;G.upgraded=false;G.t0=0;playLevel(0,true)};
+    document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{SFX.init();const k=+b.dataset.lv;G.coins=sv&&sv.coins||0;G.maxhp=sv&&sv.maxhp||5;G.upgraded=!!(sv&&sv.upgraded);G.t0=0;playLevel(k,true)});
     if($('#cont'))$('#cont').onclick=()=>{SFX.init();G.coins=sv.coins;G.maxhp=sv.maxhp;G.upgraded=sv.upgraded;G.t0=0;playLevel(sv.lvl,true)};
   }catch(e){console.error(e);overlay(`<h1>LYRA</h1><p>Errore di caricamento: ${String(e&&e.message||e)}</p>`)}
   loop()})();
