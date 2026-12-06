@@ -129,7 +129,7 @@ input,textarea{font:16px system-ui;color:var(--ink)}
       <button class="btn" id="aGo" type="submit">Entra</button>
     </form>
   </div>
-  <p style="text-align:center;color:var(--mute);font-size:12px;margin-top:18px">Per amici e famiglia. Nessuna email o numero richiesto.</p>
+  <p style="text-align:center;color:var(--mute);font-size:12px;margin-top:18px">Per amici e famiglia. Nessuna email o numero richiesto.</p><p style="text-align:center;margin-top:10px"><a href="/Ritrovo.apk" download style="display:inline-block;background:#3ddc84;color:#0b2a14;font-weight:800;padding:10px 16px;border-radius:12px;text-decoration:none">📲 Scarica l'app per Android</a></p>
 </div>
 
 <div id="app" class="hidden">
@@ -868,7 +868,7 @@ function renderMe(){const m=S.me;$('#meBox').innerHTML=`<div class="card" style=
   <div class="card"><div class="lbl">Personaggio</div><div class="avpick" id="meAv">${AVATARS.map(a=>`<button data-k="${a.k}" class="${a.k===m.avatar?'on':''}">${a.e}<small>${a.n}</small></button>`).join('')}</div>
    <div class="lbl" style="margin-top:14px">Ruolo</div><div class="chips" id="meRole">${ROLES.map(([k,n])=>`<button class="chip ${k===m.role?'on':''}" data-k="${k}">${n}</button>`).join('')}</div>
    <div class="lbl" style="margin-top:14px">Colore</div><div class="chips" id="meCol">${COLORS.map(c=>`<button class="chip ${c===m.color?'on':''}" data-c="${c}" style="background:${c};width:38px;height:38px;padding:0"></button>`).join('')}</div></div>
-  <div class="card"><div class="lbl">Notifiche</div><p class="sub" style="white-space:normal">Avvisi di messaggi e amici online mentre Ritrovo è aperto. Per riceverli anche a telefono bloccato arriverà la versione da aggiungere alla schermata Home.</p><button class="btn ghost" id="notif">Attiva notifiche</button></div>
+  <div class="card"><div class="lbl">Notifiche</div><p class="sub" style="white-space:normal">Avvisi di messaggi e amici online mentre Ritrovo è aperto. Per riceverli anche a telefono bloccato arriverà la versione da aggiungere alla schermata Home.</p><button class="btn ghost" id="notif">Attiva notifiche</button><a class="btn ghost" href="/Ritrovo.apk" download style="display:block;text-align:center;text-decoration:none;margin-top:8px">📲 Scarica l'app per Android</a></div>
   <div class="card"><button class="btn ghost" id="logout">Esci</button></div>`;
   $('#stSave').onclick=()=>saveMe({status:$('#stIn').value.trim()});
   $('#meAv').onclick=e=>{const b=e.target.closest('button');if(b)saveMe({avatar:b.dataset.k})};
