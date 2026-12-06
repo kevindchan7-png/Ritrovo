@@ -720,7 +720,7 @@ function findNode(root,name){let r=null;root.traverse(o=>{if(!r&&(o.name===name|
 /* ================= MONDO ================= */
 let W;
 function resetWorld(){if(LG)scene.remove(LG);LG=new THREE.Group();scene.add(LG);
-  W={hooks:[],blocks:[],pgates:[],braz:[],bridges:[],plats:[],crates:[],coins:[],checks:[],torches:[],enemies:[],zones:{},bolts:[],fires:[],parts:[],exit:null,shops:[],gates:[],water:null,crown:null,fallY:-14,bossCine:null}}
+  W={runes:[],levers:[],hooks:[],blocks:[],pgates:[],braz:[],bridges:[],plats:[],crates:[],coins:[],checks:[],torches:[],enemies:[],zones:{},bolts:[],fires:[],parts:[],exit:null,shops:[],gates:[],water:null,crown:null,fallY:-14,bossCine:null}}
 // piattaforme rettangolari (pietra) e esagonali (prato)
 function addPlat(x0,x1,z0,z1,top,o={}){const p={rect:1,x0,x1,z0,z1,top,depth:o.depth||3,grp:new THREE.Group(),bx:0,move:o.move||null};
   const floor=o.floor||'floor_tile_large';
@@ -870,16 +870,17 @@ const LEVELS=[
 
 
 
+
 /* ================= STRUMENTI E ENIGMI DEI LIVELLI ================= */
 const TOOLS={rampino:{ico:'🪝',n:'Rampino',t:'In aria premi SALTA vicino al gancio d\'oro per volare dall\'altra parte'},
   fuoco:{ico:'🔥',n:'Frecce di fuoco',t:'Colpisci i bracieri con la balestra (🏹) per far apparire i ponti'},
-  blocchi:{ico:'🧱',n:'Blocchi e pedane',t:'Spingi i blocchi sulle pedane: le porte si aprono solo se TUTTE le pedane sono premute. In due: una pedana a testa!'},
+  rune:{ico:'🔮',n:'Rune della memoria',t:'Guardate l\'ordine in cui si accendono le sfere e calpestate le pedane colorate nello stesso ordine'},leve:{ico:'🔧',n:'Leve del ponte',t:'Colpite le leve (👊): ogni leva accende più pezzi di ponte. Trovate la combinazione giusta!'},blocchi:{ico:'🧱',n:'Blocchi e pedane',t:'Spingi i blocchi sulle pedane: le porte si aprono solo se TUTTE le pedane sono premute. In due: una pedana a testa!'},
   crolli:{ico:'💨',n:'Piattaforme che crollano',t:'Le piattaforme crepate cadono dopo un attimo: non fermarti!'}};
 function mkHook(x,y,z,to){const g=new THREE.Group();g.position.set(x,y,z);const r=new THREE.Mesh(new THREE.TorusGeometry(.7,.14,10,28),new THREE.MeshLambertMaterial({color:0xffd34a,emissive:0x7a5000}));g.add(r);g.add(sprite(0xffe080,3.2));
   const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,8,6),new THREE.MeshLambertMaterial({color:0x8a6a3a}));post.position.y=4.6;g.add(post);LG.add(g);W.hooks.push({pos:V(x,y,z),to:to.clone(),g,r})}
 function mkBlock(x,y,z,b){const m=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),new THREE.MeshLambertMaterial({color:0x8a6a4a}));m.position.set(x,y+.75,z);m.castShadow=true;m.receiveShadow=true;
   const band=new THREE.Mesh(new THREE.BoxGeometry(1.56,.25,1.56),new THREE.MeshLambertMaterial({color:0x4a4a52}));m.add(band);LG.add(m);W.blocks.push({pos:V(x,y,z),m,b})}
-function mkPGate(cx,y,z,w,plates){const gate=prop('wall_gated',cx,y,z,0,1.05);const s=solid(cx-w,cx+w,z-.6,z+.6,y+8,4.5);const ps=plates.map(([x,zz])=>{const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.05,.16,24),new THREE.MeshLambertMaterial({color:0x5a5a68}));base.position.set(x,y+.08,zz);LG.add(base);
+function mkPGate(cx,y,z,w,plates){plates=plates||[];const gate=prop('wall_gated',cx,y,z,0,1.05);const s=solid(cx-w,cx+w,z-.6,z+.6,y+8,4.5);const ps=plates.map(([x,zz])=>{const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.05,.16,24),new THREE.MeshLambertMaterial({color:0x5a5a68}));base.position.set(x,y+.08,zz);LG.add(base);
     const top=new THREE.Mesh(new THREE.CylinderGeometry(.82,.82,.14,24),new THREE.MeshLambertMaterial({color:0xff5a5a,emissive:0x400000}));top.position.set(x,y+.2,zz);LG.add(top);return{pos:V(x,y,zz),top,on:false}});
   W.pgates.push({gate,solid:s,plates:ps,open:false,y})}
 function mkBrazier(x,y,z,group){const g=new THREE.Group();g.position.set(x,y,z);const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.7,.35,.6,14),new THREE.MeshLambertMaterial({color:0x3a3a44}));bowl.position.y=1.6;g.add(bowl);
@@ -904,7 +905,7 @@ function mechTick(dt,t){if(!W||!W.hooks)return;
     if(Math.abs(P.pos.y-k.pos.y)<1.2){const dx=P.pos.x-k.pos.x,dz=P.pos.z-k.pos.z;if(Math.abs(dx)<1.15&&Math.abs(dz)<1.15){if(Math.abs(dx)>Math.abs(dz))P.pos.x=k.pos.x+Math.sign(dx||1)*1.15;else P.pos.z=k.pos.z+Math.sign(dz||1)*1.15}}}
   // pedane e porte
   plateMsgT-=dt;
-  for(let gi=0;gi<W.pgates.length;gi++){const g=W.pgates[gi];if(g.open){if(g.gate.position.y>g.y-9)g.gate.position.y-=dt*3;continue}
+  for(let gi=0;gi<W.pgates.length;gi++){const g=W.pgates[gi];if(g.open){if(g.gate.position.y>g.y-9)g.gate.position.y-=dt*3;continue}if(g.rune!==undefined)continue;
     const who=[P].concat(coop()&&RP&&RP.lvl===G.lvl?[RP]:[]).map(a=>a.pos).concat(W.blocks.map(b=>b.pos));let all=true;
     for(const pl of g.plates){const on=who.some(p=>Math.hypot(p.x-pl.pos.x,p.z-pl.pos.z)<1.15&&Math.abs(p.y-pl.pos.y)<1.3);if(on!==pl.on){pl.on=on;pl.top.material.color.setHex(on?0x5dff8a:0xff5a5a);pl.top.material.emissive.setHex(on?0x0a4a1a:0x400000);pl.top.position.y=pl.pos.y+(on?.12:.2);if(on)SFX.coin&&SFX.coin()}all=all&&on}
     const near=Math.hypot(P.pos.x-g.solid.x0/2-g.solid.x1/2,P.pos.z-g.solid.z0)<12;if(near&&!all&&plateMsgT<=0){const n=g.plates.filter(p=>p.on).length;msg(`🧱 Pedane premute ${n}/${g.plates.length}: tutte insieme aprono la porta`,2.5);plateMsgT=6}
@@ -922,6 +923,26 @@ function lightBrazier(i){const z=W.braz[i];if(!z||z.lit)return;z.lit=true;z.fl.v
   const grp=W.braz.filter(b=>b.group===z.group);const n=grp.filter(b=>b.lit).length;if(n<grp.length){msg(`🔥 Bracieri accesi ${n}/${grp.length}`,2);return}
   W.bridges.filter(b=>b.group===z.group).forEach(b=>{b.p.dead=false;b.p.grp.visible=true;b.p.grp.position.y=-6;b.rise=1});msg('🌉 Il ponte di luce è apparso!',2.5);SFX.boom()}
 function bridgeTick(dt){if(!W||!W.bridges)return;for(const b of W.bridges)if(b.rise){b.p.grp.position.y=Math.min(0,b.p.grp.position.y+dt*12);if(b.p.grp.position.y>=0)b.rise=0}}
+/* --- enigmi: rune della memoria e leve del ponte --- */
+const RUNE_COL=[0xff4a4a,0x4a8aff,0x4ae07a,0xffd23f];
+function mkRunes(y,z,group,len){const pads=[];const xs=[-4.5,-1.5,1.5,4.5];xs.forEach((x,i)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,.2,24),new THREE.MeshLambertMaterial({color:RUNE_COL[i],emissive:RUNE_COL[i],emissiveIntensity:.15}));p.position.set(x,y+.1,z);LG.add(p);pads.push({m:p,pos:V(x,y,z),i})});
+  const seq=[];let s=Math.abs((G.lvl*7+Math.round(z)*13)|0)%233280;for(let k=0;k<len;k++){s=(s*9301+49297)%233280;let c=Math.floor(s/233280*4);if(k&&c===seq[k-1])c=(c+1)%4;seq.push(c)}
+  const orbs=seq.map((c,k)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.45,14,10),new THREE.MeshBasicMaterial({color:0x333344}));o.position.set((k-(len-1)/2)*1.3,y+7.6,z-5.4);LG.add(o);return o});
+  W.runes.push({pads,seq,orbs,step:0,done:false,group,cd:0,show:0})}
+function mkLevers(y,z,gapZ0,gapZ1,group){const L=[];[-3,0,3].forEach((x,i)=>{const g=new THREE.Group();g.position.set(x,y,z);const base=new THREE.Mesh(new THREE.BoxGeometry(.8,.4,.8),new THREE.MeshLambertMaterial({color:0x5a5a68}));base.position.y=.2;g.add(base);
+    const stick=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,1.2,8),new THREE.MeshLambertMaterial({color:0x8a6a3a}));stick.position.y=.8;stick.rotation.z=.5;g.add(stick);const knob=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshLambertMaterial({color:0xff5a5a}));knob.position.set(-.3,1.35,0);g.add(knob);LG.add(g);L.push({g,stick,knob,on:false,pos:V(x,y,z),i,cd:0})});
+  const segs=[0,1,2].map(k=>{const z0=gapZ1-(gapZ1-gapZ0)*(k+1)/3,z1=gapZ1-(gapZ1-gapZ0)*k/3;const p=addPlat(-1.6,1.6,z0-.05,z1+.05,y,{floor:'floor_tile_large',depth:1});p.dead=true;p.grp.visible=false;return p});
+  W.levers.push({L,segs,state:[0,0,0],group,done:false})}
+const LEVER_MAP=[[0,1],[1,2],[2]];
+function toggleLever(gi,i,remote){const G2=W.levers[gi];if(!G2||G2.done)return;const lv=G2.L[i];lv.on=!lv.on;lv.stick.rotation.z=lv.on?-.5:.5;lv.knob.position.x=lv.on?.3:-.3;lv.knob.material.color.setHex(lv.on?0x5dff8a:0xff5a5a);SFX.hit();
+  LEVER_MAP[i].forEach(k=>{G2.state[k]^=1});G2.segs.forEach((p,k)=>{p.dead=!G2.state[k];p.grp.visible=!!G2.state[k]});if(G2.state.every(v=>v)){G2.done=true;msg('🌉 Ponte completo! Bravissimi!',2.5);SFX.boom()}else msg('🔧 Pezzi di ponte accesi: '+G2.state.reduce((a,b)=>a+b,0)+'/3',1.6);if(!remote&&coop())netSend('lv',{g:gi,i})}
+function runePress(ri,i,remote){const R=W.runes[ri];if(!R||R.done)return;const p=R.pads[i];if(R.seq[R.step]===i){R.step++;p.m.material.emissiveIntensity=.9;SFX.coin&&SFX.coin();R.orbs[R.step-1].material.color.setHex(RUNE_COL[i]);
+    if(R.step>=R.seq.length){R.done=true;msg('🔮 Sequenza giusta! Il passaggio si apre',2.5);SFX.boom();const g=W.pgates.find(q=>q.rune===ri);if(g){g.open=true;g.solid.dead=true}}}
+  else{R.step=0;R.show=0;R.pads.forEach(q=>q.m.material.emissiveIntensity=.15);R.orbs.forEach(o=>o.material.color.setHex(0x333344));msg('❌ Ordine sbagliato! Guardate di nuovo le sfere',2.2);SFX.hurt&&SFX.hurt()}if(!remote&&coop())netSend('rn',{r:ri,i})}
+function puzzleTick(dt,t){if(!W||!W.runes)return;
+  W.runes.forEach((R,ri)=>{if(R.done)return;R.cd-=dt;R.show+=dt;if(!R.told&&Math.hypot(P.pos.x-R.pads[0].pos.x,P.pos.z-R.pads[0].pos.z)<14){R.told=1;msg('🔮 '+TOOLS.rune.t,5)}if(R.step===0){const per=.8,cyc=R.seq.length*per+1.5;const u=R.show%cyc;R.orbs.forEach((o,k)=>o.material.color.setHex(u>k*per&&u<k*per+.6?RUNE_COL[R.seq[k]]:0x333344))}
+    for(const p of R.pads){const on=Math.hypot(P.pos.x-p.pos.x,P.pos.z-p.pos.z)<1.05&&Math.abs(P.pos.y-p.pos.y)<1&&P.onGround;if(on&&!p.was&&performance.now()>(R.cdT||0)){R.cdT=performance.now()+350;runePress(ri,p.i)}p.was=on}});
+  W.levers.forEach((G2,gi)=>{if(G2.done)return;if(!G2.told&&Math.hypot(P.pos.x-G2.L[1].pos.x,P.pos.z-G2.L[1].pos.z)<12){G2.told=1;msg('🔧 '+TOOLS.leve.t,5)}G2.L.forEach(l=>{l.cd-=dt;if(P.state==='atk'&&l.cd<=0&&Math.hypot(P.pos.x-l.pos.x,P.pos.z-l.pos.z)<1.8&&Math.abs(P.pos.y-l.pos.y)<1.5){l.cd=.8;toggleLever(gi,l.i)}})})}
 /* ================= LIVELLI 4–20 (generati) ================= */
 TYPES.elite={file:'Skeleton_Rogue',hp:4,speed:6.4,reach:1.7,dmg:1,weapon:['Rogue','Knife'],atk:'1H_Melee_Attack_Chop',walk:'Running_C',scale:1.12,tint:0xff9a9a};
 TYPES.golem={file:'Skeleton_Warrior',hp:12,speed:2.3,reach:2.9,dmg:2,weapon:['Barbarian','2H_Axe'],atk:'2H_Melee_Attack_Slice',walk:'Walking_D_Skeletons',scale:1.55,tint:0x9ab0ff};
@@ -969,13 +990,16 @@ function genLevel(n){const th=n===20?THEMES[5]:THEMES[(n-4)%THEMES.length];const
     const jumps=(J,first,crumble)=>{let last=null;for(let j=0;j<J;j++){z-=j===0?first:(H?r(6.6,7.4):r(5.8,6.8));const x=r(-3.5,3.5);y=Math.max(0,y+rp([0,0,1,1.5,-1,1]));const move=!crumble&&R()<.15+n*.02?{ax:'x',amp:r(2.5,4.5),sp:r(.8,1.2+n*.03)}:null;const p=small(x,z,y,move);if(crumble&&j%2===0){p.crumble=true;tint(H?p.obj:p.grp)}last={x,z,y}}return last};
     const firstGap=s0=>H?(s0?6.6:5.2):4.6;
     for(let s=0;s<segs;s++){
-      const ch=s===0||R()<.7?tool:rp(['rampino','fuoco','blocchi','crolli','salti']);
+      const ch=s===0?tool:(n>=5&&R()<.4)?rp(['rune','leve']):R()<.6?tool:rp(['rampino','fuoco','blocchi','crolli','salti']);
       if(ch==='crolli'||ch==='salti'){const l=jumps(3+Math.floor(R()*2)+(n>=10?1:0),firstGap(s===0),ch==='crolli');
         if(R()<.5){const sx=l.x>0?-8.5:8.5;addPlat(sx-2.2,sx+2.2,l.z-2.2,l.z+2.2,l.y+1,{floor:th.floor||'floor_tile_large'});crate(sx,l.y+1,l.z,9,'crate_A_small',1.2);coin(sx,l.y+3,l.z)}}
       else if(ch==='rampino'){jumps(2,firstGap(s===0),false);const lx=r(-2,2);mkHook((lx+0)/2,y+5.5,z-9.5,V(lx,y,z-19));z-=19;small(lx,z,y,null);coinLine(0,z+14,0,z+5,y+4,4)}
       else if(ch==='fuoco'){jumps(2,firstGap(s===0),false);const g='f'+s;z-=H?7.6:6.5;const e1=H?(1.5*HR+HR):3.2;if(H)hexIsland(0,z,1,y);else addPlat(-4,4,z-3.2,z+3.2,y,{floor:th.floor});
         mkBrazier(-3,y,z+1.2,g);mkBrazier(3,y,z+1.2,g);mkBrazier(0,y,z-2,g);const gap=9;const z2=z-e1-gap-(H?e1:3.2);if(H)hexIsland(0,z2,1,y);else addPlat(-4,4,z2-3.2,z2+3.2,y,{floor:th.floor});
         mkBridge(-1.6,1.6,z2+(H?e1:3.2)-.5,z-e1+.5,y,g,th.floor||'floor_tile_large');zone('fz'+s,z2+(H?e1:3.2)+2,{msg:'🔥 Maghi sull\'altra sponda!'});for(let k=0;k<Math.round(2*mult);k++)spawn('mage',k%2?-3:3,y,z2-1,'fz'+s,{x0:-4,x1:4,z0:z2-3.2,z1:z2+3.2});z=z2-(H?e1:3.2)+1}
+      else if(ch==='rune'){jumps(2,firstGap(s===0),false);z-=4.6;const z1=z+2,z0=z-12;addPlat(-7,7,z0,z1,y,{floor:th.floor||'floor_tile_large',depth:4});mkPGate(0,y,z0,8,[]);W.pgates[W.pgates.length-1].rune=W.runes.length;mkRunes(y,z0+6,'r'+s,n>=12?5:4);
+          [-1,1].forEach(sd=>{const wl=new THREE.Mesh(new THREE.BoxGeometry(5.6,4,1),new THREE.MeshLambertMaterial({color:0xb8b0a0}));wl.position.set(sd*5.2,y+2,z0);LG.add(wl)});check(z1-1,0,y,z1-2);z=z0}
+      else if(ch==='leve'){jumps(2,firstGap(s===0),false);z-=4.6;addPlat(-5,5,z-6,z+2,y,{floor:th.floor||'floor_tile_large',depth:4});const gz1=z-6,gz0=gz1-10;mkLevers(y,z-2,gz0,gz1,'l'+s);addPlat(-4,4,gz0-6,gz0,y,{floor:th.floor||'floor_tile_large',depth:4});check(z+1,0,y,z);z=gz0-6}
       else if(ch==='blocchi'){jumps(2,firstGap(s===0),false);z-=4.6;const z1=z+2,z0=z-13;addPlat(-7,7,z0,z1,y,{floor:th.floor||'floor_tile_large',depth:4});
         mkPGate(0,y,z0,8,[[-4.5,z0+4],[4.5,z0+4]]);mkBlock(1.8,y,z1-4.5,{x0:-7,x1:7,z0:z0+.8,z1:z1});[-1,1].forEach(sd=>{const wl=new THREE.Mesh(new THREE.BoxGeometry(5.6,4,1),new THREE.MeshLambertMaterial({color:0xb8b0a0}));wl.position.set(sd*5.2,y+2,z0);wl.castShadow=true;LG.add(wl)});
         if(n>=9){const z3=z0-8;addPlat(-7,7,z3-12,z3,y,{floor:th.floor||'floor_tile_large',depth:4});mkPGate(0,y,z3-12,8,[[-5,z3-8],[0,z3-4],[5,z3-8]]);mkBlock(-3,y,z3-3,{x0:-7,x1:7,z0:z3-11.2,z1:z3});mkBlock(3,y,z3-6,{x0:-7,x1:7,z0:z3-11.2,z1:z3});check(z3,0,y,z3-1.5);z=z3-12}else z=z0}
@@ -1217,7 +1241,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),1
   if(G.started){
     for(const p of W.plats){if(p.move){const off=Math.sin(t*p.move.sp)*p.move.amp;const nx=off-p.bx;p.dx=nx;p.bx=off;if(p.hex){p.cx+=nx;p.obj.position.x+=nx}else{p.x0+=nx;p.x1+=nx;p.grp.position.x+=nx}}}
     for(const g of W.gates){if(g.open&&g.obj.position.y>g.solid.top-9){g.obj.position.y-=dt*2.5;g.solid.dead=true}}
-    if(P.state!=='win'&&!mechPre(dt,t))updatePlayer(dt,t);P.mixer.update(dt);updateEnemies(dt,t);mechTick(dt,t);bridgeTick(dt);updRP(dt);netTick(dt);updateShots(dt);updateCoins(dt,t);updateCamera(dt);
+    if(P.state!=='win'&&!mechPre(dt,t))updatePlayer(dt,t);P.mixer.update(dt);updateEnemies(dt,t);mechTick(dt,t);bridgeTick(dt);puzzleTick(dt,t);updRP(dt);netTick(dt);updateShots(dt);updateCoins(dt,t);updateCamera(dt);
     if(msgT>0){msgT-=dt;if(msgT<=0)$('#msg').classList.remove('on')}
     W.torches.forEach((g,i)=>{g.scale.setScalar(2.1+Math.sin(t*12+i)*.15+Math.random()*.1)});
     if(W.exit){W.exit.ring.rotation.z+=dt;W.exit.disc.material.opacity=.3+Math.sin(t*3)*.12}
@@ -1265,6 +1289,8 @@ function onNet(d){NET.last=now();
     if(d.a&&(d.a!==R.anim||d.an!==R.an)){const once=/Attack|Hit|Death|Jump_Start|Jump_Land|Shoot|Cheer/.test(d.a);R.play(d.a,{loop:!once,restart:d.an!==R.an,fade:.08})}R.anim=d.a;R.an=d.an;R.state=d.st;R.hp=d.hp;return}
   if(d.t==='bk'&&W.blocks&&W.blocks[d.i]){const k=W.blocks[d.i];k.pos.x=d.x;k.pos.z=d.z;return}
   if(d.t==='pg'){openPGate(d.i);return}
+  if(d.t==='lv'){toggleLever(d.g,d.i,true);return}
+  if(d.t==='rn'){runePress(d.r,d.i,true);return}
   if(d.t==='bz'){lightBrazier(d.i);return}
   if(d.t==='dmg'){damagePlayer(d.n,V(d.x,d.y,d.z));return}
   if(d.t==='h'&&NET.role==='host'){const e=W.enemies[d.i];if(e&&!e.dead){const dir=V(d.x,0,d.z);hurtEnemy(e,d.d,dir.lengthSq()>0?dir:null,d.kb)}return}
