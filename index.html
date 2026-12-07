@@ -1465,11 +1465,12 @@ function initPiazza(){
       const door=new THREE.Group();[-1,1].forEach(sd=>{const d=new THREE.Mesh(new THREE.BoxGeometry(4.6,7.4,.5),M(0x8a5a32));d.position.set(sd*2.35,3.7,0);door.add(d);const bar=new THREE.Mesh(new THREE.BoxGeometry(4.4,.4,.6),M(0x3a3a3a));bar.position.set(sd*2.35,5.6,0);door.add(bar)});G2.add(door);
       const col={x:x,z:z,r:5.2,gate:g.k};W.cols.push(col);let lab=null;try{lab=label(`<span style="color:#7a4a10">${g.n}</span>`,G2,10.5,'',null,'piazza')}catch(e){}
       return Object.assign({},g,{x,z,door,col,open:false,lab})});
+    const pickType=dk=>{const u=Math.random();if(dk==='E')return u<.6?'hut':'nest';if(dk==='W')return u<.6?'tow':'dome';return u<.4?'cot':u<.62?'gab':u<.82?'two':'flat'};
     // case: villette, capanne delle scimmie, torri dei maghetti
     let seed=99;const rr=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
     const busy=(x,z,m)=>{for(const c of W.cols)if(!c.wall&&!c.gate&&Math.hypot(x-c.x,z-c.z)<c.r+m)return true;for(const d of W.doors)if(Math.hypot(x-d.x,z-d.z)<m+4)return true;if(x>-32&&x<32&&z>-64&&z<-16)return true;for(const zn of ZONES)if(Math.hypot(x-zn.x,z-zn.z)<zn.r+m*.5)return true;if(W.islands)for(const I of W.islands)if(Math.hypot(x-I.pad.x,z-I.pad.z)<m+3)return true;
       for(const zn of ZONES){const L2=Math.hypot(zn.x,zn.z);const t=Math.max(0,Math.min(1,(x*zn.x+z*zn.z)/(L2*L2)));if(Math.hypot(x-zn.x*t,z-zn.z*t)<m+2.6)return true}if(Math.abs(x)<5||Math.abs(z)<5)return true;return false};
-    const spots={cot:[],hut:[],tow:[]};const RR=[96,132,168];const AX=[0,Math.PI/2,Math.PI,-Math.PI/2];
+    const spots={cot:[],hut:[],tow:[],gab:[],two:[],flat:[],dome:[],nest:[]};const RR=[96,132,168];const AX=[0,Math.PI/2,Math.PI,-Math.PI/2];
     // strade ad anello, viali e obelischi
     const stoneM=M(0x8f8576);RR.forEach(r=>{const rd=new THREE.Mesh(new THREE.RingGeometry(r-2,r+2,160,1),stoneM);rd.rotation.x=-Math.PI/2;rd.position.y=.02;s.add(rd)});
     AX.forEach(a=>{const L=200-WALL_R;const av=new THREE.Mesh(new THREE.PlaneGeometry(6,L,1,20),stoneM);av.rotation.x=-Math.PI/2;av.rotation.z=-a+Math.PI/2;av.position.set(Math.cos(a)*(WALL_R+L/2),.025,Math.sin(a)*(WALL_R+L/2));s.add(av)});
@@ -1503,17 +1504,23 @@ function initPiazza(){
     // case lungo le strade, in ordine
     const roadsideOK=(x,z)=>{for(const a of AX){const d=Math.abs(-Math.sin(a)*x+Math.cos(a)*z);const along=Math.cos(a)*x+Math.sin(a)*z;if(along>0&&d<9)return false}for(const a of [0,Math.PI,Math.PI/2,-Math.PI/2]){const lx=Math.cos(a)*LM,lz=Math.sin(a)*LM;if(Math.hypot(x-lx,z-lz)<16)return false}return true};
     for(const R0 of RR)for(const side of[-1,1]){const n=Math.floor(2*Math.PI*R0/13);for(let k=0;k<n;k++){const r=R0+side*(6.5+rr()*7);const a=(k+rr()*.6)/n*Math.PI*2;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(r>196||!roadsideOK(x,z)||busy(x,z,3.6)||rr()<.32)continue;
-      const dk=district(x,z);const type=dk==='E'?'hut':dk==='W'?'tow':'cot';const face=Math.atan2(-x,-z)+(side<0?Math.PI:0)+(rr()-.5)*.9;spots[type].push({x,z,ry:face,c:rr(),dk});W.cols.push({x,z,r:2.9})}}
-    for(let k=0;k<70;k++){const a=rr()*Math.PI*2,r=WALL_R+14+rr()*112;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!roadsideOK(x,z)||busy(x,z,5))continue;const dk=district(x,z);const type=dk==='E'?'hut':dk==='W'?'tow':'cot';spots[type].push({x,z,ry:rr()*6.28,c:rr(),dk});W.cols.push({x,z,r:2.9})}
+      const dk=district(x,z);const type=pickType(dk);const face=Math.atan2(-x,-z)+(side<0?Math.PI:0)+(rr()-.5)*.9;spots[type].push({x,z,ry:face,c:rr(),dk});W.cols.push({x,z,r:2.9})}}
+    for(let k=0;k<70;k++){const a=rr()*Math.PI*2,r=WALL_R+14+rr()*112;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!roadsideOK(x,z)||busy(x,z,5))continue;const dk=district(x,z);const type=pickType(dk);spots[type].push({x,z,ry:rr()*6.28,c:rr(),dk});W.cols.push({x,z,r:2.9})}
     for(let k=0;k<140;k++){const a=rr()*Math.PI*2,r=WALL_R+10+rr()*120;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(!roadsideOK(x,z)||busy(x,z,2.5))continue;const tr=new THREE.Mesh(new THREE.ConeGeometry(1.6+rr(),4+rr()*3,7),M([0x2f6a34,0x3a7a3a,0x46803e][k%3]));tr.position.set(x,2.5,z);tr.castShadow=true;s.add(tr);const tk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,1.2,6),M(0x6a4a2a));tk.position.set(x,.6,z);s.add(tk);W.cols.push({x,z,r:1})}
-    {const r=WALL_R-13;const n=Math.floor(2*Math.PI*r/11);for(let k=0;k<n;k++){const a=k/n*Math.PI*2;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(busy(x,z,3.6)||!roadsideOK(x,z)||rr()<.25)continue;spots.cot.push({x,z,ry:Math.atan2(-x,-z),c:rr(),dk:'C'});W.cols.push({x,z,r:2.9})}}
-    const pal=[0xe8dcc4,0xd8c8a8,0xefe4d0,0xc8b49a,0xe0d0b8,0xd4c4b0];const roofPal=[0xa8452f,0x8a3a2a,0x5a5f78,0x6a4a3a,0xb8582f];
+    {const r=WALL_R-13;const n=Math.floor(2*Math.PI*r/11);for(let k=0;k<n;k++){const a=k/n*Math.PI*2;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(busy(x,z,3.6)||!roadsideOK(x,z)||rr()<.25)continue;spots[pickType('C')].push({x,z,ry:Math.atan2(-x,-z),c:rr(),dk:'C'});W.cols.push({x,z,r:2.9})}}
+    const pal=[0xe8dcc4,0xd8c8a8,0xefe4d0,0xc8b49a,0xe0d0b8,0xd4c4b0,0xf0d8d0,0xd0e0e8,0xe8e0b0,0xd8ecd0];const roofPal=[0xa8452f,0x8a3a2a,0x5a5f78,0x6a4a3a,0xb8582f];
     const mk=(list,bodyG,roofG,bodyY,roofY,bodyCol,roofCol,doorZ)=>{if(!list.length)return;const b=new THREE.InstancedMesh(bodyG,M(0xffffff),list.length),r=new THREE.InstancedMesh(roofG,M(0xffffff),list.length),d=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,2,.3),M(0x7a4a2a),list.length),w=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.9,.2),new THREE.MeshBasicMaterial({color:0xfff3c0}),list.length*2);const c=new THREE.Color();
       list.forEach((h,i)=>{dm.rotation.set(0,h.ry,0);dm.scale.set(1,1,1);dm.position.set(h.x,bodyY,h.z);dm.updateMatrix();b.setMatrixAt(i,dm.matrix);b.setColorAt(i,c.setHex(bodyCol(h)));dm.position.y=roofY;dm.updateMatrix();r.setMatrixAt(i,dm.matrix);r.setColorAt(i,c.setHex(roofCol(h)));
         const fx=Math.sin(h.ry),fz=Math.cos(h.ry);dm.position.set(h.x+fx*doorZ,1,h.z+fz*doorZ);dm.updateMatrix();d.setMatrixAt(i,dm.matrix);[-1,1].forEach((sd,j)=>{dm.position.set(h.x+fx*doorZ+Math.cos(h.ry)*sd*1.4,bodyY+.6,h.z+fz*doorZ-Math.sin(h.ry)*sd*1.4);dm.updateMatrix();w.setMatrixAt(i*2+j,dm.matrix)})});
       [b,r,d].forEach(m=>{m.castShadow=true;m.receiveShadow=true;s.add(m)});s.add(w)};
     mk(spots.cot,new THREE.BoxGeometry(5,5.2,5),new THREE.ConeGeometry(4.3,3.2,4).rotateY(Math.PI/4),2.6,6.8,h=>pal[Math.floor(h.c*pal.length)],h=>roofPal[Math.floor(h.c*7)%roofPal.length],2.32);
     mk(spots.hut,new THREE.CylinderGeometry(2.5,2.7,3,14),new THREE.ConeGeometry(3.4,2.8,14),1.5,4.4,h=>[0xc89a64,0xb8885a,0xd8aa74][Math.floor(h.c*3)],h=>[0xe8c860,0xd8b048][Math.floor(h.c*2)],2.62);
+    const gable=(()=>{const sh=new THREE.Shape();sh.moveTo(-3,0);sh.lineTo(0,2.6);sh.lineTo(3,0);sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:5.4,bevelEnabled:false});g.translate(0,0,-2.7);return g})();
+    mk(spots.gab,new THREE.BoxGeometry(5.4,4.4,5),gable,2.2,4.4,h=>pal[Math.floor(h.c*pal.length*7)%pal.length],h=>[0x3a5a8a,0x8a3a2a,0x4a6a3a,0x7a5a3a][Math.floor(h.c*13)%4],2.52);
+    mk(spots.two,new THREE.BoxGeometry(4.6,7.6,4.6),new THREE.ConeGeometry(4,2.6,4).rotateY(Math.PI/4),3.8,8.9,h=>pal[Math.floor(h.c*pal.length*3)%pal.length],h=>[0x2a4a6a,0xa8452f,0x5a3a6a][Math.floor(h.c*9)%3],2.32);
+    mk(spots.flat,new THREE.BoxGeometry(6,3.6,5.2),new THREE.BoxGeometry(6.4,.5,5.6),1.8,3.85,h=>[0xf4f0e8,0xe8d8c0,0xd8e8f0][Math.floor(h.c*3)],h=>[0xb87a4a,0x8a8a8a][Math.floor(h.c*2)],2.62);
+    mk(spots.dome,new THREE.CylinderGeometry(2.6,2.6,4,16),new THREE.SphereGeometry(2.7,16,10,0,Math.PI*2,0,Math.PI/2),2,4,h=>[0xe0d4f0,0xd0c4e8][Math.floor(h.c*2)],h=>[0x7a4ab8,0x3a6ab8,0xb84a8a][Math.floor(h.c*3)],2.62);
+    mk(spots.nest,new THREE.CylinderGeometry(2,2.4,2.6,10),new THREE.ConeGeometry(3,3.4,8),1.3,4.3,h=>[0x9a6a3a,0x8a5a2a][Math.floor(h.c*2)],h=>[0x5a9a3a,0x7aaa3a][Math.floor(h.c*2)],2.22);
     mk(spots.tow,new THREE.CylinderGeometry(2.2,2.5,6,14),new THREE.ConeGeometry(2.9,4.6,14),3,8.3,h=>[0xb8b0c8,0xa49cb8,0xc4bcd2][Math.floor(h.c*3)],h=>[0x4a2a8a,0x2a2a6a,0x5a3a9a,0x2a3a7a][Math.floor(h.c*4)],2.52);
     // abitanti: scimmiette e maghetti
     W.folk=[];const fur=M(0x8a5a32),face=M(0xf0c896),robe=[M(0x7a4ad8),M(0x3a6ad8),M(0xd84a8a)];
@@ -1843,7 +1850,7 @@ function initPiazza(){
   const VIL=[];const COPS=[];const WANT={stars:0,calm:0,hud:null};let vAct=null,vNear=null;
   function vSeed(i){let s=i*9973+17;return()=>{s=(s*9301+49297)%233280;return s/233280}}
   function buildVillagers(){const files=['Rogue','Knight','Mage','Barbarian','Rogue_Hooded'];const tints=[0xffffff,0xffd0d0,0xd0e0ff,0xd8ffd0,0xfff0b0,0xf0d0ff];
-    for(let i=0;i<30;i++)mkVil(i,null,{})}
+    for(let i=0;i<16;i++)mkVil(i,null,{})}
   function mkVil(i,home0,o){o=o||{};const files=['Rogue','Knight','Mage','Barbarian','Rogue_Hooded'];const tints=[0xffffff,0xffd0d0,0xd0e0ff,0xd8ffd0,0xfff0b0,0xf0d0ff];
       {const r=vSeed(i);const F=o.fem?true:i%2===0;const name=(F?VN.F:VN.M)[Math.floor(r()*10)];const id='v'+i;
       const a=makeActor(o.fem?(r()<.5?'Knight':'Barbarian'):files[Math.floor(r()*5)],W.scene);const tint=new THREE.Color(o.fem?[0xffe0f0,0xe0e8ff,0xfff0d0][i%3]:tints[i%tints.length]);a.holder.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.color.multiply(tint)}});
@@ -2575,8 +2582,13 @@ function initPiazza(){
   function house(x,z,rot,V,r,big){const h=new THREE.Group();const w=big?5:3.6+r()*1.4,d=big?5:3.4+r()*1.2,ht=2.6+r()*1;
     if(V.id==='fung'){const st=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.6,ht,12),LM(0xf4ead0));st.position.y=ht/2;h.add(st);const cap=new THREE.Mesh(new THREE.SphereGeometry(2.8,16,10,0,Math.PI*2,0,Math.PI/2),LM(V.roof));cap.position.y=ht-.1;cap.scale.y=.7;h.add(cap);for(let i=0;i<6;i++){const dt=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),LM(0xffffff));const a=i/6*Math.PI*2;dt.position.set(Math.cos(a)*1.8,ht+1,Math.sin(a)*1.8);h.add(dt)}}
     else if(V.snow&&r()<.5){const ig=new THREE.Mesh(new THREE.SphereGeometry(2.3,14,10,0,Math.PI*2,0,Math.PI/2),LM(0xf4f8ff));h.add(ig);const tn=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.6,10,1,false,0,Math.PI),LM(0xe4ecf8));tn.rotation.z=Math.PI/2;tn.rotation.y=Math.PI/2;tn.position.set(0,.6,2.2);h.add(tn)}
-    else{const wl=new THREE.Mesh(new THREE.BoxGeometry(w,ht,d),LM(V.sand?0xe8d0a0:V.rock?0x9a8a80:0xf0e4cc));wl.position.y=ht/2;h.add(wl);const rf=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,2.2,4),LM(V.roof));rf.position.y=ht+1.1;rf.rotation.y=Math.PI/4;h.add(rf);
-      const dr=new THREE.Mesh(new THREE.BoxGeometry(.9,1.6,.1),LM(0x6a3a1a));dr.position.set(0,.8,d/2+.02);h.add(dr);for(const s of[-1,1]){const wn=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.1),LM(0xffe7a0));wn.position.set(s*w*.3,ht*.62,d/2+.02);h.add(wn)}}
+    else{const k=Math.floor(r()*4);const wc=new THREE.Color(V.sand?0xe8d0a0:V.rock?0x9a8a80:0xf0e4cc).offsetHSL((r()-.5)*.08,(r()-.5)*.2,(r()-.5)*.12);const rc=new THREE.Color(V.roof).offsetHSL((r()-.5)*.1,0,(r()-.5)*.15);const tall=k===2?ht*1.7:ht;
+      const wl=new THREE.Mesh(new THREE.BoxGeometry(w,tall,d),LM(wc.getHex()));wl.position.y=tall/2;h.add(wl);
+      if(k===0){const rf=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,2.2,4),LM(rc.getHex()));rf.position.y=tall+1.1;rf.rotation.y=Math.PI/4;h.add(rf)}
+      else if(k===1||k===2){const sh=new THREE.Shape();sh.moveTo(-w/2-.3,0);sh.lineTo(0,2.2);sh.lineTo(w/2+.3,0);sh.closePath();const gg=new THREE.ExtrudeGeometry(sh,{depth:d+.4,bevelEnabled:false});gg.translate(0,0,-(d+.4)/2);const rf=new THREE.Mesh(gg,LM(rc.getHex()));rf.position.y=tall;h.add(rf);const ch=new THREE.Mesh(new THREE.BoxGeometry(.5,1.4,.5),LM(0x8a6a5a));ch.position.set(w*.25,tall+1.6,-d*.2);h.add(ch)}
+      else{const rf=new THREE.Mesh(new THREE.BoxGeometry(w+.4,.4,d+.4),LM(rc.getHex()));rf.position.y=tall+.2;h.add(rf);const aw=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.12,1.1),LM(r()<.5?0xffffff:V.roof));aw.position.set(0,2.2,d/2+.5);aw.rotation.x=.3;h.add(aw)}
+      if(r()<.45){for(let fx=-1;fx<=1;fx+=2){const fc=new THREE.Mesh(new THREE.BoxGeometry(.1,.7,3),LM(0xf8f4ec));fc.position.set(fx*(w/2+1.3),.35,d/2+1.5);h.add(fc)}const fl=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),LM([0xff7ab6,0xffd23f,0xb07aff][Math.floor(r()*3)]));fl.position.set(w/2+.9,.3,d/2+.6);h.add(fl)}
+      const dr=new THREE.Mesh(new THREE.BoxGeometry(.9,1.6,.1),LM([0x6a3a1a,0x2a5a8a,0x8a2a2a,0x3a6a3a][Math.floor(r()*4)]));dr.position.set(0,.8,d/2+.02);h.add(dr);for(const s of[-1,1]){const wn=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.1),LM(0xffe7a0));wn.position.set(s*w*.3,ht*.62,d/2+.02);h.add(wn)}}
     h.position.set(x,0,z);h.rotation.y=rot;h.traverse(o=>{if(o.isMesh)o.castShadow=true});W.scene.add(h);W.cols.push({x,z,r:big?3.3:2.5})}
   function monument(V){const g=new THREE.Group();const gold=new THREE.MeshStandardMaterial({color:0xffc83a,metalness:.6,roughness:.3});
     if(V.mon==='faro'){for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(1-i*.12,1.1-i*.12,1.4,12),LM(i%2?0xffffff:0xd8402a));s.position.y=.7+i*1.4;g.add(s)}const lt=new THREE.Mesh(new THREE.SphereGeometry(.6,12,8),new THREE.MeshBasicMaterial({color:0xfff0a0}));lt.position.y=7.6;g.add(lt)}
