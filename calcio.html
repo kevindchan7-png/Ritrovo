@@ -32,7 +32,7 @@ details{margin-top:12px;background:rgba(0,0,0,.2);border-radius:12px;padding:8px
 #joyz{position:fixed;left:0;bottom:0;width:50%;height:80%;z-index:9}
 #swz{position:fixed;right:0;bottom:0;width:50%;height:80%;z-index:9;display:none}#swc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
 #swHint{position:fixed;right:6%;bottom:44%;width:38%;text-align:center;font:800 13px system-ui;color:rgba(255,255,255,.75);text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none;z-index:9;display:none}
-body.swipe #swz,body.swipe #swHint{display:block}body.swipe #bA,body.swipe #bB{display:none}body.swipe #bC{right:0;bottom:0;width:78px;height:78px}
+body.swipe #swz,body.swipe #swHint{display:block}body.swipe #swHint{display:none}body.swipe #bC{right:20px;bottom:104px;width:66px;height:66px}
 #jbase{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.35);display:none;z-index:9;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.55)}
 #btns{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:230px;height:170px;z-index:11}
@@ -41,7 +41,7 @@ body.swipe #swz,body.swipe #swHint{display:block}body.swipe #bA,body.swipe #bB{d
 #bB{right:0;bottom:0;width:92px;height:92px;background:rgba(232,69,44,.8);font-size:16px}
 #bA{right:100px;bottom:0;width:78px;height:78px;background:rgba(255,190,40,.8)}
 #bC{right:30px;bottom:100px;width:66px;height:66px;background:rgba(40,170,150,.8);font-size:12px}
-@media (hover:hover) and (pointer:fine){#btns{opacity:.55}}
+@media (hover:hover) and (pointer:fine){#btns{opacity:.92}}
 </style>
 </head>
 <body>
@@ -429,6 +429,14 @@ const q=new URLSearchParams(location.search).get('stanza');if(q&&/^[A-Za-z]{4}$/
 window.__dbg={S,NET,startMatch,simulate,goal,get inpH(){return inpH},switchSel,selT};
 }
 </script>
+
+
+
+
+
+
+
+
 
 
 
