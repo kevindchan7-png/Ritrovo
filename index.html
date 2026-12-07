@@ -3388,6 +3388,12 @@ function initPiazza(){
     if(LKG.prT<=0&&LKG.fT.length>=60&&!(getLS('rv_gfx','hi')==='lo')){LKG.prT=3;const avg=LKG.fT.reduce((a,b)=>a+b,0)/LKG.fT.length;const cap=Math.min(devicePixelRatio||1,MOBILE?1.5:2);if(LKG.pr===null)LKG.pr=renderer.getPixelRatio();
       let np=LKG.pr;if(avg>1/40)np=Math.max(.75,LKG.pr-.15);else if(avg<1/56)np=Math.min(cap,LKG.pr+.1);if(Math.abs(np-LKG.pr)>.01){LKG.pr=np;renderer.setPixelRatio(np)}}}
   window._rvFps=()=>LKG.fT.length?Math.round(LKG.fT.length/LKG.fT.reduce((a,b)=>a+b,0)):0;window._rvLook=v=>{LKG.on=v;localStorage.setItem('rv_look',v?'1':'0');if(!v&&LKG.dome&&LKG.dome.parent)LKG.dome.parent.remove(LKG.dome);for(const h of LKG.heads)h.scale.setScalar(1);if(!v)LKG.heads=[]};
+  /* ===== impaginazione automatica: niente più bottoni e pannelli uno sopra l'altro ===== */
+  function lkVis(el){return el&&el.isConnected&&el.style.display!=='none'&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none'&&el.offsetHeight>0}
+  function layoutTick(){if(!W)return;
+    try{if(typeof stPill!=='undefined'&&stPill){const mc=typeof mapC!=='undefined'?mapC:null;stPill.style.top=lkVis(mc)?(mc.getBoundingClientRect().bottom+6)+'px':'calc(env(safe-area-inset-top) + 46px)'}}catch(_){}
+    const L=[];try{L.push($('#zonebox'))}catch(_){}try{L.push(vAct)}catch(_){}try{L.push(QS.act)}catch(_){}try{L.push(ui2.cb)}catch(_){}
+    let cur=110;for(const el of L){if(!lkVis(el))continue;el.style.bottom=cur+'px';cur+=el.offsetHeight+10}}
 
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
@@ -3433,7 +3439,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
