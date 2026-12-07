@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Ritrovo · Gestionale</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#120c24;color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 14px 30px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#b8a8e0;font-size:14px;margin:0 0 16px}
+.card{background:#1f1640;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-bottom:12px}
+input{width:100%;padding:12px;border-radius:12px;border:0;font-size:16px;margin:6px 0}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:16px;background:#ffd23f;color:#271800;width:100%;margin-top:6px}
+button.ghost{background:#3a2e66;color:#fff}.u{display:flex;flex-direction:column;gap:2px}.u b{font-size:17px}.u small{color:#b8a8e0}
+.err{color:#ff8a8a;font-weight:700;min-height:20px}.ok{color:#7aff9a;font-weight:700}.pw{font:700 20px ui-monospace,monospace;background:#000;padding:8px 12px;border-radius:10px;display:inline-block;margin:6px 0;user-select:all}
+</style>
+</head>
+<body>
+<h1>🛠️ Gestionale di Ritrovo</h1>
+<p class="sub">Solo per gli amministratori. Cerca un utente e reimposta la password.</p>
+<div id="login" class="card hidden">
+  <b>Entra con il tuo account Ritrovo</b>
+  <input id="lu" placeholder="Nome utente" autocapitalize="none" autocomplete="username">
+  <input id="lp" type="password" placeholder="Password" autocomplete="current-password">
+  <button id="lgo">Entra</button><div class="err" id="lerr"></div>
+</div>
+<div id="app" style="display:none">
+  <div class="card"><input id="q" placeholder="Cerca per nome o nome utente (es. leo)"><button id="go">🔎 Cerca</button><div class="err" id="err"></div></div>
+  <div id="res"></div>
+  <button class="ghost" id="out">Esci</button>
+</div>
+<script src="lib/54aa9c3d83f6.js"></script>
+<script>
+const SB_URL='https://zpsgrerlehpqzcqecbvx.supabase.co',SB_KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';
+const sb=supabase.createClient(SB_URL,SB_KEY);const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]);
+const day=d=>d?new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}):'mai';
+async function call(body){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SB_URL+'/functions/v1/admin',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(session&&session.access_token)},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore');return j}
+function genPw(){const w=['sole','luna','stella','drago','mare','vento','fuoco','bosco','lupo','gatto'];return w[Math.floor(Math.random()*w.length)]+w[Math.floor(Math.random()*w.length)]+Math.floor(10+Math.random()*90)}
+async function show(){const {data:{session}}=await sb.auth.getSession();$('#login').style.display=session?'none':'block';$('#app').style.display=session?'block':'none'}
+$('#lgo').onclick=async()=>{$('#lerr').textContent='';const {error}=await sb.auth.signInWithPassword({email:$('#lu').value.trim().toLowerCase()+'@utenti.ritrovo.app',password:$('#lp').value});if(error)$('#lerr').textContent='Nome utente o password sbagliati';show()};
+$('#out').onclick=async()=>{await sb.auth.signOut();show()};
+$('#go').onclick=async()=>{$('#err').textContent='';$('#res').innerHTML='…';try{const {users}=await call({action:'search',q:$('#q').value});
+  $('#res').innerHTML=users.length?users.map((u,i)=>`<div class="card"><div class="u"><b>${esc(u.name||'(senza nome)')}</b><small>nome utente: <b style="color:#fff">${esc(u.username)}</b></small><small>creato ${day(u.created)} · ultimo accesso ${day(u.last)}</small></div><button data-i="${i}">🔑 Nuova password</button><div class="out"></div></div>`).join(''):'<p class="sub">Nessun utente trovato.</p>';
+  $('#res').querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const u=users[+b.dataset.i];const pw=genPw();const o=b.nextElementSibling;b.disabled=true;try{await call({action:'reset',id:u.id,password:pw});o.innerHTML=`<p class="ok">✅ Fatto! Manda a ${esc(u.name||u.username)}:</p>nome utente <div class="pw">${esc(u.username)}</div><br>password <div class="pw">${pw}</div>`}catch(e){o.innerHTML=`<p class="err">${esc(e.message)}</p>`;b.disabled=false}})}catch(e){$('#res').innerHTML='';$('#err').textContent=e.message}};
+$('#q').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+show();
+</script>
+</body>
+</html>
