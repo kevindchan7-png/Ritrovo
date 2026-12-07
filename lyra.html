@@ -1333,20 +1333,57 @@ function duck(x,y,z,amp,sp){const p=blk(x,y,z,3.4,1.4,3.4,0xffd21a,{move:{ax:'x'
 function farWall(z,col,w=320,h=140){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({color:col}));m.position.set(0,h/2-40,z);LG.add(m);return m}
 function bigFloor(y,col,col2){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');for(let i=0;i<8;i++)for(let j=0;j<8;j++){g.fillStyle=(i+j)%2?'#'+col.toString(16).padStart(6,'0'):'#'+col2.toString(16).padStart(6,'0');g.fillRect(i*8,j*8,8,8)}const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);const m=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.position.y=y;LG.add(m)}
 const CWORLDS=[
- {name:'La Cucina Gigante',sub:'MONDO 1 · SEI ALTO COME UN CUCCHIAINO',sky:[0xfff0d8,0xffe0b0,0xffe8c8],fog:[0xf8ead0,60,220],hemi:[0xfff4e0,0x8a6a4a,1],sun:[0xfff0d0,1.3],stars:0,moon:0,root:61.7,exposure:.95,intro:[],cw:1,
-  build(){W.fallY=-14;bigFloor(-40,0xe8e0d0,0xc84a3a);farWall(-160,0xf4ead8);
-    blk(-90,-40,-60,40,90,30,0xe8eef4,{deco:1});blk(-90,10,-44.8,30,.6,.6,0xb0b8c0,{deco:1});cyl(80,-40,-90,14,70,0xd8d0c0,{deco:1});
-    blk(0,-2,-10,40,2,60,0xc08850,{edge:0x8a5a30});for(let i=0;i<9;i++)blk(-16+i*4,0,-10,.15,.02,60,0x9a6a3a,{deco:1});check(0,0,0,4);zone('all',1e9);
-    cyl(-9,0,-6,5,.5,0xffffff,{rim:0xd8e4f0});coinLine(-11,-6,-7,-6,.5,4);
-    [[9,-9,2.4],[12,-13,4.6],[15,-17,6.8]].forEach(([x,z,h])=>blk(x,0,z,2.6,h,2.6,0xffffff));for(let i=0;i<3;i++)blk(15,6.8+i*.9,-23,4.4,.9,4.4,0xe8b46a,{edge:0xa86a2a});crate(15,9.5,-23,8);
-    cyl(-12,0,-24,3,4.2,0x4a8ad8,{rim:0x3a6ab8});blk(-8,0,-22,2.4,2,2.4,0xffffff);coinLine(-13,-24,-11,-24,4.2,3);
-    spawn('tostapane',-4,0,-20,'all',{x0:-18,x1:18,z0:-38,z1:-4});spawn('scoiattolo',8,0,-30,'all',{x0:-18,x1:18,z0:-38,z1:-4});
-    blk(0,-.4,-47,1.8,.4,14,0xd8dde4,{mat:{metalness:.85,roughness:.25}});cyl(9,-.6,-47,2.6,.6,0xc8904a,{move:{ax:'x',amp:5,sp:.9}});coinLine(0,-42,0,-52,0,4);
-    blk(0,-2,-80,46,2,52,0xb88048,{edge:0x8a5a30});check(-56,0,0,-58);
-    blk(-16,0,-70,7,18,3,0xe04a2a);blk(-16,12,-68.4,5,3,.3,0xffd23f,{deco:1});for(let i=0;i<11;i++){const a=-1.2+i*.62;blk(-16+Math.cos(a)*5.2,1.6*(i+1)-.8,-70+Math.sin(a)*5.2,2.4,.8,2.4,0xffffff)}W.starSpot=V(-16,19.6,-70);
-    spawn('tostapane',6,0,-62,'all',{x0:-20,x1:22,z0:-104,z1:-56});spawn('calzino',14,0,-72,'all',{x0:-20,x1:22,z0:-104,z1:-56});spawn('lumaca',-4,0,-86,'all',{x0:-20,x1:22,z0:-104,z1:-56});
-    coinLine(4,-60,4,-76,0,5);blk(8,0,-94,16,.6,12,0xe0c090,{edge:0xa8885a});zone('boss',-84,{boss:true});spawn('generale',8,.6,-95,'boss',{x0:0,x1:16,z0:-100,z1:-88});
-    cyl(-6,0,-98,2,7,0xf0f0f0,{deco:1});cyl(-6,7,-98,2.1,1.2,0x8a8a8a,{deco:1})}},
+ {name:'La Cucina Gigante',sub:'MONDO 1 · SEI ALTO COME UN CUCCHIAINO',sky:[0xfff0d8,0xffe0b0,0xffe8c8],fog:[0xf8ead0,80,260],hemi:[0xfff4e0,0x6a4a3a,.7],sun:[0xfff0d0,1.1],stars:0,moon:0,root:61.7,exposure:.78,intro:[],cw:1,
+  bossMsg:'👑 Il Generale Scoiattolo è sul bancone della cucina: sali dalla pila di libri a nord!',
+  build(){W.fallY=-14;W.fallAbs=-4;W.geysers=[];
+    const jelly=(x,top,z,pow,col=0x5ad86a)=>{const g=new THREE.Group();g.position.set(x,top,z);const b=new THREE.Mesh(new THREE.BoxGeometry(2.6,.7,2.6),new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:.8,roughness:.15,emissive:col,emissiveIntensity:.25}));b.position.y=.35;g.add(b);LG.add(g);W.geysers.push({x,z,top:top+.7,pow,col:g});const p={rect:1,x0:x-1.3,x1:x+1.3,z0:z-1.3,z1:z+1.3,top:top+.7,depth:.7};W.plats.push(p)};
+    // pavimento a scacchi e pareti della cucina
+    blk(0,-2,-40,140,2,150,0xe8e0d0,{deco:1});W.plats.push({rect:1,x0:-70,x1:70,z0:-115,z1:35,top:0,depth:2});bigFloor(.02,0xf4ecdc,0xb83a2a);
+    farWall(-110,0xf4ead8,220,140);for(const sx of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(160,140),new THREE.MeshLambertMaterial({color:0xf0e2c8}));w.position.set(sx*70,30,-40);w.rotation.y=-sx*Math.PI/2;LG.add(w)}solid(-74,-70,-115,35,200,300);solid(70,74,-115,35,200,300);
+    solid(-70,70,-119,-110,200,300);solid(-70,70,35,39,200,300);
+    vCheck(0,0,22,7);zone('all',1e9);vCheck(0,0,-30,9);
+    vSign(-4,0,8,0,['⬆️ Bancone · ⬅️ Frigo','➡️ Tavolo da pranzo']);
+    coinLine(-8,0,8,0,0,5);coinLine(-6,-20,6,-20,0,4);
+    // tappeto e oggetti giganti sul pavimento
+    cyl(0,0,-30,10,.15,0x6a8ad8,{deco:1});cyl(-20,0,-8,2.4,4,0xff4a4a,{rim:0xffffff});cyl(20,0,-6,1.6,9,0xffd23f,{deco:1});
+    spawn('lumaca',-10,0,-36,'all',{x0:-30,x1:30,z0:-60,z1:0});spawn('scoiattolo',12,0,-22,'all',{x0:-30,x1:30,z0:-60,z1:0});
+    // ---------- NORD: pila di libri e bancone con fornelli e lavello ----------
+    const BK=[0xc83a3a,0x3a6ac8,0x3aa85a,0xe8b43a,0x8a4ac8,0x3a8a8a];[[18,-58],[12,-62],[6,-66],[0,-69],[-6,-71],[-10,-73]].forEach(([x,z],i)=>blk(x,0,z,6,2*(i+1),4,BK[i],{edge:0xf4ead8}));crate(18,2,-58,4);
+    blk(0,0,-85,100,14,20,0xb88048,{edge:0x8a5a30});blk(0,14,-85,100,.6,20,0xe8e4dc,{mat:{roughness:.3}});W.plats[W.plats.length-1].top=14.6;
+    for(let i=0;i<8;i++)blk(-44+i*12.5,3,-74.9,10,8,.2,0xc8905a,{deco:1});
+    vCheck(-6,14.6,-80,6);
+    // fornelli a ovest del bancone
+    for(const[x,z]of[[-34,-80],[-24,-80],[-34,-90],[-24,-90]]){const r=new THREE.Mesh(new THREE.TorusGeometry(2.6,.35,8,28),new THREE.MeshBasicMaterial({color:0xff5a20}));r.rotation.x=Math.PI/2;r.position.set(x,14.7,z);LG.add(r);const g2=sprite(0xff6a20,4);g2.position.set(x,15.2,z);LG.add(g2)}
+    cyl(-24,14.6,-90,4.5,6,0x8a8a98,{rim:0x5a5a68,mat:{metalness:.7,roughness:.3}});const soup=new THREE.Mesh(new THREE.CircleGeometry(4,28),new THREE.MeshBasicMaterial({color:0xffa040}));soup.rotation.x=-Math.PI/2;soup.position.set(-24,20.5,-90);LG.add(soup);
+    // lavello decorativo e gelatina per salire sulla pentola
+    const sink=new THREE.Mesh(new THREE.PlaneGeometry(18,10),new THREE.MeshStandardMaterial({color:0x8ab8d8,metalness:.6,roughness:.2}));sink.rotation.x=-Math.PI/2;sink.position.set(30,14.63,-86);LG.add(sink);cyl(30,14.6,-93,.9,7,0xc8c8d0,{deco:1,mat:{metalness:.8,roughness:.2}});
+    jelly(-14,14.6,-90,22,0xff6a9a);
+    blk(8,14.6,-88,14,1,9,0xd8a86a,{edge:0x9a6a3a});
+    spawn('tostapane',-14,14.6,-84,'all',{x0:-48,x1:-8,z0:-94,z1:-76});
+    zone('boss',-1e9,{boss:true,near:{x:6,z:-85,r:9,y:14.6}});spawn('generale',8,15.6,-88,'boss',{x0:-4,x1:16,z0:-94,z1:-77});
+    // ---------- OVEST: il frigorifero aperto con i ripiani ----------
+    const FX=-55,FZ=-40;const fr=SMat(0xf4f8fc,{roughness:.3});
+    blk(FX-9.5,0,FZ,1,40,20,0xf4f8fc);blk(FX,0,FZ-10.5,20,40,1,0xf4f8fc);blk(FX,0,FZ+10.5,20,40,1,0xf4f8fc);blk(FX,40,FZ,21,1.5,22,0xf4f8fc);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(1,40,20),fr);door.position.set(FX+18,20,FZ+20);door.rotation.y=-1.1;LG.add(door);
+    const cold=new THREE.PointLight(0xbfe8ff,1.4,40,1.2);cold.position.set(FX,20,FZ);LG.add(cold);
+    [8,16,24,32].forEach((h,i)=>{blk(FX-.5,h-.5,FZ,18,.5,20,0xd8f0ff,{mat:{transparent:true,opacity:.75,roughness:.1}});if(i===3)blk(FX+12,h-.5,FZ,6,.5,8,0xd8f0ff)});
+    jelly(-44,0,-40,22);jelly(FX+4,8,FZ+5,22,0xff6a9a);jelly(FX+4,16,FZ-5,22,0xffb03a);jelly(FX+4,24,FZ+5,22,0x8a6aff);jelly(FX+13,32,FZ,24,0x5ad86a);
+    cyl(FX-4,8,FZ-5,3,3,0xffd23f,{deco:1});blk(FX-4,16,FZ+4,4,9,4,0xffffff,{deco:1});for(let k=0;k<4;k++){const e=new THREE.Mesh(new THREE.SphereGeometry(1.1,14,10),SMat(0xfff4e0));e.scale.y=1.3;e.position.set(FX-6+k*2.4,25.4,FZ-6);LG.add(e)}
+    coinLine(FX-5,FZ,FX+3,FZ,8,4);coinLine(FX-5,FZ,FX+3,FZ,16,4);vCheck(FX,16,FZ,6);
+    vSign(-40,0,-30,Math.PI/2,['🧊 Il Frigo','salta sulle gelatine!']);W.starSpot=V(FX,43.2,FZ);
+    spawn('lumaca',FX,24,FZ-2,'all',{x0:FX-8,x1:FX+8,z0:FZ-9,z1:FZ+9});
+    // ---------- EST: tavolo da pranzo con piatti e torta ----------
+    const TX=45,TZ=-30;blk(TX,9,TZ,36,1,24,0xa86a3a,{edge:0x7a4a2a});for(const[lx,lz]of[[-16,-10],[16,-10],[-16,10],[16,10]])blk(TX+lx,0,TZ+lz,2,9,2,0x8a5a30,{deco:1});
+    const cloth=new THREE.Mesh(new THREE.PlaneGeometry(30,18),new THREE.MeshLambertMaterial({color:0xf4f0e8}));cloth.rotation.x=-Math.PI/2;cloth.position.set(TX,10.03,TZ);LG.add(cloth);
+    blk(22,0,TZ,8,5,8,0x8a5a30,{edge:0x6a4a2a});blk(22,5,TZ+3.6,8,9,.8,0x8a5a30,{deco:1});blk(24,0,TZ-8,4,7.5,4,0xffd23f,{edge:0xc83a3a});
+    vSign(14,0,-22,-Math.PI/2,['🍽️ Il Tavolo','la torta è in cima!']);vCheck(TX-10,10,TZ,6);
+    for(const[px,pz]of[[-8,-6],[8,-6],[-8,6]]){cyl(TX+px,10,TZ+pz,4,.3,0xffffff,{rim:0x6a8ad8})}cyl(TX+10,10,TZ+8,2,5,0x5aa8ff,{rim:0xffffff});
+    cyl(TX+6,10,TZ+5,5,2.5,0xf4c8a0,{rim:0xffffff});cyl(TX+6,12.5,TZ+5,3.6,2.5,0xff9ac8,{rim:0xffffff});cyl(TX+6,15,TZ+5,2.2,2.5,0xfff4e0,{rim:0xff4a6a});const ch=new THREE.Mesh(new THREE.SphereGeometry(.7,12,10),SMat(0xd8203a));ch.position.set(TX+6,18.2,TZ+5);LG.add(ch);
+    coinLine(TX-12,TZ,TX+2,TZ,10,5);spawn('tostapane',TX-6,10,TZ+4,'all',{x0:TX-17,x1:TX+17,z0:TZ-11,z1:TZ+11});spawn('scoiattolo',TX+12,10,TZ-6,'all',{x0:TX-17,x1:TX+17,z0:TZ-11,z1:TZ+11});
+    // monete rosse da esplorazione
+    W.redSpots=[V(TX,1.2,TZ),V(FX,9.2,FZ-6),V(FX-6,25.2,FZ+6),V(TX+6,18.8,TZ+5),V(-24,21.8,-90),V(-34,15.8,-90),V(40,15.8,-92),V(24,8.7,TZ-8)];
+    setTimeout(()=>{if(G.castle&&!G.castle.hub)msg('🍳 Sei piccolo come un cucchiaino! ⬆️ Bancone · ⬅️ Frigo · ➡️ Tavolo',5)},5200)}},
+
  {name:'La Stanza dei Giocattoli',sub:'MONDO 2 · IL PAVIMENTO È LAVA!',sky:[0xbfe0ff,0xffe0f0,0xd8e8ff],fog:[0xe0e8ff,60,200],hemi:[0xffffff,0x6a5a8a,1],sun:[0xffffff,1.2],stars:0,moon:0,root:61.7,exposure:.95,intro:[],cw:1,
   build(){W.fallY=-1.6;const lava=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshLambertMaterial({color:0xff5a2a,emissive:0xa82a00}));lava.rotation.x=-Math.PI/2;lava.position.y=-2.2;LG.add(lava);W.sea=lava;farWall(-150,0xc8e0ff);
     blk(0,-1,2,10,1,10,0xe04a3a,{studs:1});check(0,0,0,2);zone('all',1e9);msg('🔥 Il pavimento è lava! Salta solo sui giocattoli.',3);
