@@ -176,8 +176,8 @@ html,body{font-family:"Fredoka","Baloo 2",system-ui,-apple-system,"Segoe UI",Rob
 #intro .band.b2 span{animation-direction:reverse}
 @keyframes bandMove{from{background-position:0 0}to{background-position:200px 0}}
 @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-#intro .logo{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;pointer-events:none}
-#intro .logo .l{display:inline-block;font:700 min(19vw,120px) "Fredoka",system-ui;background:linear-gradient(180deg,#fff6c8,#ffd23f 40%,#ff8a3d 75%,#ff4fa0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #5a1f8a) drop-shadow(0 12px 18px rgba(0,0,0,.5));opacity:0;transform:translateY(-120px) scale(.4) rotate(-12deg);animation:drop .7s cubic-bezier(.3,1.7,.5,1) forwards}
+#intro .logo{position:absolute;left:0;right:0;top:40%;white-space:nowrap;transform:translateY(-50%);text-align:center;pointer-events:none}
+#intro .logo .l{display:inline-block;font:700 min(12.5vw,110px) "Fredoka",system-ui;background:linear-gradient(180deg,#fff6c8,#ffd23f 40%,#ff8a3d 75%,#ff4fa0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #5a1f8a) drop-shadow(0 12px 18px rgba(0,0,0,.5));opacity:0;transform:translateY(-120px) scale(.4) rotate(-12deg);animation:drop .7s cubic-bezier(.3,1.7,.5,1) forwards}
 @keyframes drop{to{opacity:1;transform:none}}
 #intro .tagline{margin-top:6px;font:600 18px "Fredoka",system-ui;color:#fff;opacity:0;animation:fade .6s 1.4s forwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 #intro .tap{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 34px);text-align:center;font:700 18px "Fredoka",system-ui;color:#fff;opacity:0;animation:fade .5s 3.2s forwards,pulse 1.2s 3.7s infinite}
@@ -198,6 +198,7 @@ html,body{font-family:"Fredoka","Baloo 2",system-ui,-apple-system,"Segoe UI",Rob
 #picker .dots{display:flex;justify-content:center;gap:6px;margin-bottom:10px}#picker .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}#picker .dots i.on{background:#ffd23f;width:22px;border-radius:5px}
 #ptop{flex-wrap:nowrap;overflow:hidden}#ptop .pill{white-space:nowrap;font-size:12.5px;padding:6px 10px;flex:none}#ptop #zoneName{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
 #qBox{top:calc(env(safe-area-inset-top) + 48px)!important}
+.logo .tagline{white-space:normal}
 
 #signOnly2{display:none!important}
 </style>
