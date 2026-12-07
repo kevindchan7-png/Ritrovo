@@ -3359,6 +3359,31 @@ try{$('#shareLink').onclick=()=>{const u=location.origin+'/?add='+(S.me&&S.me.in
     const inPiazza=typeof S!=='undefined'&&S.me&&S.view==='piazza'&&!document.getElementById('intro')&&!document.querySelector('#auth:not(.hidden)');
     if(inPiazza){rvPrologue()}},1000)})();
 
+/* ================= IL TUO VIAGGIO: tutti i progressi della storia in un solo pannello ================= */
+(function(){
+  const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+  const FRAG=[['🦀','Borgo dei Pescatori'],['🏹','Rocca delle Valchirie'],['🍄','Paese dei Funghi'],['❄️','Villaggio di Neve'],['🏜️','Oasi del Deserto'],['🐉','Nido dei Draghi']];
+  const WORLDS=[['🍳','La Cucina Gigante',0,3],['🧸','La Stanza dei Giocattoli',1,3],['🕰️','L\'Orologio Gigante',2,3],['🛁','La Vasca da Bagno',3,3],['🌋','Il Vulcano Ruggente',5,3]];
+  const PROVE=[['kart','🏎️','Gran Premio','kart.html'],['scimmie','🐒','Scimmie in fuga','scimmie.html'],['calcio','⚽','Coppa della Giungla','calcio.html'],['torre','🗼','Torre del Cielo','allenamento.html'],['traditore','🕵️','La spia','traditore.html']];
+  const TOT=6+WORLDS.reduce((a,w)=>a+w[3],0)+1+PROVE.length,FINAL_NEED=12;
+  const bar=(n,m,c)=>`<div style="height:9px;border-radius:6px;background:rgba(0,0,0,.25);overflow:hidden;margin:4px 0 10px"><i style="display:block;height:100%;width:${Math.round(n/m*100)}%;background:${c}"></i></div>`;
+  const row=(ico,txt,ok,extra='')=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.06)"><span style="font-size:22px;width:28px;text-align:center">${ico}</span><b style="flex:1;font-size:15px;${ok?'':'opacity:.7'}">${txt}</b><span style="font-size:15px;white-space:nowrap">${extra}</span></div>`;
+  window.rvViaggio=function(){const st=J('lyra_stars')||{};const n=Object.keys(st).length;
+    const fr=FRAG.map((f,i)=>!!st['ow_'+(i+1)]);const nf=fr.filter(Boolean).length;
+    const ws=WORLDS.map(w=>{let k=0;for(let m=0;m<w[3];m++)if(st[w[2]+'_'+m])k++;return k});const nw=ws.reduce((a,b)=>a+b,0);
+    const pv=PROVE.map(p=>!!st['mg_'+p[0]]);const np=pv.filter(Boolean).length;const king=!!st['4_0'];
+    let next;if(king)next='👑 Hai sconfitto il Re Nero. Ritrovo è salva!';else if(n>=FINAL_NEED)next='👑 Il quadro del <b>Trono del Re Nero</b> è aperto: sali al piano di sopra del Castello delle Stelle!';
+    else if(nf<6)next=`📖 Continua la storia: prossimo frammento al <b>${FRAG[fr.indexOf(false)][1]}</b> (segui la freccia in piazza).`;
+    else next=`⭐ Ti mancano <b>${FINAL_NEED-n}</b> stelle per aprire il Trono del Re Nero: entra nei quadri del castello o supera le Prove.`;
+    sheet(`<h2 style="margin:0;text-align:center">🧭 Il tuo viaggio</h2><p class="sub" style="text-align:center;white-space:normal;margin:4px 0 10px">Riporta la luce a Ritrovo: frammenti, stelle e prove portano tutti al Re Nero.</p>
+      <div style="background:linear-gradient(135deg,#ffd23f,#ff7a2a);color:#2a1200;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.4"><b style="font-size:17px">⭐ ${n} / ${TOT} stelle</b>${bar(Math.min(n,TOT),TOT,'#2a1200')}${next}</div>
+      <div class="lbl" style="margin-top:14px">👑 Frammenti della Corona · ${nf}/6</div>${FRAG.map((f,i)=>row(f[0],f[1],fr[i],fr[i]?'💎':'—')).join('')}
+      <div class="lbl" style="margin-top:14px">🏰 Mondi del Castello · ${nw}/${WORLDS.length*3}</div>${WORLDS.map((w,i)=>row(w[0],w[1],ws[i]>0,'⭐'.repeat(ws[i])+'☆'.repeat(w[3]-ws[i]))).join('')}${row('👑','Il Trono del Re Nero',king,king?'⭐':n>=FINAL_NEED?'aperto':'🔒 '+FINAL_NEED+' ⭐')}
+      <div class="lbl" style="margin-top:14px">🎯 Prove di Ritrovo · ${np}/${PROVE.length}</div>${PROVE.map((p,i)=>row(p[1],p[2],pv[i],pv[i]?'⭐':`<a href="${p[3]}" style="color:inherit;font-weight:700">Gioca ›</a>`)).join('')}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="btn" id="vjC">🏰 Castello</button><button class="btn ghost" id="vjP">🎬 La storia</button></div><button class="btn ghost" id="vjX" style="margin-top:8px">Chiudi</button>`);
+    $('#vjX').onclick=closeSheet;$('#vjC').onclick=()=>{location.href='lyra.html#castello'};$('#vjP').onclick=()=>{closeSheet();rvPrologue(true)}};
+  setInterval(()=>{const lc=document.getElementById('lifeCol');if(lc&&!document.getElementById('vjPill')){const p=document.createElement('span');p.id='vjPill';p.className='pill';p.style.pointerEvents='auto';p.textContent='🧭 Il tuo viaggio';p.onclick=()=>{lc.classList.remove('open');rvViaggio()};lc.insertBefore(p,lc.firstChild)}},1500)})();
+
 boot();
 }
 </script>
