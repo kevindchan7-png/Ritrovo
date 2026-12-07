@@ -999,7 +999,7 @@ function subscribeAll(){
     .on('broadcast',{event:'mg'},({payload})=>{if(window.PZ&&PZ.mg)PZ.mg(payload)})
     .subscribe(async s=>{if(s==='SUBSCRIBED')await trackMe()})}
 let lastZone='Piazza';
-async function trackMe(){if(!S.pres)return;const p=window.PZ?PZ.myPos():{x:0,z:6,f:Math.PI};await S.pres.track({name:S.me.display_name,avatar:S.me.avatar,color:S.me.color,role:S.me.role,cr:localStorage.getItem('rv_crew_'+S.me.id)||'',zone:lastZone,x:p.x,z:p.z,f:p.f,w:p.w||'piazza',v:localStorage.getItem('rv_veh')||'',pt:localStorage.getItem('rv_pet')||'',hs:(()=>{try{const h=JSON.parse(localStorage.getItem('rv_house_'+S.me.id)||'{}');return{lv:h.lv||1,m:h.m||0}}catch(e){return null}})()})}
+async function trackMe(){if(!S.pres)return;const p=window.PZ?PZ.myPos():{x:0,z:6,f:Math.PI};await S.pres.track({name:S.me.display_name,avatar:S.me.avatar,color:S.me.color,role:S.me.role,cr:localStorage.getItem('rv_crew_'+S.me.id)||'',hc:(localStorage.getItem('rv_house_'+S.me.id)||'').slice(0,6000),zone:lastZone,x:p.x,z:p.z,f:p.f,w:p.w||'piazza',v:localStorage.getItem('rv_veh')||'',pt:localStorage.getItem('rv_pet')||'',hs:(()=>{try{const h=JSON.parse(localStorage.getItem('rv_house_'+S.me.id)||'{}');return{lv:h.lv||1,m:h.m||0}}catch(e){return null}})()})}
 
 /* ============ PROFILO ============ */
 function renderMe(){const m=S.me;$('#meBox').innerHTML=`<div class="card" style="text-align:center">${avHTML(m).replace('class="av "','class="av" style="width:84px;height:84px;font-size:30px;margin:0 auto;background:'+esc(m.color)+'"')}<h2 style="margin:10px 0 0">${esc(m.display_name)}</h2><div class="sub">@${esc(m.username)} · codice ${esc(m.invite_code)}</div></div>
@@ -1161,7 +1161,7 @@ function initPiazza(){
     lastZone=W.indoor?W.name:'Piazza';myZone='';sync();trackMe();sendMove(true);$('#zonebox').classList.add('hidden');
     camera.position.set(me.pos.x,6,me.pos.z+10);f.style.opacity=0;busy=false;near=null}
   let myWorldExit=null;
-  const wid=()=>W?(W.id==='casa'?'casa:'+S.me.id:W.id):'piazza';
+  const wid=()=>W?(W.id==='casa'?'casa:'+(window.rvVisit?rvVisit.id:S.me.id):W.id):'piazza';
   // ---------- altri giocatori ----------
   function removeOther(id){const o=others[id];if(!o)return;o.scene.remove(o.a.holder);unlabel(o.l);delete others[id]}
   function sync(){if(!me)return;for(const id in others){const st=S.online[id];if(!st||(st.w||'piazza')!==wid()||isBlocked(id))removeOther(id)}
@@ -1173,9 +1173,9 @@ function initPiazza(){
   function fx(p){if(socialFx(p))return;const o=others[p.id];if(!o)return;if(p.t==='wave'){o.a.play('Cheer',false);setTimeout(()=>o.a.play('Idle'),2200)}if(p.t==='dance')o.dance=p.on;
     if(p.t==='say'){const b=o.l.d.querySelector('.bub');b.textContent=p.text;b.classList.remove('hidden');clearTimeout(o.sayT);o.sayT=setTimeout(()=>b.classList.add('hidden'),5000)}}
   function friendMenu(id){const p=S.profiles[id];if(!p)return;sheet(`<div style="display:flex;gap:12px;align-items:center">${avHTML(p,'',true)}<div><h3 style="margin:0">${esc(p.display_name)}</h3><div class="sub">${esc((ROLES.find(r=>r[0]===p.role)||['',''])[1])} · ${esc(S.online[id]&&S.online[id].zone||'Piazza')}</div></div></div>
-    <button class="btn" id="fmChat">💬 Scrivi</button><button class="btn ghost" id="fmGame">🎮 Sfida a Lyra</button><button class="btn ghost" id="fmGo">📍 Raggiungi</button>${rvCardBtn(id)}${rvCrewBtn(id)}${rvSafeMenu(id)}`);
+    <button class="btn" id="fmChat">💬 Scrivi</button><button class="btn ghost" id="fmGame">🎮 Sfida a Lyra</button><button class="btn ghost" id="fmGo">📍 Raggiungi</button>${rvCardBtn(id)}${rvHouseBtn(id)}${rvCrewBtn(id)}${rvSafeMenu(id)}`);
     $('#fmChat').onclick=()=>{closeSheet();openDM(id)};
-    $('#fmGo').onclick=()=>{closeSheet();const st=S.online[id];if(!st)return;const tw=st.w||'piazza';if(tw.startsWith('casa:')){toast('🏠 '+esc(p.display_name)+' è a casa sua');return}if(tw!==W.id){goWorld(tw,{x:(st.x||0)+1.2,z:(st.z||0)+1.2})}else{me.pos.set((st.x||0)+1.5,0,(st.z||0)+1.5);sendMove(true)}};
+    $('#fmGo').onclick=()=>{closeSheet();const st=S.online[id];if(!st)return;const tw=st.w||'piazza';if(tw.startsWith('casa:')){if(st.hc)rvVisitHouse(id);else toast('🏠 '+esc(p.display_name)+' è a casa sua');return}if(tw!==W.id){goWorld(tw,{x:(st.x||0)+1.2,z:(st.z||0)+1.2})}else{me.pos.set((st.x||0)+1.5,0,(st.z||0)+1.5);sendMove(true)}};
     $('#fmGame').onclick=async()=>{closeSheet();const {data}=await sb.rpc('add_contact',{code:p.invite_code});if(data){await sb.from('messages').insert({conversation_id:data.conversation_id,kind:'invite',body:'lyra'});toast('🎮 Sfida inviata a '+esc(p.display_name))}}}
   // ---------- dialoghi e storie ----------
   function dialog(name,pages,end){let i=0;const show=()=>{const pg=pages[i];sheet(`<div class="lbl">${esc(name)}</div><p style="font:17px/1.5 Georgia,serif;margin:6px 0 12px">${esc(pg.t)}</p>${(pg.c||[{t:i<pages.length-1?'Continua ›':'Ok'}]).map((c,k)=>`<button class="btn ${k?'ghost':''}" data-k="${k}">${esc(c.t)}</button>`).join('')}`);
@@ -1382,8 +1382,8 @@ function initPiazza(){
   const FLOORS=['','#c9a27a','#e8d7b8','#7fb8d8','#e89ab0','#9ad08a','#3a3a48'];
   const FURN=[{k:'sofa',ico:'🛋️',n:'Divano',p:40},{k:'bed',ico:'🛏️',n:'Letto',p:50},{k:'tv',ico:'📺',n:'TV',p:80},{k:'plant',ico:'🪴',n:'Pianta',p:15},{k:'lamp',ico:'💡',n:'Lampada',p:20},{k:'aqua',ico:'🐠',n:'Acquario',p:90},{k:'arcade',ico:'🕹️',n:'Videogioco',p:120},{k:'trophy',ico:'🏆',n:'Coppa',p:60},{k:'bean',ico:'🟣',n:'Pouf',p:15},
     {k:'shelves',ico:'📚',n:'Libreria',p:30,prop:1,s:1},{k:'trunk_large_A',ico:'🧰',n:'Baule',p:25,prop:1,s:1},{k:'chair',ico:'🪑',n:'Sedia',p:10,prop:1,s:1},{k:'barrel_small',ico:'🛢️',n:'Botte',p:10,prop:1,s:1},{k:'candle_triple',ico:'🕯️',n:'Candele',p:10,prop:1,s:.8},{k:'keg_decorated',ico:'🍺',n:'Barilotto',p:20,prop:1,s:1}];
-  function hcfg(){let h={};try{h=JSON.parse(localStorage.getItem(HKEY())||'{}')||{}}catch(e){}h=Object.assign({lv:1,m:0,fl:0,items:[]},h);if(isKevin()&&h.lv<3)h.lv=3;return h}
-  function hsave(h){try{localStorage.setItem(HKEY(),JSON.stringify(h))}catch(e){}trackMe()}
+  function hcfg(){if(window.rvVisit)return Object.assign({lv:1,m:0,fl:0,items:[]},rvVisit.cfg);let h={};try{h=JSON.parse(localStorage.getItem(HKEY())||'{}')||{}}catch(e){}h=Object.assign({lv:1,m:0,fl:0,items:[]},h);if(isKevin()&&h.lv<3)h.lv=3;return h}
+  function hsave(h){if(window.rvVisit)return;try{localStorage.setItem(HKEY(),JSON.stringify(h))}catch(e){}trackMe()}
   function furnMesh(k){const g=new THREE.Group();const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o));const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
     const rbox=(w,h,d,m,x,y,z)=>{const o=add(new THREE.BoxGeometry(w,h,d),m,x,y,z);return o};
     if(k==='sofa'){const m=M(0x6a7bff);rbox(2.2,.45,.9,m,0,.35,0);rbox(2.2,.7,.25,m,0,.75,-.35);[-1.05,1.05].forEach(x=>add(new THREE.SphereGeometry(.3,14,10),m,x,.6,0,.7,1,1.4));[-.5,.5].forEach(x=>add(new THREE.SphereGeometry(.32,14,10),M(0xffd23f),x,.75,.05,1,.7,.5))}
@@ -1400,7 +1400,7 @@ function initPiazza(){
     const G=new THREE.Group();w.scene.add(G);w.furn=G;
     if(h.fl){const f=new THREE.Mesh(new THREE.PlaneGeometry(11.6,11.2),new THREE.MeshLambertMaterial({color:FLOORS[h.fl]}));f.rotation.x=-Math.PI/2;f.position.y=.025;G.add(f)}
     h.items.forEach(it=>{const F=FURN.find(f=>f.k===it.k);if(!F)return;let o;if(F.prop){o=A[F.k]?A[F.k].scene.clone(true):new THREE.Object3D();o.scale.setScalar(F.s||1)}else o=furnMesh(F.k);o.position.set(it.x,0,it.z);o.rotation.y=it.r||0;G.add(o);w.cols.push({x:it.x,z:it.z,r:.5})})}
-  function arreda(){const h=hcfg();const L=HLV[h.lv-1],nx=HLV[h.lv];const c=S.me.coins||0;
+  function arreda(){if(window.rvVisit){toast('🏠 Questa è la casa di '+esc(rvVisit.name)+': puoi solo guardare!');return}const h=hcfg();const L=HLV[h.lv-1],nx=HLV[h.lv];const c=S.me.coins||0;
     sheet(`<h3 style="margin:0 0 4px">🛋️ La tua casa · ${L.n}</h3><p class="sub" style="margin:0 0 6px;white-space:normal">Hai 🪙 ${c} · mobili ${h.items.length}/${L.slots}</p>
       ${nx?`<button class="btn" id="hUp" style="margin:4px 0">⬆️ Diventa “${nx.n}” · 🪙 ${nx.price}</button><p class="sub" style="white-space:normal;margin:0 0 4px">Più spazio per i mobili e fuori ${h.lv===1?'giardino con recinto, fiori e albero':'villa più grande con fontana e bandiere'}.</p>`:'<p class="sub" style="margin:0">👑 Hai la casa più bella: la Villa!</p>'}
       <div class="lbl" style="margin-top:10px">Stile della casa fuori</div><div class="chips">${['💙 Blu','❤️ Rossa','💛 Gialla','💚 Verde'].map((n,i)=>`<button class="chip ${h.m===i?'on':''}" data-hm="${i}">${n}</button>`).join('')}</div>
@@ -1438,6 +1438,10 @@ function initPiazza(){
       const kn=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),new THREE.MeshLambertMaterial({color:0xffd23f}));kn.position.set(x+(x<0?-.7:.7),1.2,z+.5);w.scene.add(kn);w.spots.push({x,z,r:1.4,game:'room',room:i,label:ROOMS[i].n})})}
   function goRoom(i){const R=ROOMS[i];const h=hcfg();if(h.lv<R.lv&&!isKevin()){toast('🔒 '+R.n+': migliora la casa a '+(R.lv===2?'“Casa con giardino”':'“Villa”')+' con 🛋️',null,3000);return}
     const w=WORLDS.casa;const f=$('#pfade');f.style.opacity=1;setTimeout(()=>{const ox=R.ox;w.bound={x0:ox-5.8,x1:ox+5.8,z0:-5.6,z1:5.6};me.pos.set(ox,0,i?3.6:0);me.face=Math.PI;camera.position.set(ox,6,me.pos.z+9);W.name=i?R.n.slice(3):'Casa tua';$('#zoneName').textContent='📍 '+W.name;f.style.opacity=0},300)}
+
+  window.rvHouseBtn=id=>S.online[id]&&S.online[id].hc?`<button class="btn ghost" style="margin-top:8px" onclick="rvVisitHouse('${id}')">🏠 Visita la sua casa</button>`:'';
+  window.rvVisitHouse=id=>{const st=S.online[id];if(!st||!st.hc)return;let cfg={};try{cfg=JSON.parse(st.hc)}catch(e){}closeSheet();window.rvVisit={id,cfg,name:(st.name||'amico').split(' ')[0]};buildFurniture();goWorld('casa');setTimeout(()=>toast('🏠 Benvenuto a casa di '+esc(rvVisit?rvVisit.name:''),null,2500),600)};
+  setInterval(()=>{if(window.rvVisit&&W&&W.id!=='casa'){window.rvVisit=null;try{buildFurniture()}catch(e){}}},1000);
   /* ===== La città: case, quartieri, mura e porte ===== */
   const WALL_R=72;
   const GATES=[{k:'S',a:Math.PI/2,n:'🌼 Quartiere dei Giardini',need:'aperta a tutti'},{k:'E',a:0,n:'🐒 Quartiere delle Scimmie',need:'guadagna 100 monete o compra un mezzo'},{k:'W',a:Math.PI,n:'🧙 Quartiere dei Maghetti',need:'migliora la casa a “Casa con giardino”'},{k:'N',a:-Math.PI/2,n:'🏰 Quartiere del Castello',need:'diventa Villa (o chiedi a Kevin)'}];
@@ -1652,8 +1656,8 @@ function initPiazza(){
   function socialUI(){const mode=W&&!busy?(W.id==='disco'?'disco':W.id==='bar'?'bar':''):'';if(mode===socialMode)return;socialMode=mode;
     if(!socialBar){socialBar=document.createElement('div');socialBar.id='socialBar';socialBar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 124px);z-index:25;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(96vw,460px)';document.body.appendChild(socialBar)}
     const B=(id,txt,bg)=>`<button id="${id}" style="flex:1;min-width:84px;border:3px solid #fff;border-radius:18px;padding:12px 6px;font:900 14px system-ui;color:#fff;background:${bg};box-shadow:0 4px 0 rgba(0,0,0,.25)">${txt}</button>`;
-    if(mode==='disco'){socialBar.innerHTML=B('mvSpin','🌀<br>Gira','#ff4fa0')+B('mvJump','⬆️<br>Salta','#4fc3ff')+B('mvWave','🌊<br>Onda','#5ee28a')+B('mvParty','🙌<br>Festa','#8f5bff')+`<button id="mvRhythm" style="width:100%;border:0;border-radius:12px;padding:8px;font:800 13px system-ui;background:rgba(20,20,40,.75);color:#ffe04f">🎵 Sfida a ritmo (per monete)</button>`;
-      [['#mvSpin',0],['#mvJump',2],['#mvWave',1],['#mvParty',4]].forEach(([b,k])=>$(b).onclick=()=>doMove(k));$('#mvRhythm').onclick=()=>{socialMode='x';socialBar.innerHTML='';danceGame()}}
+    if(mode==='disco'){socialBar.innerHTML=B('mvSpin','🌀<br>Gira','#ff4fa0')+B('mvJump','⬆️<br>Salta','#4fc3ff')+B('mvWave','🌊<br>Onda','#5ee28a')+B('mvParty','🙌<br>Festa','#8f5bff')+`<div style="display:flex;gap:6px;width:100%"><button id="mvRhythm" style="flex:1;border:0;border-radius:12px;padding:8px;font:800 13px system-ui;background:rgba(20,20,40,.75);color:#ffe04f">🎵 Sfida a ritmo</button><button id="mvShow" style="flex:1;border:0;border-radius:12px;padding:8px;font:800 13px system-ui;background:rgba(20,20,40,.75);color:#ff9ad8">🎭 Show (25 🪙)</button></div>`;
+      [['#mvSpin',0],['#mvJump',2],['#mvWave',1],['#mvParty',4]].forEach(([b,k])=>$(b).onclick=()=>doMove(k));$('#mvRhythm').onclick=()=>{socialMode='x';socialBar.innerHTML='';danceGame()};$('#mvShow').onclick=()=>{socialMode='x';socialBar.innerHTML='';danceShow()}}
     else if(mode==='bar'){socialBar.innerHTML=B('brDrink','🍹<br>Bevi','#e8902a')+B('brCheers','🥂<br>Brindisi','#d8b02a')+B('brOffer','🎁<br>Offri','#c8508a');
       $('#brDrink').onclick=drinksMenu;$('#brCheers').onclick=cheers;$('#brOffer').onclick=offerMenu}
     else socialBar.innerHTML='';socialBar.style.display=mode?'flex':'none'}
@@ -1676,6 +1680,26 @@ function initPiazza(){
       if(o.l&&o.l.d){const want=o.drunk?'🥴':'';if(o.dTag!==want){o.dTag=want;let tg=o.l.d.querySelector('.dk');if(!tg){tg=document.createElement('span');tg.className='dk';o.l.d.prepend(tg)}tg.textContent=want?want+' ':''}}
       if(o.mv){const m=o.mv;m.t+=dt;const u=Math.min(1,m.t/.42);if(m.k===0||m.k===3)h.rotation.y=o.face+(m.k===0?1:-1)*u*Math.PI*2;else if(m.k===2)h.position.y=Math.sin(u*Math.PI)*1.1;if(u>=1){o.mv=null;h.position.y=0}}}
     if(me&&drunk.lvl)me.holder.rotation.z=Math.sin(t*2.2)*.12*drunk.lvl;else if(me)me.holder.rotation.z=0}
+
+  /* --- Show di ballo a pagamento sul palco --- */
+  async function danceShow(){if(busy||!W||W.id!=='disco')return;if((S.me.coins||0)<25){toast('Servono 25 🪙 per lo show');socialMode='';return}await addCoins(-25,'show in discoteca');busy=true;
+    const sc=W.scene;const amb=[];sc.traverse(o=>{if(o.isLight&&!o.userData.show){amb.push([o,o.intensity]);o.intensity*=.25}});
+    const spot=new THREE.SpotLight(0xffe0ff,3,30,.35,.4);spot.position.set(0,9,-1);spot.userData.show=1;const tgt=new THREE.Object3D();tgt.position.set(0,0,-4.2);sc.add(tgt);spot.target=tgt;sc.add(spot);
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(2.2,9,24,1,true),new THREE.MeshBasicMaterial({color:0xffd0ff,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}));cone.position.set(0,4.5,-4.2);sc.add(cone);
+    const F=Math.random()<.5;const d=makeActor(F?'Rogue_Hooded':'Rogue',sc);d.holder.position.set(0,0,-4.2);d.holder.rotation.y=0;d.holder.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.emissive=new THREE.Color(0x401040);o.material.color.lerp(new THREE.Color(F?0xff7ad9:0x7ad9ff),.35)}});
+    const sparks=[];for(let i=0;i<40;i++){const s2=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex(['✨','⭐','💖','🎵'][i%4]),transparent:true,depthWrite:false}));s2.scale.setScalar(.3);s2.visible=false;sc.add(s2);sparks.push({s:s2,v:new THREE.Vector3()})}
+    window.__show={d,spot,sc,W};const oldD=cam.dist,oldY=cam.yaw,oldP=cam.pitch;const t0=performance.now();const moves=['Cheer','Idle','Running_A','Cheer'];let mi=-1;
+    await new Promise(res=>{const step=()=>{const k=(performance.now()-t0)/1000;const t=k;
+      cam.yaw=Math.sin(k*.3)*.5;cam.dist=6.5;cam.pitch=.18;
+      const seg=Math.floor(k/2.2)%moves.length;if(seg!==mi){mi=seg;d.play(moves[seg],moves[seg]!=='Cheer')}
+      d.holder.rotation.y=Math.sin(k*2.2)*1.2+(k>6&&k<8?k*6:0);d.holder.position.y=Math.abs(Math.sin(k*4.4))*.35;d.holder.position.x=Math.sin(k*1.1)*1.4;d.mixer.update(1/60);
+      spot.color.setHSL((k*.15)%1,.7,.75);cone.material.color.copy(spot.color);tgt.position.x=d.holder.position.x;cone.position.x=d.holder.position.x;
+      if(Math.random()<.35){const p=sparks.find(q=>!q.s.visible);if(p){p.s.visible=true;p.s.position.set(d.holder.position.x+(Math.random()-.5)*2,2.5+Math.random(),-4.2+(Math.random()-.5)*1.5);p.v.set((Math.random()-.5)*2,1.5+Math.random()*2,(Math.random()-.5)*2);p.life=1.4}}
+      for(const p of sparks)if(p.s.visible){p.life-=1/60;p.s.position.addScaledVector(p.v,1/60);p.v.y-=1.5/60;p.s.material.opacity=Math.max(0,p.life);if(p.life<=0)p.s.visible=false}
+      if(k>11.5&&!step.kiss){step.kiss=1;d.holder.rotation.y=0;try{d.play('Cheer',false)}catch(e){}toast('😘 '+(F?'La ballerina':'Il ballerino')+' ti manda un bacio! · +40 esperienza',null,2500)}
+      if(k<14)requestAnimationFrame(step);else res()};step()});
+    for(const p of sparks)sc.remove(p.s);sc.remove(spot);sc.remove(tgt);sc.remove(cone);sc.remove(d.holder);amb.forEach(([o,i])=>o.intensity=i);cam.dist=oldD;cam.yaw=oldY;cam.pitch=oldP;busy=false;socialMode='';try{addXP(40,'show')}catch(e){}try{_rvP.confetti()}catch(e){}}
+  window._ds=()=>danceShow();
   /* ===== Chat di vicinanza: quando sei vicino a un amico ===== */
   let prox=null,proxId=null,chatLog=[];
   function proxUI(){if(!prox){prox=document.createElement('div');prox.id='prox';prox.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 124px);z-index:24;display:none;background:rgba(20,22,48,.9);border-radius:18px;padding:8px;color:#fff;font:600 13px system-ui;max-width:460px;margin:0 auto';
@@ -2217,7 +2241,7 @@ function initPiazza(){
     // gattino
     if(catObj){catObj.visible=true;catObj.children[0].position.y=.3+Math.abs(Math.sin(t*4))*.08;if(Math.hypot(me.pos.x-catObj.position.x,me.pos.z-catObj.position.z)<2){LIFE.req.got=true;saveLife();clearReqMarks();beep();toast('🐱 Gattino trovato! Riportalo a '+esc((vById(LIFE.req.from)||{}).name||''),null,3000)}}
     if(socPill)socPill.title=reqText()}
-  window._rvL={meSet:(i,x,y,z)=>{me.isl=i;me.pos.set(x,y,z)},isl:()=>W.islands,canoeStart:()=>canoeStart(),gold:()=>({GOLD,GOLDS:GOLDS.map(g=>g.p),det:detObj&&detObj.position}),gat:()=>GATORS.map(g=>g.g.position),setVeh:id=>setVeh(id),lake:()=>W.lake,camO:()=>camera,meH:()=>me.holder,dbg:()=>({me:[me.pos.x,me.pos.z,me.holder.position.y,me.face],cam:[cam.yaw,cam.dist,cam.pitch]}),VIL,LIFE,REL,talkMenu,kissScene,shopMerch,MERCH,openBag};
+  window._rvL={goW:w=>goWorld(w),meSet:(i,x,y,z)=>{me.isl=i;me.pos.set(x,y,z)},isl:()=>W.islands,canoeStart:()=>canoeStart(),gold:()=>({GOLD,GOLDS:GOLDS.map(g=>g.p),det:detObj&&detObj.position}),gat:()=>GATORS.map(g=>g.g.position),setVeh:id=>setVeh(id),lake:()=>W.lake,camO:()=>camera,meH:()=>me.holder,dbg:()=>({me:[me.pos.x,me.pos.z,me.holder.position.y,me.face],cam:[cam.yaw,cam.dist,cam.pitch]}),VIL,LIFE,REL,talkMenu,kissScene,shopMerch,MERCH,openBag};
 
   /* ===== Cavalcature, alligatori, sfida in canoa, tesori d'oro segreti ===== */
   const MOUNTS=[{id:'bruco',cat:'Cavalcature',ico:'🐛',name:'Bruco gigante',price:90,spd:9,lv:1},
