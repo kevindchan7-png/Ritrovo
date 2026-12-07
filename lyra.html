@@ -1314,7 +1314,7 @@ const CW=[{lvl:0,ico:'🌿',need:0,c:'#4fbf5a'},{lvl:1,ico:'🕯️',need:1,c:'#
 const MISS=[['🏁','Raggiungi la fine del mondo'],['🔴','Trova le 8 monete rosse'],['⭐','La stella nascosta']];
 const starsGet=()=>{try{return JSON.parse(localStorage.getItem('lyra_stars')||'{}')}catch(e){return{}}};
 const starsN=()=>Object.keys(starsGet()).length;
-const STAR_MAX=CW.reduce((a,w)=>a+(w.final?1:3),0);
+const STAR_MAX=CW.reduce((a,w)=>a+(w.final?1:3),0)+6;
 function starMesh(col=0xffd23f){const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?.38:.9;const x=Math.cos(a)*r,y=-Math.sin(a)*r;i?sh.lineTo(x,y):sh.moveTo(x,y)}sh.closePath();
   const g=new THREE.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:2});g.center();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.45,metalness:.5,roughness:.25}));const o=new THREE.Group();o.add(m);o.add(sprite(col,3.2));return o}
 function paintTex(w,i){const c=document.createElement('canvas');c.width=256;c.height=320;const g=c.getContext('2d');const L=LEVELS[w.lvl];const got=starsGet();const have=starsN();const open=have>=w.need;
@@ -1453,7 +1453,6 @@ function coopLobby(){const best=(()=>{try{return Math.max(+localStorage.getItem(
   }catch(e){console.error(e);overlay(`<h1>LYRA</h1><p>Errore di caricamento: ${String(e&&e.message||e)}</p>`)}
   loop()})();
 </script>
-
 <script>/* Inviti dentro Ritrovo: lista amici + messaggio in chat con il tasto per entrare */
 (function(){
   const URL_='https://zpsgrerlehpqzcqecbvx.supabase.co',KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';let sb=null;
