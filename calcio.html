@@ -432,6 +432,18 @@ window.__dbg={S,NET,startMatch,simulate,goal,get inpH(){return inpH},switchSel,s
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 <script>/* Inviti dentro Ritrovo: lista amici + messaggio in chat con il tasto per entrare */
 (function(){
   const URL_='https://zpsgrerlehpqzcqecbvx.supabase.co',KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';let sb=null;
@@ -452,6 +464,16 @@ window.__dbg={S,NET,startMatch,simulate,goal,get inpH(){return inpH},switchSel,s
         const {error:e2}=await sb.from('messages').insert({conversation_id:c.conversation_id,kind:'invite',body:'g:'+game+':'+code});if(e2)throw e2;b.textContent='✅ Inviato';b.className='ok'}catch(e){b.disabled=false;b.textContent='Riprova'}})}
     catch(e){L.innerHTML='<p>Non riesco a leggere i tuoi amici adesso. Usa “Copia il link”.</p>'}}
 })();
+</script>
+<script>/* Ritocchi grafici comuni ai giochi: vignetta, colori più vivi, pulviscolo luminoso, ombre morbide */
+(function(){if(window.__rvGfx||!window.THREE)return;window.__rvGfx=1;const P=THREE.WebGLRenderer.prototype,R=P.render;let main=null,motes=null,ph=null,last=0;
+  const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.4,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+  function setup(rd,s){main=s;try{rd.shadowMap.type=THREE.PCFSoftShadowMap;rd.shadowMap.needsUpdate=true}catch(e){}
+    const N=/Mobile|Android|iPhone/i.test(navigator.userAgent)?70:120;const g=new THREE.BufferGeometry();const p=new Float32Array(N*3);ph=new Float32Array(N);for(let i=0;i<N;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=Math.random()*10;p[i*3+2]=(Math.random()-.5)*40;ph[i]=Math.random()*10}
+    g.setAttribute('position',new THREE.BufferAttribute(p,3));motes=new THREE.Points(g,new THREE.PointsMaterial({map:tex,color:0xfff2c0,size:.28,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));motes.frustumCulled=false;motes.renderOrder=5;s.add(motes);
+    const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(20,8,30,.32) 100%)';document.body.appendChild(v);
+    try{rd.domElement.style.filter='saturate(1.12) contrast(1.04)'}catch(e){}}
+  P.render=function(s,c){try{if(s&&s.isScene&&c&&c.isPerspectiveCamera){if(!main&&s.children.length>20)setup(this,s);if(s===main&&motes){const t=performance.now()/1000;const a=motes.geometry.attributes.position;const dt=Math.min(.05,t-last);last=t;motes.position.set(c.position.x,c.position.y-4,c.position.z);for(let i=0;i<ph.length;i++){a.array[i*3+1]=((ph[i]+t*.2)%10);a.array[i*3]+=Math.sin(t*.6+ph[i])*dt*.4}a.needsUpdate=true;motes.material.opacity=.5+Math.sin(t*1.7)*.2}}}catch(e){}return R.call(this,s,c)}})();
 </script>
 </body>
 </html>
