@@ -15,6 +15,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d1a0a;color:#fff;fon
 .pill{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 10px;font-weight:800;font-size:15px;white-space:nowrap}
 #radar{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 12px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
 #arrow{display:inline-block;font-size:20px}
+@media (orientation:portrait){#radar{top:calc(env(safe-area-inset-top) + 100px)}}
 #tr{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px);display:flex;gap:6px;pointer-events:auto}
 .tb{background:var(--card);border:1px solid var(--line);color:#fff;border-radius:10px;padding:6px 9px;font-size:15px}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .4s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
@@ -69,7 +70,7 @@ details{margin-top:10px;background:rgba(0,0,0,.18);border-radius:12px;padding:6p
 #rotate{position:fixed;z-index:60;inset:0;background:#0d1a0a;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
 #rotate b{font-size:64px;display:block;animation:rot 2s ease-in-out infinite}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
-@media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+
 #hurt{position:fixed;z-index:7;inset:0;pointer-events:none;background:radial-gradient(transparent 45%,rgba(255,0,0,.55));opacity:0;transition:opacity .4s}
 #story{position:fixed;z-index:30;inset:0;display:none;align-items:flex-end;justify-content:center;pointer-events:none;background:linear-gradient(transparent 55%,rgba(0,0,0,.75))}
 #story.on{display:flex}
@@ -1067,7 +1068,7 @@ async function startWorld(i,boss=false){G.vs=G.vsNext||null;G.score={me:0,op:0};
   if(NET.role!=='guest')for(let k=0;k<6;k++)spawnMonkey(landNear(0,0,14,34));
   if(G.vs==='com'){makeCom(pick(Object.keys(HEROES).filter(h=>h!==HERO)));COM.pos.set(4,0,3);for(let k=0;k<4;k++)spawnMonkey(landNear(0,0,14,34))}hud();
   if(!G.vs)await story(curW.story);G.playing=true;G.t0=now();$('#ctrl').classList.remove('hidden');if(!MOBILE)hideTouch();
-  msg(G.vs?`⚔️ Sfida! Prendi più scimmie ${G.vs==='com'?'del COM':'del tuo amico'} in 2:30. Colpiscilo per fargli perdere le prede!`:`${curW.e} ${curW.name}: cattura ${curW.goal} scimmie!`,4.5);try{if(MOBILE&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
+  msg(G.vs?`⚔️ Sfida! Prendi più scimmie ${G.vs==='com'?'del COM':'del tuo amico'} in 2:30. Colpiscilo per fargli perdere le prede!`:`${curW.e} ${curW.name}: cattura ${curW.goal} scimmie!`,4.5);}
 function hideTouch(){$('#btns').classList.add('hidden');$('#joyzone').classList.add('hidden');$('#camzone').classList.add('hidden')}
 function overlay(h){$('#ocard').innerHTML=h;$('#overlay').classList.remove('hidden')}
 let MENU_TAB=store.get('tab','storia');

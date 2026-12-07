@@ -56,7 +56,7 @@ table.res tr.me td{color:#ffd23f;font-weight:800}
 p{font-size:13px;line-height:1.45;color:#e4dcff}
 ul{font-size:12.5px;line-height:1.5;color:#e4dcff;padding-left:18px;margin:8px 0}
 #rot{position:fixed;inset:0;z-index:50;background:#1b1230;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:20px}
-@media (orientation:portrait) and (max-width:700px){body.playing #rot{display:flex}}
+
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="speedfx"></div>
@@ -846,7 +846,7 @@ function setupRace(track,list){RACE.track=track;buildTrack(track);clearRace();
   list.forEach((o,i)=>{const k=newKart(o);const g=gridPos(i);k.pos.set(g.x,0,g.z);k.tpos.copy(k.pos);k.h=k.th=g.h;k.ti=g.ti;k.lap=-1;locate(k);RACE.karts.push(k);if(o.local)RACE.me=k});
   RACE.state='count';RACE.cd=3.99;RACE.t0=0;$('#overlay').classList.add('hidden');$('#hud').classList.remove('hidden');$('#ctrl').classList.remove('hidden');if(!MOBILE)$('#steer').classList.add('hidden'),$('#btns').classList.add('hidden');
   document.body.classList.add('playing');updItemHud();const me=RACE.me;cam.pos.copy(me.pos).add(V(-Math.sin(me.h)*9,4,-Math.cos(me.h)*9));SFX.init();lastBeep=4;
-  try{if(MOBILE&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
+  }
 function soloRace(){const list=[{id:'me',name:SEL.name||'Tu',color:SEL.color,driver:SEL.driver,local:true}];const used=new Set([SEL.color]);let c=0;
   for(let i=0;i<SEL.ai;i++){while(used.has(c))c++;used.add(c);list.push({id:'ai'+i,name:'💀 '+AINAMES[i],color:c,driver:4+i%4,ai:true,sim:true,skill:.9+i*.016})}
   // mischia: il giocatore parte in fondo
