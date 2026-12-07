@@ -1173,7 +1173,7 @@ function initPiazza(){
   function fx(p){if(socialFx(p))return;const o=others[p.id];if(!o)return;if(p.t==='wave'){o.a.play('Cheer',false);setTimeout(()=>o.a.play('Idle'),2200)}if(p.t==='dance')o.dance=p.on;
     if(p.t==='say'){const b=o.l.d.querySelector('.bub');b.textContent=p.text;b.classList.remove('hidden');clearTimeout(o.sayT);o.sayT=setTimeout(()=>b.classList.add('hidden'),5000)}}
   function friendMenu(id){const p=S.profiles[id];if(!p)return;sheet(`<div style="display:flex;gap:12px;align-items:center">${avHTML(p,'',true)}<div><h3 style="margin:0">${esc(p.display_name)}</h3><div class="sub">${esc((ROLES.find(r=>r[0]===p.role)||['',''])[1])} · ${esc(S.online[id]&&S.online[id].zone||'Piazza')}</div></div></div>
-    <button class="btn" id="fmChat">💬 Scrivi</button><button class="btn ghost" id="fmGame">🎮 Sfida a Lyra</button><button class="btn ghost" id="fmGo">📍 Raggiungi</button>${rvCrewBtn(id)}${rvSafeMenu(id)}`);
+    <button class="btn" id="fmChat">💬 Scrivi</button><button class="btn ghost" id="fmGame">🎮 Sfida a Lyra</button><button class="btn ghost" id="fmGo">📍 Raggiungi</button>${rvCardBtn(id)}${rvCrewBtn(id)}${rvSafeMenu(id)}`);
     $('#fmChat').onclick=()=>{closeSheet();openDM(id)};
     $('#fmGo').onclick=()=>{closeSheet();const st=S.online[id];if(!st)return;const tw=st.w||'piazza';if(tw.startsWith('casa:')){toast('🏠 '+esc(p.display_name)+' è a casa sua');return}if(tw!==W.id){goWorld(tw,{x:(st.x||0)+1.2,z:(st.z||0)+1.2})}else{me.pos.set((st.x||0)+1.5,0,(st.z||0)+1.5);sendMove(true)}};
     $('#fmGame').onclick=async()=>{closeSheet();const {data}=await sb.rpc('add_contact',{code:p.invite_code});if(data){await sb.from('messages').insert({conversation_id:data.conversation_id,kind:'invite',body:'lyra'});toast('🎮 Sfida inviata a '+esc(p.display_name))}}}
@@ -1540,7 +1540,7 @@ function initPiazza(){
       <button class="btn" id="mgSolo" style="background:#6a9a3a">🐒 Caccia alle scimmie <small style="display:block;font-weight:600;opacity:.8">da solo: trova le 6 scimmiette nascoste in 90 secondi</small></button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="mgBris" style="background:#1f7a4a;color:#fff">🃏 Briscola</button><button class="btn" id="mgScopa" style="background:#1f7a4a;color:#fff">🃏 Scopa</button></div>
       <button class="btn ghost" id="mgX">Chiudi</button>`);
-    $('#mgX').onclick=closeSheet;$('#mgBris').onclick=()=>{closeSheet();briscola()};$('#mgScopa').onclick=()=>{closeSheet();scopa()};$('#mgSolo').onclick=()=>{closeSheet();mgSolo()};
+    $('#mgX').onclick=closeSheet;$('#mgBris').onclick=()=>{const on=Object.keys(S.online||{}).filter(id=>id!==S.me.id);sheet(`<h3 style="margin:0">🃏 Briscola</h3><button class="btn" id="bCom" style="margin:8px 0">🤖 Contro il COM</button>${on.length?'<div class="lbl">Sfida un amico online</div>'+on.map(id=>`<button class="btn ghost" style="margin:4px 0" onclick="rvCardChallenge('${id}')">🟢 ${esc((S.online[id]&&S.online[id].name)||'amico')}</button>`).join(''):'<p class="sub">Nessun amico online adesso.</p>'}<button class="btn ghost" id="bX">Chiudi</button>`);$('#bCom').onclick=()=>{closeSheet();briscola()};$('#bX').onclick=closeSheet};$('#mgScopa').onclick=()=>{closeSheet();scopa()};$('#mgSolo').onclick=()=>{closeSheet();mgSolo()};
     [['#mgHide','hide'],['#mgCops','cops']].forEach(([b,g])=>$(b).onclick=()=>{closeSheet();if(!on.length){toast('Nessun amico in piazza adesso: invitali dalla chat, oppure gioca alla Caccia alle scimmie!',null,4000);return}
       MG.lobby={game:g,host:S.me.id,players:new Set([S.me.id])};mgSend({t:'inv',game:g});mgLobby()})}
   function mgLobby(){const L=MG.lobby;if(!L)return;const n=L.game==='hide'?'🙈 Nascondino':'🚓 Guardie e ladri';
@@ -1663,7 +1663,7 @@ function initPiazza(){
     sheet(`<h3 style="margin:0 0 6px">🎁 Offri da bere</h3>${ids.map(id=>`<div class="shopRow"><span class="ic">🧑</span><b>${esc(S.profiles[id]?S.profiles[id].display_name:'Amico')}</b>${DRINKS.map((d,i)=>`<button class="btn ofB" data-o="${id}|${i}" style="margin-left:4px">${d.ico} ${d.p}</button>`).join('')}</div>`).join('')}<button class="btn ghost" id="ofX" style="margin-top:10px">Chiudi</button>`);
     $('#ofX').onclick=closeSheet;document.querySelectorAll('.ofB').forEach(b=>b.onclick=async()=>{const [id,i]=b.dataset.o.split('|');const d=DRINKS[+i];if((S.me.coins||0)<d.p){toast('Non hai abbastanza monete 🪙');return}await addCoins(-d.p,'· offerto '+d.n);fxSend({t:'offer',to:id,d:+i});closeSheet();toast('🎁 Hai offerto '+d.ico+' '+d.n+'!',null,2500)})}
   function drinkNow(d){if(rvMinor()){toast('🧃 Per te un analcolico alla frutta! (cocktail solo dai 18 anni)',null,2500);return}drunk.lvl=Math.min(4,drunk.lvl+d.l);drunk.until=performance.now()/1000+25+d.l*10;fxSend({t:'drunk',lvl:drunk.lvl})}
-  function socialFx(p){if(isBlocked(p.id))return true;const o=others[p.id];const nm=S.profiles[p.id]?S.profiles[p.id].display_name:'Un amico';
+  function socialFx(p){if(isBlocked(p.id))return true;if(p.t&&String(p.t).startsWith('cg')){try{cgNet(p)}catch(e){}return true}const o=others[p.id];const nm=S.profiles[p.id]?S.profiles[p.id].display_name:'Un amico';
     if(p.t==='mv2'){if(o){o.mv={k:p.k,t:0,f0:null};o.cheerT=performance.now()+1500}return true}
     if(p.t==='cheers'){if(o){o.cheerT=performance.now()+2000}if(W&&W.id==='bar'&&me&&o&&Math.hypot(o.pos.x-me.pos.x,o.pos.z-me.pos.z)<14){toast('🥂 '+esc(nm)+' brinda! Tocca Brindisi per rispondere',null,2500)}return true}
     if(p.t==='drunk'){if(o)o.drunk=p.lvl;return true}
@@ -1970,6 +1970,36 @@ function initPiazza(){
     el.querySelector('#cgInfo').innerHTML=`Mano: tu ${pts[0]} – COM ${pts[1]}<br><small>${why.join(' · ')} · scope ${scope[0]}–${scope[1]}</small><br><b>Totale: ${total[0]} – ${total[1]}</b>${end?(total[0]>total[1]?'<br>🏆 Hai vinto la partita! +25 🪙':'<br>😅 Ha vinto il COM'):''}`;
     if(end&&total[0]>total[1]){addCoins(25,'Scopa');try{addXP(50,'Scopa')}catch(e){}}
     el.querySelector('#cgMe').innerHTML=`<button class="btn" id="cgAg" style="max-width:240px">${end?'Nuova partita':'Prossima mano'}</button>`;el.querySelector('#cgAg').onclick=()=>{el.remove();busy=false;scopa(end?[0,0]:total)}}
+  /* --- Briscola online con un amico: stesso mazzo da un seme comune, si scambiano solo le mosse --- */
+  const CGQ={};let cgWait=null;
+  function seededDeck(seed){const d=[];SUITS.forEach((s,si)=>{for(let v=1;v<=10;v++)d.push({s:si,v,id:si*10+v})});let x=seed%233280||7;const r=()=>{x=(x*9301+49297)%233280;return x/233280};for(let i=d.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+  function cgNet(p){if(p.to!==S.me.id)return;const nm=(S.profiles[p.id]&&S.profiles[p.id].display_name)||(S.online[p.id]&&S.online[p.id].name)||'Un amico';
+    if(p.t==='cgInv'){if(busy){fxSend({t:'cgNo',to:p.id,gid:p.gid});return}sheet(`<h3 style="margin:0">🃏 ${esc(nm)} ti sfida a Briscola!</h3><p class="sub">Partita online uno contro uno.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="ciY">Accetta</button><button class="btn ghost" id="ciN">No grazie</button></div>`);beep();
+      $('#ciY').onclick=()=>{closeSheet();fxSend({t:'cgAcc',to:p.id,gid:p.gid});briscolaOnline(p.gid,p.seed,1,p.id,nm)};$('#ciN').onclick=()=>{closeSheet();fxSend({t:'cgNo',to:p.id,gid:p.gid})};return}
+    if(p.t==='cgAcc'&&cgWait&&cgWait.gid===p.gid){closeSheet();const w=cgWait;cgWait=null;briscolaOnline(w.gid,w.seed,0,p.id,nm);return}
+    if(p.t==='cgNo'&&cgWait&&cgWait.gid===p.gid){cgWait=null;closeSheet();toast('😕 '+esc(nm)+' non può giocare adesso',null,2500);return}
+    if(p.t==='cgMv'){(CGQ[p.gid]=CGQ[p.gid]||[]).push(p.c);const f=CGQ[p.gid].res;if(f){CGQ[p.gid].res=null;f()}}
+    if(p.t==='cgBye'){const q=CGQ[p.gid];if(q){q.bye=1;if(q.res){const f=q.res;q.res=null;f()}}}}
+  window.rvCardChallenge=id=>{closeSheet();const gid=S.me.id.slice(0,4)+Date.now().toString(36);const seed=Math.floor(Math.random()*200000)+1;cgWait={gid,seed};fxSend({t:'cgInv',to:id,gid,seed});
+    sheet(`<h3 style="margin:0">🃏 Invito mandato…</h3><p class="sub">Aspetto che ${esc((S.online[id]&&S.online[id].name)||'il tuo amico')} accetti.</p><button class="btn ghost" id="cwX">Annulla</button>`);$('#cwX').onclick=()=>{cgWait=null;closeSheet()};setTimeout(()=>{if(cgWait&&cgWait.gid===gid){cgWait=null;closeSheet();toast('⏱️ Nessuna risposta',null,2000)}},45000)};
+  window.rvCardBtn=id=>`<button class="btn ghost" style="margin-top:8px" onclick="rvCardChallenge('${id}')">🃏 Sfida a Briscola</button>`;
+  async function briscolaOnline(gid,seed,myI,oppId,oppNm){const el=cgOpen('🃏 Briscola con '+esc(oppNm));CGQ[gid]=CGQ[gid]||[];const Q=CGQ[gid];
+    const D=seededDeck(seed);const H=[[D.pop(),D.pop(),D.pop()],[D.pop(),D.pop(),D.pop()]];const brisc=D.shift();D.push(brisc);D.reverse();const T=brisc.s;let pts=[0,0],lead=seed%2;
+    const mine=H[myI],opp=H[1-myI];el.querySelector('#cgX').addEventListener('click',()=>fxSend({t:'cgBye',to:oppId,gid}));
+    const wins=(a,b)=>{if(a.s===b.s)return BR_RANK[a.v]>BR_RANK[b.v];if(b.s===T)return false;return true};
+    const draw=()=>{el.querySelector('#cgSc').innerHTML=`<span>Tu: <b>${pts[myI]}</b></span><span>Mazzo: ${D.length}</span><span>${esc(oppNm.split(' ')[0])}: <b>${pts[1-myI]}</b></span>`;el.querySelector('#cgCom').innerHTML=opp.map(backHTML).join('');el.querySelector('#cgMe').innerHTML=mine.map((c,i)=>cardHTML(c,'pl',`data-i="${i}"`)).join('')};
+    const pickMine=()=>new Promise(res=>{el.querySelectorAll('#cgMe [data-i]').forEach(b=>b.onclick=()=>res(+b.dataset.i))});
+    const oppMove=()=>new Promise(res=>{const go=()=>{if(Q.bye)return res(null);if(Q.length)return res(Q.shift());Q.res=go};go();setTimeout(()=>{if(Q.res===go){Q.res=null;res(null)}},120000)});
+    while(mine.length||opp.length){if(!el.isConnected)return;draw();el.querySelector('#cgTab').innerHTML=(D.length?cardHTML(brisc,'sm'):'')+'<span style="opacity:.8;font-size:13px">Briscola: '+SUITS[T][1]+' '+SUITS[T][0]+'</span>';let a,b;
+      const playMine=async()=>{el.querySelector('#cgInfo').textContent=a?'Rispondi!':'Tocca a te: gioca una carta';const i=await pickMine();const c=mine.splice(i,1)[0];fxSend({t:'cgMv',to:oppId,gid,c:c.id});return c};
+      const playOpp=async()=>{el.querySelector('#cgInfo').textContent='Gioca '+oppNm.split(' ')[0]+'…';const id=await oppMove();if(id==null)return null;const k=opp.findIndex(c=>c.id===id);return opp.splice(k<0?0:k,1)[0]};
+      if(lead===myI){a=await playMine();draw();el.querySelector('#cgTab').innerHTML=cardHTML(a);b=await playOpp()}else{a=await playOpp();if(a){draw();el.querySelector('#cgTab').innerHTML=cardHTML(a);b=await playMine()}}
+      if(!a||!b){el.querySelector('#cgInfo').textContent='😕 '+oppNm.split(' ')[0]+' ha lasciato la partita';el.querySelector('#cgMe').innerHTML='<button class="btn" id="cgEnd" style="max-width:240px">Esci</button>';el.querySelector('#cgEnd').onclick=()=>{el.remove();busy=false};return}
+      el.querySelector('#cgTab').innerHTML=cardHTML(a)+cardHTML(b);const winner=wins(a,b)?lead:1-lead;const got=(BR_PTS[a.v]||0)+(BR_PTS[b.v]||0);pts[winner]+=got;el.querySelector('#cgInfo').textContent=(winner===myI?'✅ Presa tua':'❌ Presa di '+oppNm.split(' ')[0])+(got?' · +'+got+' punti':'');await wait(1300);
+      lead=winner;if(D.length){const order=[H[winner],H[1-winner]];order.forEach(h=>{if(D.length)h.push(D.pop())})}}
+    draw();const my=pts[myI],th=pts[1-myI];el.querySelector('#cgInfo').innerHTML=my===60?'🤝 Pareggio 60 a 60!':my>60?`🏆 Hai vinto ${my} a ${th}! +30 🪙`:`😅 Ha vinto ${esc(oppNm.split(' ')[0])} ${th} a ${my}`;if(my>60){addCoins(30,'Briscola online');try{addXP(60,'Briscola online')}catch(e){}}
+    el.querySelector('#cgMe').innerHTML='<button class="btn" id="cgEnd" style="max-width:240px">Esci</button>';el.querySelector('#cgEnd').onclick=()=>{el.remove();busy=false};delete CGQ[gid]}
+  window._cg={seededDeck,briscolaOnline:(...a)=>briscolaOnline(...a),cgNet};
   /* ===== Mercato da 1000 oggetti: rarità, cosmetici e varianti ===== */
   const RAR=[{n:'Comune',c:'#b8b8c8',p:[60,180],lv:1},{n:'Raro',c:'#4fa8ff',p:[300,900],lv:3},{n:'Epico',c:'#b06aff',p:[1500,4500],lv:6},{n:'Leggendario',c:'#ffb020',p:[9000,24000],lv:10},{n:'Mitico',c:'#ff4fa0',p:[50000,120000],lv:20}];
   const MATS=[['di Stoffa',0,1],['di Legno',0,1],['d\'Argento',1,.9],['d\'Oro',2,.6],['di Cristallo',3,.4],['di Diamante',3,.3],['Arcobaleno',4,.2],['Cosmico',4,.15]];

@@ -594,6 +594,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120a1c;color:#fff;fon
 } )();
 </script>
 <script src="lib/54aa9c3d83f6.js"></script>
+<script src="assets/fd98dfdcb7ec.js"></script>
+<script src="assets/071dc5a066f0.js"></script>
+<script src="assets/576189bdfc50.js"></script>
 <script src="assets/16768cb2aac5.js"></script>
 <script src="assets/2fda0428de61.js"></script>
 <script src="assets/964d0ff2d51c.js"></script>
@@ -638,7 +641,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120a1c;color:#fff;fon
 <script src="assets/1d3bda5dc7f2.js"></script>
 <script src="assets/05dc63fc17bd.js"></script>
 <script src="assets/5c8974abfa0a.js"></script>
-<script>const ASSETS={"Barbarian":AL["16768cb2aac5"],"Rogue":AL["2fda0428de61"],"Skeleton_Mage":AL["964d0ff2d51c"],"Skeleton_Minion":AL["005d595f8f4c"],"Skeleton_Rogue":AL["15327940a30d"],"Skeleton_Warrior":AL["4b477d82352c"],"arch_gate":AL["c15db736fbb7"],"barrel":AL["db9619cf084a"],"barrel_small":AL["27db9efe8575"],"box_small":AL["1d0beebdf375"],"building_destroyed":AL["96f366d08697"],"cloud_big":AL["e771b0daac15"],"cloud_small":AL["08b2c8d07f44"],"coin":AL["1f01d5b0ef96"],"crate_A_small":AL["77ea409e1cf9"],"crypt":AL["c9323b922667"],"flag_red":AL["96f504415761"],"floor_dirt":AL["d0ae7bb33833"],"floor_foundation_allsides":AL["c99faf59b8c1"],"floor_tile_large":AL["2d9294255f3e"],"grave_A":AL["c49b465b3d6c"],"gravestone":AL["734e095163aa"],"hex_grass":AL["382abd4c34ef"],"hills_A_trees":AL["15ee936a0518"],"lantern_standing":AL["c30e97d0753c"],"mountain_A_grass_trees":AL["3098a80fc438"],"mountain_B_grass":AL["a3717acc0fcd"],"pillar":AL["d6dca84ad0e6"],"pumpkin_orange_jackolantern":AL["e8e131821e6a"],"rock_single_E":AL["fa0aebd6ff3c"],"shrine_candles":AL["af8a1c8474f3"],"skull_candle":AL["05468758a853"],"tent":AL["c69c5b0a4f80"],"torch_lit":AL["203a6756771b"],"tree_dead_large":AL["c63d4c1e6d25"],"tree_dead_medium":AL["025ca49836de"],"tree_single_A":AL["329fc0caaf49"],"tree_single_B":AL["3bd3db9ff889"],"trees_A_large":AL["76fc31e6cdc2"],"trees_A_medium":AL["50869dc21ad5"],"trees_B_large":AL["45a2f5643a90"],"trunk_large_A":AL["1d3bda5dc7f2"],"wall_gated":AL["05dc63fc17bd"],"waterlily_A":AL["5c8974abfa0a"]};</script>
+<script>const ASSETS={"Knight":AL["fd98dfdcb7ec"],"Mage":AL["071dc5a066f0"],"Hooded":AL["576189bdfc50"],"Barbarian":AL["16768cb2aac5"],"Rogue":AL["2fda0428de61"],"Skeleton_Mage":AL["964d0ff2d51c"],"Skeleton_Minion":AL["005d595f8f4c"],"Skeleton_Rogue":AL["15327940a30d"],"Skeleton_Warrior":AL["4b477d82352c"],"arch_gate":AL["c15db736fbb7"],"barrel":AL["db9619cf084a"],"barrel_small":AL["27db9efe8575"],"box_small":AL["1d0beebdf375"],"building_destroyed":AL["96f366d08697"],"cloud_big":AL["e771b0daac15"],"cloud_small":AL["08b2c8d07f44"],"coin":AL["1f01d5b0ef96"],"crate_A_small":AL["77ea409e1cf9"],"crypt":AL["c9323b922667"],"flag_red":AL["96f504415761"],"floor_dirt":AL["d0ae7bb33833"],"floor_foundation_allsides":AL["c99faf59b8c1"],"floor_tile_large":AL["2d9294255f3e"],"grave_A":AL["c49b465b3d6c"],"gravestone":AL["734e095163aa"],"hex_grass":AL["382abd4c34ef"],"hills_A_trees":AL["15ee936a0518"],"lantern_standing":AL["c30e97d0753c"],"mountain_A_grass_trees":AL["3098a80fc438"],"mountain_B_grass":AL["a3717acc0fcd"],"pillar":AL["d6dca84ad0e6"],"pumpkin_orange_jackolantern":AL["e8e131821e6a"],"rock_single_E":AL["fa0aebd6ff3c"],"shrine_candles":AL["af8a1c8474f3"],"skull_candle":AL["05468758a853"],"tent":AL["c69c5b0a4f80"],"torch_lit":AL["203a6756771b"],"tree_dead_large":AL["c63d4c1e6d25"],"tree_dead_medium":AL["025ca49836de"],"tree_single_A":AL["329fc0caaf49"],"tree_single_B":AL["3bd3db9ff889"],"trees_A_large":AL["76fc31e6cdc2"],"trees_A_medium":AL["50869dc21ad5"],"trees_B_large":AL["45a2f5643a90"],"trunk_large_A":AL["1d3bda5dc7f2"],"wall_gated":AL["05dc63fc17bd"],"waterlily_A":AL["5c8974abfa0a"]};</script>
 <script>
 "use strict";
 try{window.createImageBitmap=undefined}catch(e){}
@@ -766,8 +769,14 @@ const G={coins:0,hp:5,maxhp:5,deaths:0,t0:0,check:null,upgraded:false,bossOn:fal
 let P;const input={jump:false,atk:false,shoot:false,dodge:false};
 const cam={yaw:0,pitch:.45,dist:MOBILE?10:8,look:V(),userT:0};
 const cine={on:false,pos:V(),look:V(),from:V(),to:V(),lookFrom:V(),lookTo:V(),t:0,dur:1};
-function setupPlayer(){const a=makeActor('Rogue',1);scene.add(a.root);P=Object.assign(a,{pos:V(),vel:V(),onGround:true,jumps:0,face:Math.PI,state:'move',until:0,inv:0,cool:0,lastGround:0,combo:0,lastAtk:0});
-  P.knife=findNode(a.model,'Knife');P.bow=findNode(a.model,'1H_Crossbow');if(P.bow)P.bow.visible=false;a.play('Idle');try{setupMarker()}catch(e){}}
+const LCH=[['Rogue','🗡️','Lyra'],['Knight','🛡️','Cavaliere'],['Mage','🔮','Maga'],['Barbarian','🪓','Barbaro'],['Hooded','🏹','Ombra']];
+function setupPlayer(){let ch='Rogue';try{ch=localStorage.getItem('lyra_char')||'Rogue'}catch(e){}if(!A[ch])ch='Rogue';const a=makeActor(ch,1);scene.add(a.root);P=Object.assign(a,{pos:V(),vel:V(),onGround:true,jumps:0,face:Math.PI,state:'move',until:0,inv:0,cool:0,lastGround:0,combo:0,lastAtk:0});
+  P.knife=findNode(a.model,'Knife');P.bow=findNode(a.model,'1H_Crossbow');if(ch!=='Rogue'){[...(a.model.children||[])];a.model.traverse(o=>{if(o!==a.model&&/^(Knife|1H_|2H_|Spellbook|Shield|Mug|Staff|Wand|Round_Shield|Rectangle_Shield|Badge_Shield|Spike_Shield)/.test(o.name)&&!o.isBone)o.visible=false});P.knife=attach(a,'Rogue','Knife');P.bow=attach(a,'Rogue','1H_Crossbow')}if(P.bow)P.bow.visible=false;a.play('Idle');try{setupMarker()}catch(e){}}
+function charPicker(){const go=$('#go');if(!go||$('#lch'))return;const d=document.createElement('div');d.id='lch';d.style.cssText='display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;margin:6px 0;overflow-x:auto';
+  const cur=()=>{try{return localStorage.getItem('lyra_char')||'Rogue'}catch(e){return'Rogue'}};
+  const draw=()=>{d.innerHTML=LCH.filter(c=>A[c[0]]).map(c=>`<button data-ch="${c[0]}" style="border:0;border-radius:12px;padding:6px 7px;font:800 11.5px system-ui;white-space:nowrap;cursor:pointer;background:${cur()===c[0]?'#ffd34a':'rgba(255,255,255,.18)'};color:${cur()===c[0]?'#2a1a00':'#fff'}">${c[1]} ${c[2]}</button>`).join('');
+    d.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('lyra_char',b.dataset.ch)}catch(e){}if(P){const pos=P.pos.clone(),f=P.face;scene.remove(P.root);if(P.marker)scene.remove(P.marker);setupPlayer();P.pos.copy(pos);P.face=f;P.root.position.copy(pos)}draw()})};draw();go.after(d)}
+setInterval(charPicker,800);
 const TYPES={minion:{file:'Skeleton_Minion',hp:3,speed:3,reach:1.7,dmg:1,weapon:['Rogue','Knife'],atk:'1H_Melee_Attack_Chop',walk:'Walking_D_Skeletons',scale:1},
   rogue:{file:'Skeleton_Rogue',hp:2,speed:5.2,reach:1.6,dmg:1,weapon:['Rogue','Knife'],atk:'1H_Melee_Attack_Chop',walk:'Running_C',scale:1},
   brute:{file:'Skeleton_Warrior',hp:6,speed:2.6,reach:2.2,dmg:1,weapon:['Barbarian','2H_Axe'],atk:'2H_Melee_Attack_Slice',walk:'Walking_D_Skeletons',scale:1.25},
