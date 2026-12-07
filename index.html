@@ -1106,7 +1106,7 @@ function initPiazza(){
     return W}
   function houseSlot(i){const row=Math.floor(i/6),col=i%6;return{x:-25+col*10,z:-24-row*12}}
   function houses_(){const O=WORLDS.piazza;if(!O)return;houses.forEach(h=>{O.scene.remove(h.o);if(h.deco)O.scene.remove(h.deco);unlabel(h.l);O.cols.splice(O.cols.indexOf(h.c),1);O.doors.splice(O.doors.indexOf(h.d),1)});houses=[];
-    const list=[S.me,...S.contacts];const models=['building_home_A_blue','building_home_B_red','building_home_A_yellow','building_home_B_green'];
+    const list=[S.me,...S.contacts.filter(p=>S.online[p.id])];const models=['building_home_A_blue','building_home_B_red','building_home_A_yellow','building_home_B_green'];
     list.forEach((p,i)=>{const s=houseSlot(i);const hh=p.id===S.me.id?hcfg():(S.online[p.id]&&S.online[p.id].hs)||null;const o=prop(models[hh&&hh.m!=null?hh.m%4:i%4],s.x,0,s.z,0,hh&&hh.lv>=3?7.2:6,O);const deco=houseDeco(O,s,hh);const c={x:s.x,z:s.z-.3,r:2.7};O.cols.push(c);const mine=p.id===S.me.id;
       const d={x:s.x,z:s.z+3.6,r:1.8,to:mine?'casa':null,label:mine?'🏠 Entra in casa tua':null,visit:mine?null:p.id};O.doors.push(d);
       const l=label(`🏠 ${esc(mine?'Casa tua':p.display_name)}`,o,6.6,'friend',mine?null:()=>openDM(p.id),'piazza');houses.push({o,l,c,d,id:p.id,deco})})}
@@ -1265,7 +1265,7 @@ function initPiazza(){
     if(store.get('keyQuest')==='found'&&W.id==='bar'&&Math.hypot(me.pos.x,me.pos.z+5)<3.4){store.set('keyQuest','done');dialog('Bruno il barista',[{t:'Le mie chiavi! Sei un mito. Questa è per te: offre la casa!'}],()=>addCoins(25,'missione del barista'))}
     if(n&&n.visit&&!visited[n.visit]){visited[n.visit]=1;missionDone('visit')}
     if(n===near)return;near=n;const zb=$('#zonebox');if(!n||busy){zb.classList.add('hidden');return}
-    if(n.visit){const p=S.profiles[n.visit];zb.innerHTML=`<h3>🏠 Casa di ${esc(p?p.display_name:'')}</h3><p>${S.online[n.visit]?'🟢 È online adesso':'Ora non è in casa'}</p><button class="btn" id="zAct">💬 Scrivigli</button>`;zb.classList.remove('hidden');$('#zAct').onclick=()=>openDM(n.visit);return}
+    if(n.visit){const p=S.profiles[n.visit];zb.innerHTML=`<h3>🏠 Casa di ${esc(p?p.display_name:'')}</h3><p>${S.online[n.visit]?'🟢 È online adesso':'Ora non è in casa'}</p><div style="display:flex;gap:8px"><button class="btn" id="zAct">💬 Scrivigli</button>${S.online[n.visit]&&S.online[n.visit].hc?'<button class="btn" id="zIn">🏠 Entra</button>':''}</div>`;zb.classList.remove('hidden');$('#zAct').onclick=()=>openDM(n.visit);if($('#zIn'))$('#zIn').onclick=()=>rvVisitHouse(n.visit);return}
     zb.innerHTML=n.soon?`<p style="margin:0;color:var(--ink)">${esc(n.soon)}</p>`:`<button class="btn" id="zAct" style="margin:0">${esc(n.label)}</button>`;zb.classList.remove('hidden');
     if(!n.soon)$('#zAct').onclick=()=>{zb.classList.add('hidden');if(n.href)location.href=n.href;else if(n.to)goWorld(n.to,n.to==='piazza'?(myWorldExit||{x:0,z:8}):{x:0,z:3});else if(n.game==='cups')cupsGame();else if(n.game==='dance')danceGame();else if(n.game==='shop')bigShop();else if(n.game==='mini')miniMenu();else if(n.game==='darts')dartsGame();else if(n.game==='ichest')islandChest(n.i);else if(n.game==='room')goRoom(n.room);else if(n.game==='drinks')drinksMenu();else if(n.diary)diary()}}
   const clock=new THREE.Clock();const v=new THREE.Vector3();
@@ -2753,6 +2753,25 @@ function initPiazza(){
     if(W.id==='piazza')valkSetup()}
   window._rvLove={kiss:v=>kissScene(v),hugScene,strengthTrial,lookEditor,partners,moodGet};
 
+  /* ===== Interfaccia pulita: barra in alto compatta, tasti a sinistra in un menu, visuali (normale, zoom, prima persona), case amici solo se online ===== */
+  (()=>{const st=document.createElement('style');st.textContent='#ptop{gap:5px!important}#ptop .pill{padding:5px 8px!important;font-size:12px!important}#zoneName{max-width:92px;overflow:hidden;text-overflow:ellipsis}#ptop .pill span[style*="width:42px"]{width:24px!important}#lifeCol .pill.more{display:none}#lifeCol.open .pill.more{display:inline-block}#lifeCol .pill.menu{font-size:15px}';document.head.appendChild(st)})();
+  let ui2Menu=null,viewMode='n',viewBtn=null,houseKey='';
+  const VIEWS={n:['🎥','Visuale normale'],z:['🔍','Zoom sul personaggio'],f:['👁️','Prima persona']};
+  function setView(m){if(viewMode==='f'&&me){me.holder.visible=true;if(me.l&&me.l.d)me.l.d.style.visibility=''}if(viewMode!=='f')ui2.prevD=cam.dist;viewMode=m;if(m==='z'){cam.dist=Math.max(2.6,(W.camDist||8)*(window.rvCamK||1)*.42);cam.pitch=.22}else if(m==='n'){cam.dist=(W.camDist||8)*(window.rvCamK||1);cam.focus=null}if(m!=='f')cam.focus=null;if(viewBtn)viewBtn.textContent=VIEWS[m][0];toast(VIEWS[m][0]+' '+VIEWS[m][1],null,1200)}
+  const ui2={prevD:8};
+  function ui2Tick(){if(!W||!me)return;
+    const oc=$('#onlineCount');if(oc&&/ online$/.test(oc.textContent))oc.textContent=oc.textContent.replace(' online','');
+    if(typeof lifeCol!=='undefined'&&lifeCol){if(!ui2Menu){ui2Menu=document.createElement('span');ui2Menu.className='pill menu';ui2Menu.style.pointerEvents='auto';ui2Menu.textContent='☰ Menu';ui2Menu.onclick=()=>{lifeCol.classList.toggle('open');ui2Menu.textContent=lifeCol.classList.contains('open')?'✖ Chiudi':'☰ Menu'};
+        viewBtn=document.createElement('span');viewBtn.className='pill';viewBtn.style.pointerEvents='auto';viewBtn.textContent='🎥';viewBtn.onclick=()=>setView(viewMode==='n'?'z':viewMode==='z'?'f':'n');lifeCol.appendChild(viewBtn);lifeCol.appendChild(ui2Menu)}
+      for(const p of lifeCol.children){if(p===ui2Menu||p===viewBtn)continue;const tx=p.textContent||'';if(/^(📱|📸|🏴|🎨|🤝)/.test(tx)&&!p.classList.contains('more'))p.classList.add('more')}
+      if(lifeCol.lastChild!==ui2Menu)lifeCol.appendChild(ui2Menu)}
+    // prima persona
+    if(viewMode==='f'){if(W.indoor||busy){if(!busy)setView('n');return}const f=me.face||0;const fx=Math.sin(f),fz=Math.cos(f);cam.yaw=f+Math.PI;me.holder.visible=false;if(me.l&&me.l.d)me.l.d.style.visibility='hidden';const h=1.55+(me.veh&&me.veh.seatY?me.veh.seatY*.8:0)+(me.pos.y||0);
+      cam.focus={pos:new THREE.Vector3(me.pos.x+fx*.25,h,me.pos.z+fz*.25),look:new THREE.Vector3(me.pos.x+fx*6,h-.35,me.pos.z+fz*6)}}
+    // case degli amici: solo quelli online
+    if(W.id==='piazza'&&S.contacts){const k=S.contacts.filter(p=>S.online[p.id]).map(p=>p.id).sort().join(',');if(k!==houseKey){houseKey=k;try{houses_()}catch(e){}}}}
+  window._rvUI={setView};
+
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
   const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -2797,7 +2816,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['cosm',dt=>cosmTick(dt)]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['ui2',()=>ui2Tick()],['cosm',dt=>cosmTick(dt)]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
