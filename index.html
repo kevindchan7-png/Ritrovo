@@ -864,7 +864,7 @@ async function playIntro(){const seen=(()=>{try{return localStorage.getItem('rv_
   el.innerHTML=`<canvas></canvas><div class="band b1"><span>${marq}</span></div><div class="band b2"><span>${marq}</span></div><div class="logo">${letters}<div class="tagline">La piazza dove ritrovi i tuoi amici</div></div><div class="tap">Tocca per entrare ✨</div>`;document.body.appendChild(el);
   let done=false,resolveFn;const p=new Promise(r=>resolveFn=r);const finish=()=>{if(done)return;done=true;el.classList.add('out');try{localStorage.setItem('rv_intro_day',new Date().toDateString())}catch(e){}setTimeout(()=>{el.remove();resolveFn()},480)};
   const t0=performance.now();el.addEventListener('pointerdown',()=>{if(performance.now()-t0>700)finish()});
-  if(seen){setTimeout(finish,1500);return p}
+  if(seen){setTimeout(finish,(()=>{try{return sessionStorage.getItem('rv_return')?60:1500}catch(e){return 1500}})());return p}
   setTimeout(finish,9000);
   try{const G=await uiLoad();if(done)return p;const st=uiStage(el.querySelector('canvas'));const {sc,cam,r}=st;uiPedestal(sc,0);
     const keys=['Rogue','Knight','Mage','Barbarian','Rogue_Hooded'];const A=keys.map((k,i)=>{const a=uiActor(G,k,sc);if(!a)return null;const ang=(i-2)*.42;a.h.position.set(Math.sin(ang)*1.7,0,Math.cos(ang)*1.7-1.5);a.h.rotation.y=ang*.3;a.h.scale.setScalar(.9);return a}).filter(Boolean);
@@ -3577,6 +3577,11 @@ function initPiazza(){
       b.onclick=()=>{if(EXB.mode==='game'){exitAbort();try{toast('Sei uscito dal gioco',null,1500)}catch(_){}}else if(EXB.mode==='inside'){exitAbort();try{goWorld('piazza')}catch(_){}}};document.body.appendChild(b);EXB.el=b}
     if(mode!==EXB.mode){EXB.mode=mode;EXB.el.style.display=mode?'':'none';EXB.el.textContent=mode==='game'?'✕ Esci dal gioco':'🚪 Torna in piazza'}}
   window._rvWorld=()=>({W,cam:camera,me});
+  /* ritorno da un gioco: ricompari davanti alla sua porta, non all'inizio */
+  let RV_BACK=null;try{RV_BACK=sessionStorage.getItem('rv_return');sessionStorage.removeItem('rv_return')}catch(_){}
+  function backTick(){if(!RV_BACK||!W||W.id!=='piazza'||!me)return;const k=RV_BACK;RV_BACK=null;let x=null,z=null;
+    if(k==='castello'){x=0;z=-66}else{const d=(W.doors||[]).find(d=>d.href&&d.href.indexOf(k)===0);if(d){const l=Math.hypot(d.x,d.z)||1;x=d.x-d.x/l*4;z=d.z-d.z/l*4}}
+    if(x!==null)setTimeout(()=>{try{PZ._go(x,z)}catch(_){}},300)}
 
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
@@ -3622,7 +3627,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)],['stirpi',dt=>stirpiTick(dt)],['uscita',()=>exitTick()]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)],['stirpi',dt=>stirpiTick(dt)],['uscita',()=>exitTick()],['ritorno',()=>backTick()]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
