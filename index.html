@@ -3369,7 +3369,7 @@ function initPiazza(){
     const rt=mk();const pm=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:rt.texture},sat:{value:1.22},con:{value:1.08},vig:{value:.28}},vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:'uniform sampler2D t;uniform float sat,con,vig;varying vec2 vU;void main(){vec3 c=texture2D(t,vU).rgb;c=pow(max(c,0.),vec3(1./2.2));c=(c-.5)*con+.5;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat);c*=vec3(1.02,1.,.97);vec2 d=vU-.5;c*=1.-vig*dot(d,d)*2.2;gl_FragColor=vec4(clamp(c,0.,1.),1.);}'});
     const ps=new THREE.Scene(),pc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),pm);q.frustumCulled=false;ps.add(q);const sz=new THREE.Vector2();const orig=renderer.render.bind(renderer);
-    renderer.render=(s,c)=>{if(!LKG.on||getLS('rv_gfx','hi')==='lo'||renderer.getRenderTarget()!==null||!W||s!==W.scene)return orig(s,c);renderer.getDrawingBufferSize(sz);if(rt.width!==sz.x||rt.height!==sz.y)rt.setSize(sz.x,sz.y);
+    renderer.render=(s,c)=>{if(window.rvIntroOn&&W&&s===W.scene)return;if(!LKG.on||getLS('rv_gfx','hi')==='lo'||renderer.getRenderTarget()!==null||!W||s!==W.scene)return orig(s,c);renderer.getDrawingBufferSize(sz);if(rt.width!==sz.x||rt.height!==sz.y)rt.setSize(sz.x,sz.y);
       const enc=renderer.outputEncoding;renderer.setRenderTarget(rt);orig(s,c);renderer.setRenderTarget(null);orig(ps,pc)};LKG.rt=rt}catch(e){console.warn('grade',e)}})();
   function lkDome(){const g=new THREE.SphereGeometry(1,32,16);const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sun:{value:new THREE.Vector3(.4,.5,-.75).normalize()},sunC:{value:new THREE.Color(0xfff0c8)}},
     vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -3394,6 +3394,98 @@ function initPiazza(){
     try{if(typeof stPill!=='undefined'&&stPill){const mc=typeof mapC!=='undefined'?mapC:null;stPill.style.top=lkVis(mc)?(mc.getBoundingClientRect().bottom+6)+'px':'calc(env(safe-area-inset-top) + 46px)'}}catch(_){}
     const L=[];try{L.push($('#zonebox'))}catch(_){}try{L.push(vAct)}catch(_){}try{L.push(QS.act)}catch(_){}try{L.push(ui2.cb)}catch(_){}
     let cur=110;for(const el of L){if(!lkVis(el))continue;el.style.bottom=cur+'px';cur+=el.offsetHeight+10}}
+
+  /* ===== INTRO CINEMATOGRAFICA 3D: la storia di Ritrovo con i veri personaggi del gioco ===== */
+  window.rvIntro3D=function(force){return new Promise(res=>{if(window.rvIntroOn)return res();if(!A||!A.Rv_Mage||!CLIPS.Idle)return res(false);window.rvIntroOn=true;
+    const css=`#rvIn{position:fixed;inset:0;z-index:260;background:#000;font-family:Fredoka,system-ui;color:#fff;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .8s}#rvIn canvas{position:absolute;inset:0;width:100%;height:100%}
+#rvIn .bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:2;transition:height 1s}#rvIn .bt{top:0}#rvIn .bb{bottom:0}
+#rvIn .cap{position:absolute;left:6%;right:6%;bottom:calc(9vh + 18px);z-index:3;text-align:center;font:500 18px/1.45 Fredoka,system-ui;text-shadow:0 2px 8px #000,0 0 2px #000;opacity:0;transform:translateY(8px);transition:opacity .7s,transform .7s}
+#rvIn .cap.on{opacity:1;transform:none}#rvIn .who{display:block;font:700 12px Fredoka,system-ui;letter-spacing:.22em;color:#ffd27a;margin-bottom:4px;text-transform:uppercase}
+#rvIn .skip{position:absolute;right:12px;top:calc(9vh + 10px);z-index:4;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:6px 14px;font:600 13px Fredoka,system-ui}
+#rvIn .ttl{position:absolute;left:0;right:0;top:34%;z-index:3;text-align:center;font:700 13vmin Fredoka,system-ui;letter-spacing:.12em;color:#ffe6b0;text-shadow:0 0 30px rgba(255,190,90,.8),0 4px 12px #000;opacity:0;transition:opacity 1.6s}
+#rvIn .go{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(9vh + 24px);z-index:4;border:0;border-radius:16px;padding:14px 26px;font:700 19px Fredoka,system-ui;color:#2a1200;background:linear-gradient(135deg,#ffd23f,#ff7a2a);box-shadow:0 5px 0 rgba(0,0,0,.35);display:none}
+#rvIn .prog{position:absolute;left:0;bottom:0;height:3px;background:#ffd27a;z-index:5;width:0}`;
+    if(!document.getElementById('rvInCss')){const s=document.createElement('style');s.id='rvInCss';s.textContent=css;document.head.appendChild(s)}
+    const el=document.createElement('div');el.id='rvIn';el.innerHTML='<canvas></canvas><div class="bar bt"></div><div class="bar bb"></div><div class="ttl">RITROVO</div><div class="cap"></div><button class="skip">Salta</button><button class="go">Inizia l\'avventura</button><div class="prog"></div>';document.body.appendChild(el);requestAnimationFrame(()=>el.style.opacity=1);
+    const cv=el.querySelector('canvas'),cap=el.querySelector('.cap'),ttl=el.querySelector('.ttl'),go=el.querySelector('.go'),prog=el.querySelector('.prog');
+    let R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){el.remove();window.rvIntroOn=false;return res(false)}
+    R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+    const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(42,1,.1,600);const fog=new THREE.Fog(0x0a0820,30,160);sc.fog=fog;sc.background=new THREE.Color(0x0a0820);
+    const hemi=new THREE.HemisphereLight(0x8a9aff,0x201830,.5);sc.add(hemi);const sun=new THREE.DirectionalLight(0xbfc8ff,.6);sun.position.set(20,40,15);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:120});sc.add(sun);
+    const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{}));const add=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;sc.add(o);return o};
+    // --- set: piazza, fontana, case, lanterne, castello, stelle ---
+    add(new THREE.CircleGeometry(200,48),M(0x3a5a34),0,0,0).rotation.x=-Math.PI/2;add(new THREE.CircleGeometry(16,48),M(0xb8a888),0,.02,0).rotation.x=-Math.PI/2;
+    for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.RingGeometry(3+i*2.6,3.2+i*2.6,48),M(0x8a7a62));r.rotation.x=-Math.PI/2;r.position.y=.03;sc.add(r)}
+    add(new THREE.CylinderGeometry(2.6,2.9,.9,24),M(0xd8d0c0),0,.45,0);const water=add(new THREE.CylinderGeometry(2.3,2.3,.1,24),M(0x4a9ad8,{roughness:.15,emissive:0x0a2a4a}),0,.85,0);add(new THREE.CylinderGeometry(.35,.5,2.4,12),M(0xd8d0c0),0,1.6,0);
+    const roofC=[0xc84a3a,0x3a6ab8,0xd88a2a,0x6a4a8a,0x3a8a5a];const lamps=[];
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.1,r=22+(i%3)*3;const x=Math.cos(a)*r,z=Math.sin(a)*r;const w=4+(i%3),h=4+(i%4)*1.3;const b=add(new THREE.BoxGeometry(w,h,w),M([0xe8dcc0,0xd8c8a8,0xf0e4d0][i%3]),x,h/2,z);b.rotation.y=-a;const rf=add(new THREE.ConeGeometry(w*.85,2.6,4),M(roofC[i%5]),x,h+1.3,z);rf.rotation.y=-a+Math.PI/4;
+      const wn=new THREE.Mesh(new THREE.PlaneGeometry(1,1.3),new THREE.MeshBasicMaterial({color:0xffd27a}));wn.position.set(x-Math.cos(a)*(w/2+.02),h*.55,z-Math.sin(a)*(w/2+.02));wn.lookAt(0,h*.55,0);sc.add(wn);lamps.push(wn)}
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const x=Math.cos(a)*14,z=Math.sin(a)*14;add(new THREE.CylinderGeometry(.08,.1,3.2,8),M(0x2a2a30),x,1.6,z);const g=add(new THREE.SphereGeometry(.32,12,8),new THREE.MeshBasicMaterial({color:0xffc870}),x,3.3,z);lamps.push(g)}
+    const lampL=[];for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffb060,1.2,18);const a=i/4*Math.PI*2+.4;l.position.set(Math.cos(a)*14,3.3,Math.sin(a)*14);sc.add(l);lampL.push(l)}
+    const castle=new THREE.Group();sc.add(castle);castle.position.set(0,0,-70);const cm=M(0x8a8aa8);const cc=M(0x3a4a8a);
+    [[0,26,9],[-14,18,6],[14,18,6],[-24,12,5],[24,12,5]].forEach(([x,h,r])=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r*.55,h,16),cm);t.position.set(x,h/2,0);castle.add(t);const c=new THREE.Mesh(new THREE.ConeGeometry(r*.65,r*1.2,16),cc);c.position.set(x,h+r*.6,0);castle.add(c)});const wall=new THREE.Mesh(new THREE.BoxGeometry(46,9,4),cm);wall.position.y=4.5;castle.add(wall);
+    const stG=new THREE.BufferGeometry();const sp=[];for(let i=0;i<700;i++){const a=Math.random()*Math.PI*2,e=Math.random()*1.2+.1,r=380;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}stG.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));const stars=new THREE.Points(stG,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false,transparent:true}));sc.add(stars);
+    // --- la Corona d'Aurora ---
+    const crown=new THREE.Group();const gold=M(0xffc83a,{metalness:.85,roughness:.25,emissive:0x6a4000});const band=new THREE.Mesh(new THREE.TorusGeometry(1.4,.32,12,32),gold);band.rotation.x=Math.PI/2;crown.add(band);
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const sp2=new THREE.Mesh(new THREE.ConeGeometry(.32,1.1,8),gold);sp2.position.set(Math.cos(a)*1.4,.65,Math.sin(a)*1.4);crown.add(sp2);const gm=new THREE.Mesh(new THREE.OctahedronGeometry(.22),new THREE.MeshBasicMaterial({color:[0xff4a6a,0x4ad8ff,0x6aff8a,0xffe04a,0xc86aff,0xff8a3a][i]}));gm.position.set(Math.cos(a)*1.45,.1,Math.sin(a)*1.45);crown.add(gm)}
+    crown.position.set(0,13,0);sc.add(crown);const crownL=new THREE.PointLight(0xffd88a,0,60);crown.add(crownL);const halo=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),new THREE.MeshBasicMaterial({color:0xffd88a,transparent:true,opacity:0,depthWrite:false,fog:false}));crown.add(halo);
+    const shards=[];for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshBasicMaterial({color:[0xff4a6a,0x4ad8ff,0x6aff8a,0xffe04a,0xc86aff,0xff8a3a][i]}));s.visible=false;const l=new THREE.PointLight(s.material.color.getHex(),1.5,10);s.add(l);const a=i/6*Math.PI*2+.3;s.userData.dir=new THREE.Vector3(Math.cos(a),.35+Math.random()*.25,Math.sin(a));sc.add(s);shards.push(s)}
+    // --- personaggi ---
+    const actors=[];const mk=(file,x,z,ry,tint,s=1)=>{const a=makeActor(file,sc);a.holder.position.set(x,0,z);a.holder.rotation.y=ry;a.holder.scale.setScalar(s);a.holder.traverse(o=>{if(o.isMesh){o.castShadow=true;if(tint!=null){o.material=o.material.clone();o.material.color.multiply(new THREE.Color(tint))}}});actors.push(a);return a};
+    const heroFile=(S.me&&S.me.avatar)||'Rogue';const hero=mk(heroFile,0,40,Math.PI,null);
+    const sage=mk('Mage',-3,6,0,0xd8c8ff);const folk=[['BarbarianBody',0xffd0a0],['Rogue',0xa0d0ff],['KnightBody',0xffffff],['Mage',0xffb0c8],['Rogue',0xc0ffb0],['BarbarianBody',0xd0c0ff],['KnightBody',0xffe0a0]].map(([f,t],i)=>{const a=i/7*Math.PI*2;return mk(f,Math.cos(a)*6.5,Math.sin(a)*6.5,-a-Math.PI/2,t)});
+    const spy=mk('Rogue_Hooded',4,7,Math.PI,0x403848);
+    const king=mk('KnightBody',0,60,0,0x1a1a22,3.2);king.holder.visible=false;const eyeM=new THREE.MeshBasicMaterial({color:0xff2a2a});for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),eyeM);e.position.set(s*.13,1.65,.36);king.holder.add(e)}const kingL=new THREE.PointLight(0xff2a3a,0,30);king.holder.add(kingL);kingL.position.set(0,2,1);
+    const friends=[mk('Rogue',-30,30,0,0xffe0c0),mk('BarbarianBody',30,30,0,0xc0e0ff)];friends.forEach(f=>f.holder.visible=false);
+    // --- regia ---
+    const V=(x,y,z)=>new THREE.Vector3(x,y,z);const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const lerpC=(a,b,k)=>new THREE.Color(a).lerp(new THREE.Color(b),k);
+    const LOOK={night:{bg:0x0a0820,fog:0x0a0820,hemi:.45,sun:.35,sunC:0xa0b0ff,lamp:1.3,win:1},day:{bg:0x8ac8f0,fog:0xb8d8f0,hemi:1.0,sun:1.3,sunC:0xfff0d0,lamp:0,win:.3},dusk:{bg:0xff9a6a,fog:0xd8a080,hemi:.8,sun:1.0,sunC:0xffc890,lamp:.6,win:.8},doom:{bg:0x1a0408,fog:0x2a0810,hemi:.35,sun:.25,sunC:0xff6060,lamp:.3,win:.5},grey:{bg:0x5a6070,fog:0x6a7080,hemi:.6,sun:.5,sunC:0xc0c8d8,lamp:.4,win:.6},dawn:{bg:0xffc8a0,fog:0xffd8c0,hemi:.9,sun:1.2,sunC:0xffe0b0,lamp:.2,win:.4}};
+    let lookA=LOOK.night,lookB=LOOK.night,lookK=1;const setLook=n=>{lookA=curLook();lookB=LOOK[n];lookK=0};const curLook=()=>{const k=ease(Math.min(1,lookK));const o={};for(const p in lookB)o[p]=typeof lookB[p]==='number'&&p!=='bg'&&p!=='fog'&&p!=='sunC'?lookA[p]+(lookB[p]-lookA[p])*k:lerpC(lookA[p],lookB[p],k).getHex();return o};
+    const walk=(a,clip,from,to,k)=>{a.play(clip);a.holder.position.lerpVectors(from,to,k);const d=to.clone().sub(from);if(d.lengthSq()>.01)a.holder.rotation.y=Math.atan2(d.x,d.z)};
+    let flash=0;
+    const SH=[
+      {d:8.5,look:'night',cap:['','C\'è una città dove arriva chi si è perso. Nessuno sa come ci finisce: una notte cammini, e all\'improvviso sei lì. Si chiama Ritrovo.'],
+       cam:[V(30,28,60),V(0,14,48),V(0,4,0),V(0,2,30)],start(){hero.holder.visible=true;crown.visible=false;folk.forEach(f=>f.holder.visible=false);sage.holder.visible=false;spy.holder.visible=false},
+       up(k){walk(hero,'Walking_A',V(0,0,58),V(0,0,34),k)}},
+      {d:9,look:'day',cap:['','Sopra la piazza splendeva la Corona d\'Aurora. Finché brillava, Ritrovo era in festa: musica, luci, e i Quadri del Castello aprivano porte verso mondi incredibili.'],
+       cam:[V(-16,5,18),V(14,7,16),V(0,6,0),V(0,9,0)],start(){crown.visible=true;folk.forEach(f=>{f.holder.visible=true;f.play('Cheer')});hero.holder.visible=false;sage.holder.visible=true;sage.play('Cheer')},
+       up(k,t){crownL.intensity=2.2;halo.material.opacity=.18+Math.sin(t*2)*.05;folk.forEach((f,i)=>{const a=i/7*Math.PI*2+t*.35;f.holder.position.set(Math.cos(a)*6.5,Math.abs(Math.sin(t*4+i))*.25,Math.sin(a)*6.5);f.holder.rotation.y=-a})}},
+      {d:7.5,look:'dusk',cap:['Saggio Ermete','La Corona non dava solo luce. Teneva unita la città… e tutti quelli che ci abitano.'],
+       cam:[V(-1.2,2.2,9.6),V(-1.8,2,8.4),V(-3,1.7,6),V(-3,1.8,6)],start(){sage.holder.position.set(-3,0,6);sage.holder.rotation.y=0;sage.play('Idle')},up(k,t){folk.forEach(f=>f.play('Idle'))}},
+      {d:8,look:'doom',cap:['','Poi, una notte, arrivò il Re Nero.'],
+       cam:[V(0,3,24),V(0,4,22),V(0,6,0),V(0,9,-4)],start(){king.holder.visible=true;king.holder.position.set(0,40,-6);king.play('Jump_Idle');folk.forEach(f=>f.play('Running_A'))},
+       up(k,t){const kk=Math.min(1,k/.45);king.holder.position.y=40*(1-kk*kk);if(kk>=1&&!this.land){this.land=1;king.play('Jump_Land',false);flash=1}kingL.intensity=2.5;
+         folk.forEach((f,i)=>{const a=i/7*Math.PI*2;const r=6.5+k*16;f.holder.position.set(Math.cos(a)*r,0,Math.sin(a)*r);f.holder.rotation.y=Math.atan2(Math.cos(a),Math.sin(a))});if(Math.random()<.02)flash=.8}},
+      {d:8,look:'doom',cap:['Il Re Nero','Ritrovo sarà mia. E nessuno la ritroverà mai più.'],
+       cam:[V(5,1.4,7),V(3.4,1.6,5.2),V(0,4.8,-6),V(0,5.6,-6)],start(){king.holder.position.set(0,0,-6);king.holder.rotation.y=0;king.play('Idle_Combat');folk.forEach(f=>f.holder.visible=false);this.hit=0},
+       up(k){if(k>.55&&!this.hit){this.hit=1;king.play(CLIPS['2H_Melee_Attack_Spin']?'2H_Melee_Attack_Spin':'Unarmed_Melee_Attack_Punch_A',false);flash=1}}},
+      {d:9,look:'doom',cap:['','La Corona andò in frantumi. Sei frammenti volarono lontano, oltre le mura: dai pescatori alle Valchirie, dai funghi alla neve, dall\'oasi fino al nido dei draghi.'],
+       cam:[V(0,14,26),V(0,30,40),V(0,12,0),V(0,10,0)],start(){crown.visible=true;crown.position.set(0,13,0);shards.forEach(s=>{s.visible=true;s.position.copy(crown.position)});this.br=0},
+       up(k,t){if(k>.12&&!this.br){this.br=1;crown.visible=false;flash=1}if(this.br){const kk=(k-.12)/.88;shards.forEach(s=>{const d=s.userData.dir;s.position.set(d.x*kk*120,13+d.y*kk*60-kk*kk*55,d.z*kk*120);s.rotation.x+=.1;s.rotation.y+=.13})}else{crown.rotation.y+=.2;crown.position.x=Math.sin(t*40)*.15}}},
+      {d:9,look:'grey',cap:['','Le stelle del castello si spensero e i mondi dei Quadri impazzirono. E tra gli abitanti, da quella notte, si nasconde una spia del Re Nero.'],
+       cam:[V(-10,2.4,16),V(4,2.2,12),V(-2,1.6,6),V(4,1.6,7)],start(){shards.forEach(s=>s.visible=false);king.holder.visible=false;folk.forEach((f,i)=>{f.holder.visible=true;f.play('Idle');const x=-8+i*2.2;f.holder.position.set(x,0,7+Math.sin(i)*1.2);f.holder.rotation.y=Math.PI*.9});spy.holder.visible=true;spy.holder.position.set(4.6,0,7.4);spy.holder.rotation.y=Math.PI;spy.play('Idle')},
+       up(k){if(k>.7)spy.holder.rotation.y=Math.PI+(k-.7)/.3*2.6}},
+      {d:12,look:'dawn',cap:['Saggio Ermete','Eccoti, finalmente. Non sei arrivato qui per caso. Ritrova i frammenti, riaccendi le stelle… e insieme ci riprenderemo Ritrovo.'],last:1,
+       cam:[V(6,2.4,14),V(3,2.8,10),V(0,1.4,4),V(0,1.6,4)],start(){spy.holder.visible=false;folk.forEach(f=>f.holder.visible=false);hero.holder.visible=true;hero.holder.position.set(0,0,4);hero.holder.rotation.y=Math.PI*.15;hero.play('Idle');sage.holder.visible=true;sage.holder.position.set(-6,0,-2);friends.forEach(f=>f.holder.visible=true);crown.visible=false},
+       up(k,t){walk(sage,k<.45?'Walking_A':'Idle',V(-6,0,-2),V(-1.6,0,3),Math.min(1,k/.45));if(k>=.45)sage.holder.rotation.y=Math.atan2(hero.holder.position.x-sage.holder.position.x,hero.holder.position.z-sage.holder.position.z);
+         walk(friends[0],k<.75?'Running_A':'Cheer',V(-22,0,22),V(-2.4,0,6.4),Math.min(1,k/.75));walk(friends[1],k<.75?'Running_A':'Cheer',V(22,0,22),V(2.6,0,6),Math.min(1,k/.75));if(k>=.75){friends[0].holder.rotation.y=Math.PI*.8;friends[1].holder.rotation.y=-Math.PI*.8;hero.play('Cheer')}}}];
+    let si=-1,st=0,done=false,raf=0;const tot=SH.reduce((a,s)=>a+s.d,0);let elapsedBefore=0;
+    function shot(n){if(n>=SH.length)return finish();si=n;st=0;const s=SH[n];elapsedBefore=SH.slice(0,n).reduce((a,x)=>a+x.d,0);setLook(s.look);s.start&&s.start.call(s);cap.classList.remove('on');setTimeout(()=>{if(si!==n)return;cap.innerHTML=(s.cap[0]?'<span class="who">'+s.cap[0]+'</span>':'')+s.cap[1];cap.classList.add('on')},600);
+      if(s.last){setTimeout(()=>{if(si===n){go.style.display='block'}},s.d*1000-2500)}}
+    function finish(){if(done)return;done=true;try{localStorage.setItem('rv_prologo','1')}catch(_){}el.style.opacity=0;setTimeout(()=>{cancelAnimationFrame(raf);actors.forEach(a=>a.mixer.stopAllAction());R.dispose();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()});el.remove();window.rvIntroOn=false;res(true)},850)}
+    let last=performance.now();
+    function frame(now){if(done)return;raf=requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;st+=dt;const s=SH[si];if(!s)return;const k=Math.min(1,st/s.d),ke=ease(k),t=now/1000;
+      if(st>=s.d&&!s.last){shot(si+1);return}
+      lookK+=dt/1.6;const L=curLook();sc.background.setHex(L.bg);fog.color.setHex(L.fog);hemi.intensity=L.hemi;sun.intensity=L.sun+flash*2.5;sun.color.setHex(L.sunC);lampL.forEach(l=>l.intensity=L.lamp);lamps.forEach(m=>m.material.color.setRGB(1*L.win,.82*L.win,.48*L.win));stars.material.opacity=Math.max(0,1-L.hemi);flash=Math.max(0,flash-dt*3);
+      if(si===1||si===2){crownL.intensity=2.2}else if(si>2)crownL.intensity=0;crown.rotation.y+=dt*.6;water.material.emissiveIntensity=.6+Math.sin(t*3)*.2;
+      const c=s.cam;cam.position.lerpVectors(c[0],c[1],ke);const tg=c[2].clone().lerp(c[3],ke);cam.lookAt(tg);
+      s.up&&s.up.call(s,k,t);actors.forEach(a=>a.mixer.update(dt));
+      prog.style.width=Math.min(100,(elapsedBefore+Math.min(st,s.d))/tot*100)+'%';
+      const w=el.clientWidth,h=el.clientHeight;if(cv.width!==Math.floor(w*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?58:42;cam.updateProjectionMatrix()}
+      R.render(sc,cam)}
+    el.querySelector('.skip').onclick=e=>{e.stopPropagation();finish()};go.onclick=e=>{e.stopPropagation();finish()};
+    el.addEventListener('click',()=>{if(SH[si]&&!SH[si].last)shot(si+1)});
+    shot(0);raf=requestAnimationFrame(frame);window._rvIntro={shot:n=>shot(n),si:()=>si}})};
 
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
