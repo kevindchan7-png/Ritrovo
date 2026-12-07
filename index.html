@@ -2436,7 +2436,7 @@ function initPiazza(){
     <div class="lbl" style="margin-top:10px">Sicurezza</div>
     <div class="setRow"><b>🚫 Utenti bloccati<span class="sub">${b.length?b.map(id=>esc((S.profiles[id]||{}).display_name||'utente')).join(', '):'nessuno'}</span></b>${b.length?'<button class="tgl" id="stUnb">Sblocca tutti</button>':''}</div>
     <p class="sub" style="white-space:normal">Per bloccare o segnalare qualcuno tocca il suo nome in città. Le parolacce nella chat vengono nascoste in automatico.</p>
-    ${Object.keys(window.rvErrs||{}).length?`<p class="sub" style="white-space:normal;color:#ff9a9a">🐞 Errori: ${esc(Object.entries(rvErrs).map(([k,v])=>k+': '+v).join(' · '))}</p>`:''}<p class="sub">Versione: 07/12 09:22</p><button class="btn ghost" id="stOut" style="margin-top:6px">🚪 Esci dall'account</button><button class="btn" id="stX" style="margin-top:8px">Chiudi</button>`);
+    ${Object.keys(window.rvErrs||{}).length?`<p class="sub" style="white-space:normal;color:#ff9a9a">🐞 Errori: ${esc(Object.entries(rvErrs).map(([k,v])=>k+': '+v).join(' · '))}</p>`:''}<p class="sub">Versione: 07/12 09:22</p><button class="btn ghost" id="stOut" style="margin-top:6px">🚪 Esci dall'account</button><button class="btn ghost" id="stDel" style="margin-top:6px;color:#ff9a9a">🗑️ Elimina account</button><p class="sub" style="text-align:center"><a href="/privacy.html" target="_blank" style="color:#bfa8ff">Privacy</a> · <a href="/elimina-account.html" target="_blank" style="color:#bfa8ff">Come eliminare l'account</a></p><button class="btn" id="stX" style="margin-top:8px">Chiudi</button>`);
     $('#stX').onclick=closeSheet;$('#stMap').onclick=()=>{rvToggleMap();openSettings()};
     $('#stMu').onclick=()=>{const mb=$('#musBtn');if(mb)mb.click();else setLS('rv_music',mu?'0':'1');setTimeout(openSettings,60)};
     $('#stGfx').onclick=()=>{setLS('rv_gfx',lo?'hi':'lo');applyGfx();openSettings()};
@@ -2446,6 +2446,8 @@ function initPiazza(){
     $('#stNot').onclick=()=>{try{Notification.requestPermission().then(p=>toast(p==='granted'?'🔔 Notifiche attive':'🔕 Notifiche bloccate dal telefono'))}catch(e){toast('Il tuo browser non supporta le notifiche')}};
     $('#stAge').onclick=()=>askAge(true);
     if($('#stUnb'))$('#stUnb').onclick=()=>{setLS('rv_block_'+UID(),'[]');cloudDirty=true;openSettings()};
+    $('#stDel').onclick=()=>{sheet(`<h3 style="margin:0">🗑️ Eliminare l'account?</h3><p style="white-space:normal">Verranno cancellati profilo, monete, messaggi, contatti e salvataggi entro 30 giorni. <b>Non si può annullare.</b></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ghost" id="dlN">Annulla</button><button class="btn" id="dlY" style="background:#ff4a5a">Elimina</button></div>`);$('#dlN').onclick=openSettings;
+      $('#dlY').onclick=async()=>{try{await sb.from('profiles').update({display_name:'Utente eliminato'}).eq('id',S.me.id)}catch(e){}try{await reportUser(S.me.id,'RICHIESTA DI ELIMINAZIONE ACCOUNT (dall\'utente stesso)')}catch(e){}try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.includes(S.me.id))ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}toast('Richiesta inviata. Il tuo account verrà eliminato entro 30 giorni.',null,4000);setTimeout(async()=>{await sb.auth.signOut();location.reload()},2500)}};
     $('#stOut').onclick=async()=>{await cloudSave(true);await sb.auth.signOut();location.reload()}}
   /* --- camera: non attraversa muri e case --- */
   const rc=new THREE.Raycaster();let occW=null,occ=[],camFr=0,camHit=1e9;
