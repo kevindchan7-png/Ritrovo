@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a5bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ritrovo"><link rel="apple-touch-icon" href="/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
+<script>try{const q=new URLSearchParams(location.search).get('dev');if(q!==null)localStorage.setItem('rv_dev',q==='0'?'0':'1')}catch(e){}window.RV_DEV=(()=>{try{return localStorage.getItem('rv_dev')==='1'}catch(e){return false}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lyra e la Corona d'Aurora</title>
@@ -1461,7 +1462,7 @@ const starsN=()=>Object.keys(starsGet()).length;
 const STAR_MAX=CW.reduce((a,w)=>a+(w.final?1:3),0)+6;
 function starMesh(col=0xffd23f){const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?.38:.9;const x=Math.cos(a)*r,y=-Math.sin(a)*r;i?sh.lineTo(x,y):sh.moveTo(x,y)}sh.closePath();
   const g=new THREE.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:true,bevelThickness:.12,bevelSize:.08,bevelSegments:2});g.center();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.45,metalness:.5,roughness:.25}));const o=new THREE.Group();o.add(m);o.add(sprite(col,3.2));return o}
-function paintTex(w,i){const c=document.createElement('canvas');c.width=256;c.height=320;const g=c.getContext('2d');const L=CWL(w);const got=starsGet();const have=starsN();const open=have>=w.need;
+function paintTex(w,i){const c=document.createElement('canvas');c.width=256;c.height=320;const g=c.getContext('2d');const L=CWL(w);const got=starsGet();const have=RV_DEV?999:starsN();const open=have>=w.need;
   const gr=g.createLinearGradient(0,0,0,320);gr.addColorStop(0,w.c);gr.addColorStop(1,'#1a1030');g.fillStyle=gr;g.fillRect(0,0,256,320);g.font='120px serif';g.textAlign='center';g.fillText(open?w.ico:'🔒',128,150);
   g.fillStyle='#fff';g.font='bold 22px system-ui';g.fillText(open?(L?L.name:''):'Servono '+w.need+' ⭐',128,215);const n=w.final?1:3;let s='';for(let k=0;k<n;k++)s+=got[i+'_'+k]?'⭐':'☆';g.font='34px serif';g.fillText(s,128,270);return new THREE.CanvasTexture(c)}
 const HUB={name:'Castello delle Stelle',sub:'ENTRA IN UN QUADRO',sky:[0x4f9fe8,0xffd9b8,0x7ab8e8],fog:[0xe8d8c0,40,140],hemi:[0xfff0e0,0x5a3a2a,.6],sun:[0xfff0d0,.45],stars:0,moon:0,root:65.4,exposure:.72,intro:[],
@@ -1494,7 +1495,7 @@ const HUB={name:'Castello delle Stelle',sub:'ENTRA IN UN QUADRO',sky:[0x4f9fe8,0
     for(const x of[-17,-12,-7,7,12,17]){add(new THREE.CylinderGeometry(.12,.12,1.1,8),M(0xf4ecdc),x,UP+.55,-19.2)}add(new THREE.BoxGeometry(12,.2,.25),gold,-11.5,UP+1.15,-19.2);add(new THREE.BoxGeometry(12,.2,.25),gold,11.5,UP+1.15,-19.2);
     solid(-18,-5.4,-19.4,-19,UP+1.2,1.2);solid(5.4,18,-19.4,-19,UP+1.2,1.2);
     // porta a stelle in cima alle scale
-    const NEED=9;W.starDoor=null;if(starsN()<NEED){const p=solid(-5,5,-19.2,-18.6,UP+8,9);const d=new THREE.Group();d.position.set(0,UP,-18.9);const dd=new THREE.Mesh(new THREE.BoxGeometry(4,6,.3),M(0x7a4a2a));dd.position.y=3;d.add(dd);const fr=new THREE.Mesh(new THREE.TorusGeometry(2.2,.18,8,24,Math.PI),gold);fr.position.y=6;d.add(fr);const ss=starMesh();ss.scale.setScalar(.8);ss.position.set(0,4.2,.3);d.add(ss);
+    const NEED=9;W.starDoor=null;if(!RV_DEV&&starsN()<NEED){const p=solid(-5,5,-19.2,-18.6,UP+8,9);const d=new THREE.Group();d.position.set(0,UP,-18.9);const dd=new THREE.Mesh(new THREE.BoxGeometry(4,6,.3),M(0x7a4a2a));dd.position.y=3;d.add(dd);const fr=new THREE.Mesh(new THREE.TorusGeometry(2.2,.18,8,24,Math.PI),gold);fr.position.y=6;d.add(fr);const ss=starMesh();ss.scale.setScalar(.8);ss.position.set(0,4.2,.3);d.add(ss);
       const t=tex(256,64,(g)=>{g.fillStyle='#2a1a10';g.fillRect(0,0,256,64);g.fillStyle='#ffd23f';g.font='bold 44px system-ui';g.textAlign='center';g.fillText('⭐ '+NEED,128,48)});const lab=new THREE.Mesh(new THREE.PlaneGeometry(2,.5),new THREE.MeshBasicMaterial({map:t}));lab.position.set(0,2.6,.2);d.add(lab);LG.add(d);W.starDoor={p,d,need:NEED}}
     // quadri alle pareti: 4 al piano terra (pareti laterali), 3 al piano di sopra (parete di fondo)
     const spots=[[X0+.3,3.2,6,Math.PI/2],[X1-.3,3.2,6,-Math.PI/2],[X0+.3,3.2,-4,Math.PI/2],[X1-.3,3.2,-4,-Math.PI/2],[0,UP+3.6,Z0+.3,0],[-6.6,3.2,Z1-.3,Math.PI]];
@@ -1525,7 +1526,7 @@ async function castleStar(){if(!G.castle||G.castle.hub||G.castle.done)return;G.c
   const opened=CW.find(w=>w.need===starsN());if(nuova&&opened)setTimeout(()=>msg('🔓 Un nuovo quadro si è aperto: '+opened.ico+' '+CWL(opened).name+'!',5),2800)}
 function castleTick(dt,t){if(!G.castle)return;if(G.castle.hub){if(W.hubStar)W.hubStar.rotation.y+=dt;if(!W.paints||G.busy)return;if(W.starDoor&&starsN()>=W.starDoor.need&&!W.starDoor.open){W.starDoor.open=1;W.starDoor.p.dead=true;const d0=W.starDoor.d;const t0=now();const st=()=>{const k=Math.min(1,(now()-t0)/1.2);d0.position.y=5.2-k*6.5;if(k<1)requestAnimationFrame(st)};st();msg('🔓 La porta a stelle si apre! Sali al piano di sopra',4)}
   if(W.starDoor&&!W.starDoor.open&&Math.hypot(P.pos.x,P.pos.z+17.5)<3&&!W.starDoor.warn){W.starDoor.warn=1;msg('⭐ Servono '+W.starDoor.need+' stelle per aprire questa porta (ne hai '+starsN()+')',3);setTimeout(()=>{if(W.starDoor)W.starDoor.warn=0},4000)}
-  for(const p of W.paints){const d=Math.hypot(P.pos.x-p.g.position.x,P.pos.z-p.g.position.z)+Math.abs(P.pos.y-p.g.position.y)*.6;if(d<3){if(p.near)continue;p.near=1;if(starsN()<p.w.need){msg('🔒 Servono '+p.w.need+' stelle per questo quadro (ne hai '+starsN()+')',3)}else missionMenu(p)}else p.near=0}return}
+  for(const p of W.paints){const d=Math.hypot(P.pos.x-p.g.position.x,P.pos.z-p.g.position.z)+Math.abs(P.pos.y-p.g.position.y)*.6;if(d<3){if(p.near)continue;p.near=1;if(!RV_DEV&&starsN()<p.w.need){msg('🔒 Servono '+p.w.need+' stelle per questo quadro (ne hai '+starsN()+')',3)}else missionMenu(p)}else p.near=0}return}
   for(const g of W.geysers||[]){const k=1+Math.sin(t*6+g.x)*.15;g.col.scale.set(k,1+Math.sin(t*4+g.z)*.25,k);if(P.state!=='dead'&&P.onGround&&Math.abs(P.pos.y-g.top)<.35&&Math.hypot(P.pos.x-g.x,P.pos.z-g.z)<1.5){P.vel.y=g.pow;P.onGround=false;P.jumps=1;P.lastGround=-9;P.pos.y+=.05;SFX.dj&&SFX.dj();burst(V(g.x,g.top+.6,g.z),0xffc060,18,6,.8);if(!W.gHint){W.gHint=1;msg('💨 Wooosh! In aria puoi ancora muoverti e fare il doppio salto',3)}}}
   for(const e of W.embers||[]){e.s.position.y+=dt*e.sp;e.s.position.x+=Math.sin(t+e.ph)*dt*.6;if(e.s.position.y>34)e.s.position.y=-1.5}
   for(const m of W.smoke||[]){m.s.position.y+=dt*m.sp;if(m.s.position.y>(m.top||m.base+12))m.s.position.y=m.base}
@@ -1610,7 +1611,7 @@ function coopMenu(){overlay(`<h1>👥 IN DUE</h1><div class="sub">GIOCATE LA STO
   $('#cJoin').onclick=()=>coopJoin($('#cCode').value.trim().toUpperCase())}
 async function coopJoin(c){if(!/^[A-Z]{4}$/.test(c))return;SFX.init();overlay(`<h1>👥 IN DUE</h1><p>Entro nella stanza <b>${c}</b>…</p>`);if(!await netConnect(c,'guest')){netLeave();overlay(`<h1>👥 IN DUE</h1><p>Non riesco a entrare nella stanza ${c}.</p><button class="btn" onclick="location.href=location.pathname">Indietro</button>`);return}
   overlay(`<h1>👥 IN DUE</h1><p>Stanza <b>${c}</b> · ✅ connesso!</p><p>Aspetta che il tuo amico scelga il livello e dia il via.</p><button class="btn alt" onclick="location.href=location.pathname">Esci</button>`)}
-function coopLobby(){const best=(()=>{try{return Math.max(+localStorage.getItem('lyra_best')||0)}catch(e){return 0}})();
+function coopLobby(){const best=RV_DEV?LEVELS.length-1:(()=>{try{return Math.max(+localStorage.getItem('lyra_best')||0)}catch(e){return 0}})();
   overlay(`<h1>👥 IN DUE</h1><div id="coopL"></div><p>Stanza <b style="font-size:26px;letter-spacing:.1em">${NET.code}</b></p><p>${NET.peer?'✅ Il tuo amico è entrato! Scegli il livello:':'Manda il codice al tuo amico. Quando entra, scegli il livello.'}</p>
    <button class="btn" id="cShare" style="background:#25d366;color:#fff">👥 Invita amici</button>${NET.peer?`<div class="lvgrid">${LEVELS.map((L,i)=>`<button class="lv ${i<=best?'':'lk'}" data-cl="${i}" ${i<=best?'':'disabled'}>${i<=best?i+1:'🔒'}</button>`).join('')}</div>`:''}<button class="btn alt" onclick="location.href=location.pathname">Esci</button>`);
   $('#cShare').onclick=()=>{const u=location.origin+location.pathname+'?stanza='+NET.code,txt='Giochiamo insieme alla Storia di Lyra! Entra qui: '+u;if(window.rvInvite)rvInvite('lyra',NET.code,txt);else{if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)}};
@@ -1618,7 +1619,7 @@ function coopLobby(){const best=(()=>{try{return Math.max(+localStorage.getItem(
 
 (async function(){
   try{await loadAll();setupPlayer();resetWorld();buildLevel(0);
-    const sv=loadProgress();const best=(()=>{try{return Math.max(+localStorage.getItem('lyra_best')||0,sv?sv.lvl:0)}catch(e){return 0}})();
+    const sv=loadProgress();const best=RV_DEV?LEVELS.length-1:(()=>{try{return Math.max(+localStorage.getItem('lyra_best')||0,sv?sv.lvl:0)}catch(e){return 0}})();
     overlay(`<h1>LYRA</h1><div class="sub">E LA CORONA D'AURORA</div>
      <p>Un'avventura in <b>20 livelli</b>: valli, cripte, cimiteri, ghiacciai e forge di lava. Ogni 5 livelli un boss custodisce un frammento della Corona. I mostri diventano sempre più forti!</p>
      <ul><li><b>Salta</b> due volte per il doppio salto</li><li><b>👊 Colpo</b> tre volte di fila: pugnale, pugno, calcio</li><li><b>🌀 Rotola</b> con la capriola per evitare i colpi</li><li><b>🏹 Spara</b>: la balestra mira da sola</li><li>Spendi le monete da mercanti e forge per i potenziamenti</li><li>Se finisci i cuori, il livello ricomincia</li></ul>

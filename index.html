@@ -1272,7 +1272,7 @@ function initPiazza(){
   const clock=new THREE.Clock();const v=new THREE.Vector3();
   /* ===== Mondo tondo, isole nel cielo, mercato, mezzi e cani ===== */
   const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-  const isKevin=()=>/kevin/i.test(S.me&&S.me.display_name||'');
+  const isKevin=()=>{const k=/kevin/i.test(S.me&&S.me.display_name||'');if(k&&!window.__rvDev){window.__rvDev=1;try{localStorage.setItem('rv_dev','1')}catch(e){}}return k};
   const SHOP=[
     {id:'bici',cat:'Mezzi',ico:'🚲',name:'Bici',price:40,spd:10},
     {id:'scooter',cat:'Mezzi',ico:'🛵',name:'Scooter',price:90,spd:13},

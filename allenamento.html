@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<script>try{const q=new URLSearchParams(location.search).get('dev');if(q!==null)localStorage.setItem('rv_dev',q==='0'?'0':'1')}catch(e){}window.RV_DEV=(()=>{try{return localStorage.getItem('rv_dev')==='1'}catch(e){return false}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sala Bianca · Torre del Cielo</title>
@@ -656,7 +657,7 @@ const ATK={
 const WEAPONS=[{id:'pugni',name:'Pugni',ico:'👊',dmg:1,rng:0},{id:'fuoco',name:'Spada di fuoco',ico:'🔥',col:0xff5a1f,dmg:1.25,rng:.55},{id:'ghiaccio',name:'Lama di ghiaccio',ico:'❄️',col:0x6fd6ff,dmg:1.1,rng:.5,stun:1.5},{id:'fulmine',name:'Lancia fulmine',ico:'⚡',col:0xffd630,dmg:1.1,rng:1}];
 
 const INV=(()=>{try{return JSON.parse(localStorage.getItem('rv_inv')||'{}')||{}}catch(e){return {}}})();
-const owns=id=>id==='pugni'||!!INV[id];
+const owns=id=>RV_DEV||id==='pugni'||!!INV[id];
 const MYPET=(()=>{try{const p=localStorage.getItem('rv_pet');return p&&INV[p]?p:null}catch(e){return null}})();
 function petMesh(id){const g=new THREE.Group();const wolf=id==='lupo';const fur=new THREE.MeshStandardMaterial({color:wolf?0x8d939e:0xd09050,roughness:.85}),dark=new THREE.MeshStandardMaterial({color:wolf?0x4a4f5a:0x6b4426,roughness:.85}),blk=new THREE.MeshBasicMaterial({color:0x111111}),wht=new THREE.MeshStandardMaterial({color:0xfff6ea,roughness:.9});
     const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o};
