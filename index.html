@@ -3292,6 +3292,73 @@ function initPiazza(){
 
 $('#pickBtn').onclick=async()=>{if(!S.me)return;const sel=await openPicker(S.me.avatar,S.me.color);await saveMe({avatar:sel.avatar,color:sel.color})};
 try{$('#shareLink').onclick=()=>{const u=location.origin+'/?add='+(S.me&&S.me.invite_code||''),t='Vieni su Ritrovo con me! Entra qui: '+u;if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);toast('📋 Link copiato')}}}catch(e){}
+/* ================= PROLOGO: la storia di Ritrovo (scene animate, una volta per utente, rivedibile dal Menu) ================= */
+(function(){
+  const css=`#prol{position:fixed;inset:0;z-index:250;overflow:hidden;background:#05030c;font-family:"Fredoka",system-ui;color:#fff;user-select:none;-webkit-user-select:none}
+#prol .sc{position:absolute;inset:0;opacity:0;transition:opacity 1s}#prol .sc.on{opacity:1}
+#prol .sky{position:absolute;inset:0}
+#prol .st{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 25%,#fff,transparent),radial-gradient(1px 1px at 75% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 30%,#fff,transparent),radial-gradient(1px 1px at 20% 40%,#fff,transparent),radial-gradient(1px 1px at 65% 42%,#fff,transparent),radial-gradient(1.2px 1.2px at 42% 14%,#fff,transparent);animation:pTw 3s ease-in-out infinite alternate}
+#prol .city{position:absolute;left:-5%;right:-5%;bottom:24%;height:30%;background:linear-gradient(#1a1030,#0a0618);clip-path:polygon(0 100%,0 55%,6% 55%,6% 35%,11% 35%,11% 50%,16% 50%,16% 20%,19% 12%,22% 20%,22% 45%,28% 45%,28% 30%,34% 30%,34% 52%,40% 52%,40% 8%,44% 0,48% 8%,48% 40%,55% 40%,55% 25%,61% 25%,61% 48%,67% 48%,67% 18%,72% 18%,72% 42%,79% 42%,79% 28%,85% 28%,85% 50%,92% 50%,92% 33%,100% 33%,100% 100%)}
+#prol .win{position:absolute;left:0;right:0;bottom:24%;height:30%;background-image:radial-gradient(2px 3px at 8% 70%,#ffd27a,transparent),radial-gradient(2px 3px at 18% 45%,#ffd27a,transparent),radial-gradient(2px 3px at 31% 60%,#ffd27a,transparent),radial-gradient(2px 3px at 44% 30%,#ffd27a,transparent),radial-gradient(2px 3px at 57% 55%,#ffd27a,transparent),radial-gradient(2px 3px at 69% 40%,#ffd27a,transparent),radial-gradient(2px 3px at 81% 62%,#ffd27a,transparent),radial-gradient(2px 3px at 90% 48%,#ffd27a,transparent);animation:pTw 2s ease-in-out infinite alternate}
+#prol .ground{position:absolute;left:0;right:0;bottom:0;height:25%;background:linear-gradient(#140c26,#05030c)}
+#prol .e{position:absolute;transform:translate(-50%,-50%);line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+#prol .glow{position:absolute;border-radius:50%;transform:translate(-50%,-50%);filter:blur(18px);opacity:.75}
+#prol .fl{animation:pFl 3.4s ease-in-out infinite}#prol .sh{animation:pSh .25s linear infinite}#prol .sp{animation:pSp 6s linear infinite}#prol .pu{animation:pPu 1.6s ease-in-out infinite}
+#prol .zoom{animation:pZo 9s ease-out forwards}
+#prol .frag{animation:pFr 2.6s cubic-bezier(.2,.7,.3,1) forwards}
+#prol .flash{position:absolute;inset:0;background:#fff;opacity:0;animation:pFa 4s 1.2s}
+#prol .box{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 70px);max-width:640px;margin:0 auto;background:rgba(12,8,28,.78);border:1px solid rgba(255,220,160,.3);border-radius:18px;padding:14px 18px;font:500 19px/1.4 "Fredoka",system-ui;min-height:96px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:5}
+#prol .box b{color:#ffd23f}
+#prol .ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 26px);text-align:center;font:700 13px "Fredoka",system-ui;letter-spacing:.3em;color:#ffd9a0;opacity:.85;z-index:5}
+#prol .nav{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;gap:7px;z-index:5}#prol .nav i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}#prol .nav i.on{background:#ffd23f}
+#prol .skip{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:6;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:#fff;border-radius:999px;padding:7px 14px;font:600 14px "Fredoka",system-ui}
+#prol .tap{position:absolute;right:22px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:6;font-size:14px;opacity:.7;animation:pPu 1.2s infinite}
+#prol .go{display:block;margin:12px auto 0;border:0;border-radius:14px;padding:12px 22px;font:700 18px "Fredoka",system-ui;color:#2a1200;background:linear-gradient(135deg,#ffd23f,#ff7a2a);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+@keyframes pTw{from{opacity:.55}to{opacity:1}}@keyframes pFl{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-62%)}}@keyframes pSh{0%{transform:translate(-50%,-50%) rotate(-3deg)}50%{transform:translate(-48%,-52%) rotate(3deg)}100%{transform:translate(-50%,-50%) rotate(-3deg)}}
+@keyframes pSp{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes pPu{0%,100%{opacity:.55}50%{opacity:1}}@keyframes pZo{from{transform:scale(1.15)}to{transform:scale(1)}}
+@keyframes pFr{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1) rotate(var(--r));opacity:1}}
+@keyframes pFa{0%,100%{opacity:0}4%{opacity:.9}10%{opacity:0}14%{opacity:.6}20%{opacity:0}}`;
+  const E=(ch,x,y,s,cls='',extra='')=>`<div class="e ${cls}" style="left:${x}%;top:${y}%;font-size:${s}vmin;${extra}">${ch}</div>`;
+  const GL=(x,y,w,c)=>`<div class="glow" style="left:${x}%;top:${y}%;width:${w}vmin;height:${w}vmin;background:${c}"></div>`;
+  const NIGHT='linear-gradient(#0a0620,#2a1a5e 55%,#5a2a6e)';
+  const city=(dark)=>`<div class="st"></div><div class="city"></div>${dark?'':'<div class="win"></div>'}<div class="ground"></div>`;
+  const SC=[
+    {t:'RITROVO',sky:NIGHT,art:()=>city()+GL(50,22,46,'#ffd27a')+E('🌙',80,14,10,'fl')+E('🧳',30,70,8,'fl')+E('🏮',62,62,6,'pu'),
+     txt:'C\'è una città dove arriva chi si è perso. Nessuno sa come ci finisce: una mattina apri gli occhi e sei lì, in piazza. Si chiama <b>Ritrovo</b>.'},
+    {t:'LA CORONA D\'AURORA',sky:'linear-gradient(#1a0c40,#6a3aa0 50%,#ff9a5a)',art:()=>city()+GL(50,26,60,'#ffe08a')+E('👑',50,26,24,'fl')+E('✨',30,18,7,'pu')+E('✨',70,20,6,'pu')+E('🏰',50,58,16),
+     txt:'Sopra la piazza brillava la <b>Corona d\'Aurora</b>. La sua luce teneva accese le case, la musica, le feste… e i <b>Quadri del Castello delle Stelle</b>: porte magiche verso mondi incredibili.'},
+    {t:'IL RE NERO',sky:'linear-gradient(#000,#1a0a1a 60%,#3a0a1a)',art:()=>city(1)+'<div class="flash"></div>'+GL(50,40,50,'#8a0a2a')+E('🦹',50,40,26,'sh')+E('⚡',22,18,10,'pu')+E('⚡',80,24,8,'pu'),
+     txt:'Una notte arrivò il <b>Re Nero</b>. Voleva Ritrovo tutta per sé. Strappò la Corona dal cielo e la spaccò in <b>sei frammenti</b>.'},
+    {t:'I SEI FRAMMENTI',sky:'linear-gradient(#0a0418,#2a0a3a 60%,#4a1a2a)',art:()=>city(1)+[[-38,-20,-40],[36,-24,50],[-30,22,-90],[40,20,120],[-6,-34,20],[8,30,-60]].map(([dx,dy,r],i)=>E('💎',50,40,9,'frag',`--dx:${dx}vw;--dy:${dy}vh;--r:${r}deg;animation-delay:${i*.12}s`)).join('')+E('👑',50,40,12,'sh','opacity:.35'),
+     txt:'I frammenti volarono lontano, nei villaggi fuori dalle mura: il borgo dei pescatori, la rocca delle Valchirie, il paese dei funghi, la neve, l\'oasi, il nido dei draghi.'},
+    {t:'I QUADRI IMPAZZISCONO',sky:'linear-gradient(#2a1a10,#6a3a20 55%,#ff7a3a)',art:()=>GL(50,45,70,'#ff8a3a')+E('🖼️',22,30,16,'sh')+E('🖼️',78,30,16,'sh')+E('🌋',50,52,22,'fl')+E('🍳',20,64,9,'sp')+E('🧸',80,64,9,'fl')+E('🕰️',34,16,8,'sp')+E('🛁',66,16,8,'fl')+'<div class="ground" style="height:18%;background:linear-gradient(#3a1a10,#0a0404)"></div>',
+     txt:'Senza la Corona le stelle del castello si spensero e i mondi dei quadri impazzirono: cucine giganti, giocattoli vivi, orologi che mordono, <b>vulcani che ruggiscono</b>.'},
+    {t:'CAOS IN CITTÀ',sky:'linear-gradient(#0a1a10,#1a3a2a 55%,#3a6a3a)',art:()=>city()+E('🐒',24,50,12,'fl')+E('🐒',70,42,10,'sh')+E('🍌',48,30,7,'sp')+E('🕵️',82,70,11,'pu','opacity:.85')+E('❓',88,56,6,'pu'),
+     txt:'Anche in città scoppiò il caos: le <b>scimmie</b> del parco scapparono ovunque… e una <b>spia del Re Nero</b> si nascose tra gli abitanti. Nessuno sa chi sia il traditore.'},
+    {t:'I GUARDIANI',sky:'linear-gradient(#0a1a40,#3a6ac8 55%,#9ad0ff)',art:()=>GL(50,40,60,'#bfe0ff')+E('🗼',50,40,24)+E('⚔️',24,58,10,'sh')+E('🏎️',76,62,10,'fl')+E('⚽',30,28,7,'sp')+E('🏆',72,24,8,'fl'),
+     txt:'Gli abitanti non si arrendono: si allenano nella <b>Torre del Cielo</b>, corrono il <b>Gran Premio</b>, giocano a calcio nella giungla. Ogni sfida vinta rende Ritrovo più forte.'},
+    {t:'E POI SEI ARRIVATO TU',sky:'linear-gradient(#1a0c40,#7a3aa0 45%,#ffb05a)',art:()=>city()+GL(50,52,46,'#ffd23f')+E('🧑',50,56,18,'fl')+E('🧑‍🤝‍🧑',24,66,9,'fl')+E('🧙',78,64,11,'pu')+E('⭐',50,22,10,'sp'),
+     txt:'Poi sei arrivato tu. Con gli altri <b>Ritrovati</b> — i tuoi amici — puoi riprendere i frammenti, riaccendere le stelle e affrontare il Re Nero nel suo castello. <b>Il Saggio Ermete ti aspetta in piazza.</b>',last:1}];
+  let busy=false;
+  window.rvPrologue=function(force){return new Promise(res=>{if(busy)return res();busy=true;
+    if(!document.getElementById('prolCss')){const s=document.createElement('style');s.id='prolCss';s.textContent=css;document.head.appendChild(s)}
+    const el=document.createElement('div');el.id='prol';el.innerHTML=SC.map((s,i)=>`<div class="sc" data-i="${i}"><div class="sky zoom" style="background:${s.sky}"></div><div class="zoom" style="position:absolute;inset:0">${s.art()}</div></div>`).join('')+
+      `<div class="ttl"></div><div class="box"></div><div class="tap">tocca ▶</div><button class="skip">Salta ⏭</button><div class="nav">${SC.map(()=>'<i></i>').join('')}</div>`;
+    document.body.appendChild(el);let i=-1,typing=null,auto=null,full='';
+    const scs=[...el.querySelectorAll('.sc')],dots=[...el.querySelectorAll('.nav i')],box=el.querySelector('.box'),ttl=el.querySelector('.ttl');
+    const end=()=>{clearInterval(typing);clearTimeout(auto);el.style.transition='opacity .6s';el.style.opacity=0;try{localStorage.setItem('rv_prologo','1')}catch(e){}setTimeout(()=>{el.remove();busy=false;res()},620)};
+    const show=n=>{if(n>=SC.length)return end();i=n;scs.forEach((s,k)=>{s.classList.toggle('on',k===n);if(k===n){const z=s.querySelectorAll('.zoom,.frag,.flash');z.forEach(o=>{o.style.animation='none';void o.offsetWidth;o.style.animation=''})}});dots.forEach((d,k)=>d.classList.toggle('on',k===n));
+      ttl.textContent=SC[n].t;full=SC[n].txt;clearInterval(typing);clearTimeout(auto);const plain=full.replace(/<[^>]+>/g,'');let c=0;box.innerHTML='';
+      typing=setInterval(()=>{c+=2;if(c>=plain.length){clearInterval(typing);typing=null;box.innerHTML=full+(SC[n].last?'<button class="go">🌟 Inizia l\'avventura</button>':'');const g=box.querySelector('.go');if(g)g.onclick=e=>{e.stopPropagation();end()};if(!SC[n].last)auto=setTimeout(()=>show(n+1),5200);return}box.textContent=plain.slice(0,c)},28)};
+    el.addEventListener('click',e=>{if(e.target.closest('.skip')){end();return}if(e.target.closest('.go'))return;if(typing){clearInterval(typing);typing=null;box.innerHTML=full+(SC[i].last?'<button class="go">🌟 Inizia l\'avventura</button>':'');const g=box.querySelector('.go');if(g)g.onclick=ev=>{ev.stopPropagation();end()};if(!SC[i].last)auto=setTimeout(()=>show(i+1),5200);return}if(!SC[i].last)show(i+1)});
+    show(0)})};
+  // la prima volta che entri in piazza parte il prologo; poi è nel Menu
+  let tries=0;const iv=setInterval(()=>{tries++;let seen=false;try{seen=localStorage.getItem('rv_prologo')==='1'}catch(e){}
+    try{const lc=document.getElementById('lifeCol');if(lc&&!document.getElementById('prolPill')){const p=document.createElement('span');p.id='prolPill';p.className='pill';p.style.pointerEvents='auto';p.textContent='🎬 La storia';p.onclick=()=>{lc.classList.remove('open');rvPrologue(true)};lc.appendChild(p)}}catch(e){}
+    if(seen){if(document.getElementById('prolPill')||tries>120)clearInterval(iv);return}
+    const inPiazza=typeof S!=='undefined'&&S.me&&S.view==='piazza'&&!document.getElementById('intro')&&!document.querySelector('#auth:not(.hidden)');
+    if(inPiazza){rvPrologue()}},1000)})();
+
 boot();
 }
 </script>
