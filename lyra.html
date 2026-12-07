@@ -1163,7 +1163,7 @@ function updatePlayer(dt,t){
   P.pos.y+=P.vel.y*dt;const gh=groundAt(P.pos.x,P.pos.z,prevY);const was=P.onGround;
   if(P.pos.y<=gh&&P.vel.y<=0){P.pos.y=gh;P.vel.y=0;P.onGround=true;P.jumps=0;P.lastGround=t;if(!was&&P.state==='move'){P.play('Jump_Land',{loop:false,fade:.05,restart:true});P.landT=t+.18}}else P.onGround=false;
   if(P.onGround)for(const p of W.plats){if(!p.move||Math.abs(p.top-P.pos.y)>.05)continue;const on=p.hex?inHex(p,P.pos.x,P.pos.z,.3):(P.pos.x>p.x0-.3&&P.pos.x<p.x1+.3&&P.pos.z>p.z0-.3&&P.pos.z<p.z1+.3);if(on){P.pos.x+=p.dx||0}}
-  const fy=(G.check?G.check.pos.y:0)+W.fallY;
+  const fy=W.fallAbs!==undefined?W.fallAbs:(G.check?G.check.pos.y:0)+W.fallY;
   if(P.pos.y<fy&&P.state!=='dead'){if(W.water)burst(P.pos.clone().setY(-5.8),0xbfe8ff,16,5,.7);damagePlayer(1,null,true);if(P.state!=='dead')respawn()}
   if(P.state==='move'){const hs=Math.hypot(P.vel.x,P.vel.z);
     if(!P.onGround){if(!(P.jumpAnimT>t))P.play('Jump_Idle',{fade:.15})}
@@ -1171,7 +1171,7 @@ function updatePlayer(dt,t){
   P.root.position.copy(P.pos);P.root.rotation.y=P.face;
   if(P.flashT>0){P.flashT-=dt;if(P.flashT<=0)P.mats.forEach(m=>m.emissive.setHex(0))}
   P.root.visible=!(P.inv>0&&P.state!=='dodge'&&P.state!=='dead'&&Math.floor(t*20)%2===0);
-  for(const c of W.checks)if(P.pos.z<c.z&&(!G.check||c.z<G.check.z)){const first=!G.check;G.check=c;if(!first)msg('✅ Checkpoint',1.6)}
+  for(const c of W.checks)if(c.r?(c!==G.check&&P.onGround&&P.pos.distanceTo(c.pos)<c.r):(P.pos.z<c.z&&(!G.check||c.z<G.check.z))){const first=!G.check;G.check=c;if(!first)msg('✅ Checkpoint',1.6)}
   // negozi
   let near=null;for(const s of W.shops)if(Math.hypot(P.pos.x-s.pos.x,P.pos.z-s.pos.z)<3.8&&Math.abs(P.pos.y-s.pos.y)<2)near=s;
   if(near!==curShop){curShop=near;if(near){renderShop(near);$('#shop').classList.remove('hidden')}else $('#shop').classList.add('hidden')}
@@ -1210,7 +1210,7 @@ function hurtEnemy(e,dmg,dir,kb=4){if(e.dead||e.state==='sleep'||e.state==='rise
   if(!e.T.boss&&!e.T.ranged){e.state='hit';e.until=now()+.35;e.play('Hit_B',{loop:false,fade:.05,restart:true});if(dir)e.kb=dir.multiplyScalar(e.type==='brute'?kb*.4:kb)}}
 function inBound(e){const b=e.bound;if(!b)return;if(b.r!==undefined){const dx=e.pos.x-b.cx,dz=e.pos.z-b.cz,d=Math.hypot(dx,dz);if(d>b.r){e.pos.x=b.cx+dx/d*b.r;e.pos.z=b.cz+dz/d*b.r}}else{e.pos.x=clamp(e.pos.x,b.x0+.7,b.x1-.7);e.pos.z=clamp(e.pos.z,b.z0+.7,b.z1-.7)}}
 function updateEnemies(dt,t){
-  for(const k in W.zones){const z=W.zones[k];if(!z.started&&(!z.after||(W.zones[z.after]&&W.zones[z.after].done))&&(isGuest()?NET.zs.has(k):((P.pos.z<z.trigger&&P.state!=='dead')||(coop()&&RP&&RP.lvl===G.lvl&&RP.pos.z<z.trigger)))&&!G.cineOn){z.started=true;
+  for(const k in W.zones){const z=W.zones[k];if(!z.started&&(!z.after||(W.zones[z.after]&&W.zones[z.after].done))&&(isGuest()?NET.zs.has(k):(((z.near?(Math.hypot(P.pos.x-z.near.x,P.pos.z-z.near.z)<z.near.r&&P.pos.y>z.near.y-3):P.pos.z<z.trigger)&&P.state!=='dead')||(coop()&&RP&&RP.lvl===G.lvl&&RP.pos.z<z.trigger)))&&!G.cineOn){z.started=true;
       if(z.boss){startBoss(z);continue}
       z.list.forEach((e,i)=>{if(e.dead)return;e.active=true;e.state='rise';e.until=t+(e.grave?2.2:1.2)+i*.2;e.play(e.grave?'Skeletons_Awaken_Floor':'Skeletons_Awaken_Standing',{loop:false,fade:.1});if(e.grave)burst(e.pos.clone().add(V(0,.3,0)),0x9fe8c0,10,3,.6)});
       if(z.msg)msg(z.msg)}
@@ -1235,8 +1235,8 @@ function updateEnemies(dt,t){
     for(const o of W.enemies){if(o===e||o.dead||!o.active)continue;const ox=o.pos.x-e.pos.x,oz=o.pos.z-e.pos.z,od=Math.hypot(ox,oz);const mn=(e.T.boss||o.T.boss)?2.2:1.2;if(od<mn&&od>0){e.pos.x-=ox/od*(mn-od)*.5;e.pos.z-=oz/od*(mn-od)*.5}}
     inBound(e);e.root.position.copy(e.pos);e.root.rotation.y=e.face}}
 async function startBoss(z){const b=z.list[0];G.bossOn=false;
-  await cutscene([{p:[b.pos.x+3,b.pos.y+3,b.pos.z+9],to:[b.pos.x+1.5,b.pos.y+3.6,b.pos.z+6],l:[b.pos.x,b.pos.y+3,b.pos.z],dur:4.5,text:G.lvl===19?'IL RE NERO: «La Corona è mia, piccola ladra!»':b.type==='calzino'?'RE CALZINO PUZZOLENTE: «Nessuno è mai sopravvissuto alla mia puzza!»':'IL TERRORE D\'OSSA: «Nessuno toccherà la Corona del mio re!»',act:()=>{b.play('Taunt',{loop:false,fade:.1,restart:true});shake=.4;SFX.boom()}}],true);
-  b.active=true;b.state='chase';b.face=0;G.bossOn=true;$('#boss').classList.remove('hidden');$('#boss').firstChild.nodeValue=b.type==='calzino'?'RE CALZINO PUZZOLENTE':G.lvl===19?'IL RE NERO':'TERRORE D\'OSSA';$('#bossbar').style.width='100%';msg(b.type==='calzino'?'🧦 Sconfiggi Re Calzino Puzzolente!':'💀 Sconfiggi il Terrore d\'Ossa!')}
+  await cutscene([{p:[b.pos.x+3,b.pos.y+3,b.pos.z+9],to:[b.pos.x+1.5,b.pos.y+3.6,b.pos.z+6],l:[b.pos.x,b.pos.y+3,b.pos.z],dur:4.5,text:b.T.taunt?b.T.taunt:G.lvl===19?'IL RE NERO: «La Corona è mia, piccola ladra!»':b.type==='calzino'?'RE CALZINO PUZZOLENTE: «Nessuno è mai sopravvissuto alla mia puzza!»':'IL TERRORE D\'OSSA: «Nessuno toccherà la Corona del mio re!»',act:()=>{b.play('Taunt',{loop:false,fade:.1,restart:true});shake=.4;SFX.boom()}}],true);
+  b.active=true;b.state='chase';b.face=0;G.bossOn=true;$('#boss').classList.remove('hidden');$('#boss').firstChild.nodeValue=b.T.taunt?b.T.name:b.type==='calzino'?'RE CALZINO PUZZOLENTE':G.lvl===19?'IL RE NERO':'TERRORE D\'OSSA';$('#bossbar').style.width='100%';msg(b.T.taunt?'🔥 Sconfiggi '+b.T.name+'!':b.type==='calzino'?'🧦 Sconfiggi Re Calzino Puzzolente!':'💀 Sconfiggi il Terrore d\'Ossa!')}
 function bossDown(e){G.bossOn=false;setTimeout(()=>$('#boss').classList.add('hidden'),1200);msg(G.lvl===19?'🏆 Il Re Nero è caduto! Prendi la Corona':'🏆 Il guardiano è caduto! Prendi il frammento della Corona',4);SFX.boom();shake=.6;
   W.zones.boss.list.forEach(m=>{if(!m.dead&&m!==e){m.hp=0;hurtEnemy(m,99)}});W.zones.boss.done=true;
   const c=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.55,.12,8,24),new THREE.MeshLambertMaterial({color:0xffd34a,emissive:0x7a5000}));ring.rotation.x=Math.PI/2;c.add(ring);
@@ -1374,8 +1374,86 @@ const CWORLDS=[
     blk(0,-2,-108,16,3.6,24,0x8a5a2a,{edge:0x5a3a1a});blk(0,1.6,-118,16,2,4,0x8a5a2a,{deco:1});cyl(0,1.6,-106,.5,16,0x6a4a2a,{deco:1});const sail=new THREE.Mesh(new THREE.PlaneGeometry(10,8),new THREE.MeshLambertMaterial({color:0xf4f0e0,side:THREE.DoubleSide}));sail.position.set(0,11,-106);LG.add(sail);
     blk(0,-2,-93,4,2.4,6,0xff9ac8,{mat:{roughness:.25}});zone('boss',-98,{boss:true});spawn('pirata',-4,1.6,-102,'boss',{x0:-7,x1:7,z0:-118,z1:-97});spawn('capitano',0,1.6,-112,'boss',{x0:-7,x1:7,z0:-118,z1:-97})}}];
 
+/* ================= MONDO 5: IL VULCANO RUGGENTE (mondo semi-aperto, stile Spyro) =================
+   Una piazza centrale da cui partono tre strade: nord (Fiume di lava → Valle d'Ossidiana),
+   ovest (Valle dei Geyser, si sale in alto coi getti) ed est (sentiero a spirale fino al cratere, boss in cima). */
+TYPES.magmaro={file:'Skeleton_Warrior',hp:48,speed:3.3,reach:3.4,dmg:2,weapon:['Barbarian','2H_Axe'],atk:'2H_Melee_Attack_Slice',walk:'Walking_D_Skeletons',scale:2.4,boss:true,tint:0xff8a50,
+  name:'MAGMARO, RE DEL VULCANO',taunt:'MAGMARO: «Questo vulcano è mio! Ti sciolgo come un gelato al sole!»'};
+TYPES.fuocherello={file:'Skeleton_Minion',hp:3,speed:3.4,reach:1.7,dmg:1,weapon:['Rogue','Knife'],atk:'1H_Melee_Attack_Chop',walk:'Walking_D_Skeletons',scale:1,tint:0xffb080};
+function vSign(x,y,z,ry,lines){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.4,8),SMat(0x6a4a2a));post.position.y=1.2;g.add(post);
+  const c=document.createElement('canvas');c.width=512;c.height=256;const k=c.getContext('2d');k.fillStyle='#8a5a30';k.fillRect(0,0,512,256);k.strokeStyle='#4a2a10';k.lineWidth=14;k.strokeRect(7,7,498,242);k.fillStyle='#fff4d8';k.textAlign='center';k.font='bold 48px system-ui';lines.forEach((l,i)=>k.fillText(l,256,84+i*72));
+  const b=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,.12),[SMat(0x8a5a30),SMat(0x8a5a30),SMat(0x8a5a30),SMat(0x8a5a30),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),SMat(0x8a5a30)]);b.position.y=2.4;g.add(b);LG.add(g)}
+function vGeyser(x,top,z,pow){const vent=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.4,.35,20),SMat(0x2a1a14));vent.position.set(x,top+.17,z);LG.add(vent);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.05,.14,8,24),new THREE.MeshBasicMaterial({color:0xffa040}));rim.rotation.x=Math.PI/2;rim.position.set(x,top+.36,z);LG.add(rim);
+  const col=new THREE.Group();col.position.set(x,top,z);for(let i=0;i<6;i++){const s=sprite(i%2?0xffe0a0:0xff8a30,1.6+i*.25);s.position.y=.6+i*.9;col.add(s)}LG.add(col);
+  W.geysers=W.geysers||[];W.geysers.push({x,z,top,pow,col})}
+function vCheck(x,y,z,r){W.checks.push({r:r||7,pos:V(x,y,z)})}
+CWORLDS.push({name:'Il Vulcano Ruggente',sub:'MONDO 5 · ESPLORA IN OGNI DIREZIONE',sky:[0x2a0a14,0x8a2a1a,0xff7a3a],fog:[0x5a1a10,70,260],hemi:[0xffb090,0x3a1008,.6],sun:[0xffa060,1.1],stars:0,moon:0,root:55,exposure:.82,intro:[],cw:1,
+  bossMsg:'👑 Magmaro ti aspetta in cima al vulcano: segui il sentiero a spirale a est!',
+  build(){W.fallY=-14;W.fallAbs=-1.6;W.geysers=[];W.embers=[];W.smoke=[];
+    const lava=new THREE.Mesh(new THREE.PlaneGeometry(700,700),new THREE.MeshLambertMaterial({color:0xc83008,emissive:0xa82000}));lava.rotation.x=-Math.PI/2;lava.position.y=-2;LG.add(lava);W.sea=lava;W.water=lava;
+    const BAS=0x3a2a2a,BAS2=0x2a1e20,EDGE=0x1a0e0e,OBS=0x2a2040,CRY=0xb070ff;
+    const rock=(x,y,z,s)=>{const o=prop('rock_single_E',x,y,z,rnd(0,6),s);tintGroup(o,0x4a3a3a);return o};
+    const deadTree=(x,y,z,s)=>{const o=prop(Math.random()<.5?'tree_dead_large':'tree_dead_medium',x,y,z,rnd(0,6),s||1.4);tintGroup(o,0x2a1a1a);return o};
+    const crystal=(x,y,z,h)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(.7,h,6),new THREE.MeshStandardMaterial({color:CRY,emissive:0x5a20a0,emissiveIntensity:.9,roughness:.2,metalness:.3}));m.position.set(x,y+h/2,z);m.rotation.z=rnd(-.25,.25);LG.add(m);const g=sprite(0xc080ff,h*.9);g.position.set(x,y+h*.6,z);LG.add(g)};
+    // ---------- partenza e piazza centrale ----------
+    blk(0,-3,0,12,3,16,BAS,{edge:EDGE});vCheck(0,0,3,7);zone('all',1e9);
+    blk(0,-3,-30,44,3,44,BAS,{edge:EDGE});vCheck(0,0,-30,9);
+    for(let i=0;i<5;i++)blk(-20+i*10,-.02,-30,.4,.04,44,0x5a1a10,{deco:1});
+    const pool=new THREE.Mesh(new THREE.CircleGeometry(4.5,32),new THREE.MeshBasicMaterial({color:0xff7a2a}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.04,-30);LG.add(pool);const pg=sprite(0xff8a30,9);pg.position.set(0,1,-30);LG.add(pg);
+    cyl(0,0,-30,1.6,.8,0x5a4a4a,{deco:1});coinLine(-6,-24,6,-24,0,5);coinLine(-6,-36,6,-36,0,5);
+    vSign(-4,0,-12,0,['⬆️ Valle d\'Ossidiana','⬅️ Geyser · Vulcano ➡️']);
+    for(const[x,z]of[[-18,-12],[18,-12],[-18,-48],[18,-48]])torch(x,0,z,0xff8a40);
+    for(const[x,z]of[[-16,-20],[15,-40],[-10,-49],[19,-26]])rock(x,0,z,1.6);deadTree(16,0,-16);deadTree(-17,0,-42);
+    vGeyser(-14,0,-38,24);blk(-14,7.5,-44,6,1.5,6,BAS2,{edge:EDGE});coinLine(-16,-44,-12,-44,9,3);crate(-12,9,-46,6);
+    spawn('fuocherello',8,0,-22,'all',{x0:-21,x1:21,z0:-51,z1:-9});spawn('rogue',-8,0,-40,'all',{x0:-21,x1:21,z0:-51,z1:-9});
+    // ---------- NORD: fiume di lava e Valle d'Ossidiana ----------
+    blk(0,-2.5,-56,4,2.5,4,BAS2);blk(0,-2.5,-62,4,2.5,4,BAS2,{move:{ax:'x',amp:4,sp:.9}});blk(-4,-2.5,-68,4,2.5,4,BAS2);blk(2,-2.5,-74,4,2.5,4,BAS2,{move:{ax:'x',amp:5,sp:.75}});blk(0,-2.5,-80,4,2.5,4,BAS2);
+    coinLine(0,-56,0,-80,0,5);
+    blk(0,-3,-100,44,3.5,36,OBS,{edge:0x14101e});vCheck(0,.5,-88,8);
+    for(const[x,z,h]of[[-18,-86,4],[-20,-114,6],[18,-116,5],[20,-86,3.5],[8,-112,3],[-8,-96,2.5],[12,-104,4]])crystal(x,.5,z,h);
+    [[-14,-92,2],[-17,-96,4],[-14,-100,6],[-17,-104,8]].forEach(([x,z,h])=>blk(x,.5,z,3,h,3,0x3a3050,{edge:0x1a1428}));crate(-17,8.5,-104,5);
+    vGeyser(14,.5,-92,30);blk(14,14,-99,8,1.5,8,OBS,{edge:0x14101e});coinLine(11,-99,17,-99,15.5,4);crystal(17,15.5,-102,3);
+    vSign(4,.5,-86,0,['💎 Valle d\'Ossidiana','attento ai bruti!']);
+    spawn('brute',6,.5,-100,'all',{x0:-21,x1:21,z0:-117,z1:-83});spawn('mage',14,.5,-112,'all',{cx:14,cz:-112,r:1});spawn('scoiattolo',-6,.5,-110,'all',{x0:-21,x1:21,z0:-117,z1:-83});
+    // ---------- OVEST: Valle dei Geyser ----------
+    blk(-30,-3,-30,16,3,5,BAS2,{edge:EDGE});coinLine(-24,-30,-36,-30,0,4);
+    blk(-60,-3,-30,44,3.8,40,0x4a3030,{edge:EDGE});vCheck(-46,.8,-30,8);
+    vSign(-42,.8,-24,Math.PI/2,['💨 Valle dei Geyser','salta sui getti!']);
+    vGeyser(-50,.8,-40,24);blk(-55,8,-44,6,1.5,6,BAS2,{edge:EDGE});vGeyser(-55,9.5,-44,24);blk(-60,17,-49,6,1.5,6,BAS2,{edge:EDGE});coinLine(-62,-49,-58,-49,18.5,3);
+    vGeyser(-70,.8,-18,20);blk(-74,5.5,-14,5,1.5,5,BAS2,{edge:EDGE});coinLine(-75,-14,-73,-14,7,2);
+    for(const[x,z]of[[-48,-14],[-78,-44],[-66,-30],[-40,-46]])deadTree(x,.8,z,1.6);for(const[x,z]of[[-58,-20],[-74,-36],[-80,-12]])rock(x,.8,z,1.8);
+    for(let i=0;i<14;i++){const s=sprite(0xffffff,rnd(2,4));s.material.opacity=.25;s.position.set(rnd(-80,-40),rnd(2,14),rnd(-48,-12));LG.add(s);W.smoke.push({s,base:s.position.y,sp:rnd(.6,1.2)})}
+    spawn('tostapane',-66,.8,-24,'all',{x0:-81,x1:-39,z0:-49,z1:-11});spawn('lumaca',-52,.8,-18,'all',{x0:-81,x1:-39,z0:-49,z1:-11});
+    // ---------- EST: il vulcano con sentiero a spirale ----------
+    blk(33,-3,-30,24,3,6,BAS2,{edge:EDGE});coinLine(24,-30,40,-30,0,5);vSign(26,0,-34,-Math.PI/2,['🌋 Cratere','➡️ Magmaro']);
+    const CX=75,CZ=-30,TOP=30,coneR=y=>32-(y+2)/32*22;
+    const cone=new THREE.Mesh(new THREE.CylinderGeometry(10,32,TOP+2,40,6,true),SMat(0x4a2e28,{roughness:.9}));cone.position.set(CX,TOP/2-1,CZ);LG.add(cone);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(10.2,.8,8,40),SMat(0x3a2420,{roughness:.9}));rim.rotation.x=Math.PI/2;rim.position.set(CX,TOP-.6,CZ);LG.add(rim);
+    let a=Math.PI,y=0,i=0;const ledges=[];
+    while(y<TOP-1.2){const r=coneR(y)+2.1;const x=CX+Math.cos(a)*r,z=CZ+Math.sin(a)*r;const gap=i>0&&i%11===0;
+      if(!gap){blk(x,y-1.2,z,4.2,1.2,4.2,i%2?0x6a4a3a:0x5a3e30,{edge:EDGE});const ir=coneR(y)-1.6;if(y<TOP-5)solid(CX+Math.cos(a)*ir-1.6,CX+Math.cos(a)*ir+1.6,CZ+Math.sin(a)*ir-1.6,CZ+Math.sin(a)*ir+1.6,y+4,8);ledges.push({x,y,z,i});if(i%3===1)coin(x,y+.9,z)}
+      a+=(gap?2.2:3.7)/r;y+=.45;i++}
+    const L=k=>ledges[Math.min(ledges.length-1,k)];
+    vCheck(L(24).x,L(24).y,L(24).z,3.5);vCheck(L(48).x,L(48).y,L(48).z,3.5);
+    for(const k of[18,40]){const q=L(k);spawn('mage',q.x,q.y,q.z,'all',{cx:q.x,cz:q.z,r:.6})}
+    { const q=L(32);spawn('fuocherello',q.x,q.y,q.z,'all',{cx:q.x,cz:q.z,r:1.6}) }
+    // cima: piazzola del cratere con il boss
+    blk(CX,TOP-4,CZ,16,4,16,0x5a3e30,{edge:EDGE});const end=ledges[ledges.length-1];blk((end.x+CX)/2,end.y-1.2,(end.z+CZ)/2,4,1.2+(TOP-end.y),4,0x6a4a3a,{edge:EDGE});
+    vCheck(CX+(end.x-CX)*.5,TOP,CZ+(end.z-CZ)*.5,3.5);
+    const crater=new THREE.Mesh(new THREE.CircleGeometry(3.6,32),new THREE.MeshBasicMaterial({color:0xff8a2a}));crater.rotation.x=-Math.PI/2;crater.position.set(CX,TOP+.05,CZ);LG.add(crater);const cg=sprite(0xff6a10,14);cg.position.set(CX,TOP+2,CZ);LG.add(cg);
+    for(const[x,z]of[[CX-8,CZ-8],[CX+8,CZ-8],[CX-8,CZ+8],[CX+8,CZ+8]])torch(x,TOP,z,0xff6a30);
+    zone('boss',-1e9,{boss:true,near:{x:CX,z:CZ,r:8,y:TOP}});const boss=spawn('magmaro',CX,TOP,CZ-3,'boss',{x0:CX-8,x1:CX+8,z0:CZ-8,z1:CZ+8});const aura=sprite(0xff5010,3.2);aura.position.y=2;boss.root.add(aura);
+    vGeyser(CX+6,TOP,CZ+6,27);blk(CX+6,TOP+11,CZ+12,5,1.5,5,0x6a4a3a,{edge:EDGE});W.starSpot=V(CX+6,TOP+14,CZ+12);
+    for(let k=0;k<10;k++){const s=sprite(0x2a1a1a,rnd(8,14));s.material.blending=THREE.NormalBlending;s.material.opacity=.55;s.position.set(CX+rnd(-4,4),TOP+rnd(4,30),CZ+rnd(-4,4));LG.add(s);W.smoke.push({s,base:TOP+4,top:TOP+40,sp:rnd(1.5,3)})}
+    // braci che volano ovunque
+    for(let k=0;k<60;k++){const s=sprite(Math.random()<.5?0xff8a30:0xffd060,rnd(.3,.7));s.position.set(rnd(-90,110),rnd(-1,30),rnd(-125,10));LG.add(s);W.embers.push({s,sp:rnd(1,3),ph:rnd(0,6)})}
+    // 8 monete rosse in punti pensati per far esplorare tutte le zone
+    W.redSpots=[V(-14,10.2,-44),V(-17,9.7,-104),V(14,16.7,-99),V(-60,19.7,-49),V(-80,2,-12),V(0,1.2,-80),V(L(30).x,L(30).y+1.2,L(30).z),V(-74,8.2,-14)];
+    setTimeout(()=>{if(G.castle&&!G.castle.hub)msg('🌋 Mondo aperto! ⬆️ Ossidiana · ⬅️ Geyser · ➡️ Vulcano. Esplora dove vuoi!',5)},5200)}});
+
 /* ================= CASTELLO DELLE STELLE: hub con quadri, mondi, missioni a stelle ================= */
-const CW=[{world:0,ico:'🍳',need:0,c:'#4fbf5a'},{world:1,ico:'🧸',need:3,c:'#8a7aaa'},{world:2,ico:'🕰️',need:6,c:'#8ac8ff'},{world:3,ico:'🛁',need:9,c:'#2a8ad8'},{lvl:19,ico:'👑',need:12,c:'#ffd23f',final:1}];
+const CW=[{world:0,ico:'🍳',need:0,c:'#4fbf5a'},{world:1,ico:'🧸',need:3,c:'#8a7aaa'},{world:2,ico:'🕰️',need:6,c:'#8ac8ff'},{world:3,ico:'🛁',need:9,c:'#2a8ad8'},{lvl:19,ico:'👑',need:12,c:'#ffd23f',final:1},{world:4,ico:'🌋',need:0,c:'#ff5a2a'}];
 const CWL=w=>w.world!==undefined?CWORLDS[w.world]:LEVELS[w.lvl];
 const MISS=[['👑','Sconfiggi il boss del mondo'],['🔴','Trova le 8 monete rosse'],['⭐','La stella sul punto più alto']];
 const starsGet=()=>{try{return JSON.parse(localStorage.getItem('lyra_stars')||'{}')}catch(e){return{}}};
@@ -1419,16 +1497,16 @@ const HUB={name:'Castello delle Stelle',sub:'ENTRA IN UN QUADRO',sky:[0x4f9fe8,0
     const NEED=9;W.starDoor=null;if(starsN()<NEED){const p=solid(-5,5,-19.2,-18.6,UP+8,9);const d=new THREE.Group();d.position.set(0,UP,-18.9);const dd=new THREE.Mesh(new THREE.BoxGeometry(4,6,.3),M(0x7a4a2a));dd.position.y=3;d.add(dd);const fr=new THREE.Mesh(new THREE.TorusGeometry(2.2,.18,8,24,Math.PI),gold);fr.position.y=6;d.add(fr);const ss=starMesh();ss.scale.setScalar(.8);ss.position.set(0,4.2,.3);d.add(ss);
       const t=tex(256,64,(g)=>{g.fillStyle='#2a1a10';g.fillRect(0,0,256,64);g.fillStyle='#ffd23f';g.font='bold 44px system-ui';g.textAlign='center';g.fillText('⭐ '+NEED,128,48)});const lab=new THREE.Mesh(new THREE.PlaneGeometry(2,.5),new THREE.MeshBasicMaterial({map:t}));lab.position.set(0,2.6,.2);d.add(lab);LG.add(d);W.starDoor={p,d,need:NEED}}
     // quadri alle pareti: 4 al piano terra (pareti laterali), 3 al piano di sopra (parete di fondo)
-    const spots=[[X0+.3,3.2,6,Math.PI/2],[X1-.3,3.2,6,-Math.PI/2],[X0+.3,3.2,-4,Math.PI/2],[X1-.3,3.2,-4,-Math.PI/2],[0,UP+3.6,Z0+.3,0]];
+    const spots=[[X0+.3,3.2,6,Math.PI/2],[X1-.3,3.2,6,-Math.PI/2],[X0+.3,3.2,-4,Math.PI/2],[X1-.3,3.2,-4,-Math.PI/2],[0,UP+3.6,Z0+.3,0],[-6.6,3.2,Z1-.3,Math.PI]];
     W.paints=[];CW.forEach((w,i)=>{const s=spots[i];const g=new THREE.Group();g.position.set(s[0],s[1]-2.6,s[2]);g.rotation.y=s[3];
-      const fr=new THREE.Mesh(new THREE.BoxGeometry(3.6,4.4,.3),M(0xc89a3a,{metalness:.6,roughness:.3}));fr.position.y=2.6;g.add(fr);const cv=new THREE.Mesh(new THREE.PlaneGeometry(3.1,3.9),new THREE.MeshBasicMaterial({map:paintTex(w,i)}));cv.position.set(0,2.6,.17);g.add(cv);
-      const lamp=sprite(0xfff0c0,1.4);lamp.position.set(0,5.2,.4);g.add(lamp);LG.add(g);const front=new THREE.Vector3(Math.sin(s[3])*1.8,0,Math.cos(s[3])*1.8);W.paints.push({g:{position:new THREE.Vector3(s[0]+front.x,s[1]-2.6,s[2]+front.z)},w,i,cv,up:s[1]>UP})});
+      const fr=new THREE.Mesh(new THREE.BoxGeometry(5.6,6.8,.35),M(0xc89a3a,{metalness:.6,roughness:.3}));fr.position.y=3.6;g.add(fr);const cv=new THREE.Mesh(new THREE.PlaneGeometry(4.9,6.1),new THREE.MeshBasicMaterial({map:paintTex(w,i)}));cv.position.set(0,3.6,.19);g.add(cv);const glow=sprite(new THREE.Color(w.c).getHex(),7);glow.material.opacity=.35;glow.position.set(0,3.6,.5);g.add(glow);
+      const lamp=sprite(0xfff0c0,2);lamp.position.set(0,7.3,.5);g.add(lamp);LG.add(g);const front=new THREE.Vector3(Math.sin(s[3])*2.2,0,Math.cos(s[3])*2.2);W.paints.push({g:{position:new THREE.Vector3(s[0]+front.x,s[1]-2.6,s[2]+front.z)},w,i,cv,up:s[1]>UP})});
     for(const [x,z] of[[-15,12],[15,12],[-15,-28],[15,-28]])torch(x,x<0?0:0,z);check(0,0,0,5)}};
 let starHud=null;
 function castleHudSet(){if(!starHud){starHud=document.createElement('div');starHud.style.cssText='position:fixed;top:calc(env(safe-area-inset-top) + 46px);left:50%;transform:translateX(-50%);z-index:30;padding:5px 14px;border-radius:999px;background:rgba(20,12,40,.75);color:#ffd23f;font:900 16px system-ui;pointer-events:none';document.body.appendChild(starHud)}starHud.style.display=G.castle?'':'none';if(G.castle)starHud.textContent='⭐ '+starsN()+'/'+STAR_MAX+(G.castle.m===1&&!G.castle.hub?'  ·  🔴 '+(G.castle.red||0)+'/8':'')}
 async function castleHub(){G.busy=true;G.castle={hub:true};await fade(true);LEVELS.length=20;W.crushers=[];LEVELS.push(HUB);buildLevel(LEVELS.length-1);LEVELS.pop();G.lvl=0;G.hp=G.maxhp;G.started=true;G.playing=true;$('#overlay').classList.add('hidden');hud();$('#lvl').textContent='🏰 CASTELLO DELLE STELLE';castleHudSet();await fade(false);
   title('Castello delle Stelle','⭐ '+starsN()+' / '+STAR_MAX);setTimeout(()=>$('#title').classList.remove('on'),2200);$('#hud').classList.remove('hidden');$('#ctrl').classList.remove('hidden');if(!MOBILE){$('#btns').classList.add('hidden');$('#joyzone').classList.add('hidden');$('#camzone').classList.add('hidden')}
-  setTimeout(()=>msg('🖼️ Entra in un quadro per andare in un mondo. Ogni mondo ha 3 stelle: le stelle aprono i quadri chiusi!',5),2600);G.busy=false;G.t0=G.t0||now()}
+  setTimeout(()=>msg('🖼️ Entra in un quadro per andare in un mondo. 🌋 Nuovo: il Vulcano Ruggente è il quadro dietro di te, accanto alla porta!',6),2600);G.busy=false;G.t0=G.t0||now()}
 window.castleHub=castleHub;
 function missionMenu(p){G.busy=true;const w=p.w,L=CWL(w);const got=starsGet();const n=w.final?1:3;
   overlay(`<h1 style="font-size:26px">${w.ico} ${esc2(L.name)}</h1><div class="sub">SCEGLI LA MISSIONE</div>${Array.from({length:n},(_,k)=>{const M=w.final?['👑','Sconfiggi il Re Nero']:k===0&&L.name&&/BOSS|boss/.test(L.sub||'')?['👑','Sconfiggi il guardiano']:MISS[k];return`<button class="btn" style="margin:6px 0;${got[p.i+'_'+k]?'opacity:.85':''}" onclick="castleGo(${p.i},${k})">${got[p.i+'_'+k]?'⭐':'☆'} ${M[0]} ${M[1]}</button>`}).join('')}<button class="btn" style="background:#4a3a6a;color:#fff;margin-top:8px" onclick="castleBack()">Torna nel cortile</button>`)}
@@ -1437,17 +1515,20 @@ window.castleBack=()=>{$('#overlay').classList.add('hidden');P.pos.z+=3;G.busy=f
 window.castleGo=async(i,k)=>{G.castle={w:i,m:k,red:0};$('#overlay').classList.add('hidden');LEVELS.length=20;const w=CW[i];if(w.world!==undefined){LEVELS.push(CWORLDS[w.world]);await playLevel(20,false)}else await playLevel(w.lvl,false)};
 function castleSetup(){if(!G.castle||G.castle.hub)return;const m=G.castle.m;G.castle.red=0;W.cStars=[];W.reds=[];
   const plats=W.plats.filter(p=>!p.dead&&!p.move);const ctr=p=>p.hex?V(p.cx,p.top,p.cz):V((p.x0+p.x1)/2,p.top,(p.z0+p.z1)/2);
-  if(m===1){const pool=plats.slice(2);for(let k=0;k<8&&pool.length;k++){const p=pool.splice(Math.floor((k+.5)/8*pool.length),1)[0];const c=ctr(p);const o=new THREE.Group();const s=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.14,20),new THREE.MeshStandardMaterial({color:0xff2a2a,emissive:0x8a0000,metalness:.5,roughness:.3}));s.rotation.x=Math.PI/2;o.add(s);o.add(sprite(0xff4040,1.3));o.position.set(c.x+(Math.random()-.5)*1.5,c.y+1.2,c.z);LG.add(o);W.reds.push(o)}msg('🔴 Trova le 8 monete rosse sparse nel mondo!',4)}
+  if(m===1){const pool=plats.slice(2);for(let k=0;k<8&&(W.redSpots||pool.length);k++){const rs=W.redSpots&&W.redSpots[k];const p=rs?null:pool.splice(Math.floor((k+.5)/8*pool.length),1)[0];const c=rs?rs.clone().setY(rs.y-1.2):ctr(p);const o=new THREE.Group();const s=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.14,20),new THREE.MeshStandardMaterial({color:0xff2a2a,emissive:0x8a0000,metalness:.5,roughness:.3}));s.rotation.x=Math.PI/2;o.add(s);o.add(sprite(0xff4040,1.3));o.position.set(c.x+(Math.random()-.5)*1.5,c.y+1.2,c.z);LG.add(o);W.reds.push(o)}msg('🔴 Trova le 8 monete rosse sparse nel mondo!',4)}
   if(m===2&&W.starSpot){const s=starMesh();s.position.copy(W.starSpot);LG.add(s);W.cStars.push(s);msg('⭐ La stella è nel punto più alto del mondo: trova la strada!',4)}else if(m===2){let best=null,bs=-1;for(const p of plats.slice(3)){const c=ctr(p);const sc=Math.abs(c.x)*2+Math.random()*6-Math.abs(c.y-P.pos.y)*.2;if(sc>bs){bs=sc;best=c}}if(best){const s=starMesh();s.position.set(best.x,best.y+1.6,best.z);LG.add(s);W.cStars.push(s)}msg('⭐ Una stella è nascosta fuori dal sentiero: esplora i bordi!',4)}
-  if(m===0&&LEVELS[G.lvl].cw)msg('👑 Il boss ti aspetta in fondo al mondo: sconfiggilo e prendi la stella!',4);else if(m===0)msg(/BOSS/.test(LEVELS[G.lvl].sub||'')?'👑 Sconfiggi il guardiano e prendi la stella!':'🏁 Arriva alla fine del mondo per prendere la stella!',4);castleHudSet()}
+  if(m===0&&LEVELS[G.lvl].bossMsg)msg(LEVELS[G.lvl].bossMsg,5);else if(m===0&&LEVELS[G.lvl].cw)msg('👑 Il boss ti aspetta in fondo al mondo: sconfiggilo e prendi la stella!',4);else if(m===0)msg(/BOSS/.test(LEVELS[G.lvl].sub||'')?'👑 Sconfiggi il guardiano e prendi la stella!':'🏁 Arriva alla fine del mondo per prendere la stella!',4);castleHudSet()}
 async function castleStar(){if(!G.castle||G.castle.hub||G.castle.done)return;G.castle.done=1;G.busy=true;const s=starsGet();const key=G.castle.w+'_'+G.castle.m;const nuova=!s[key];s[key]=1;try{localStorage.setItem('lyra_stars',JSON.stringify(s))}catch(e){}
   SFX.win();P.state='win';P.until=1e9;P.play('Cheer',{restart:true});burst(P.pos.clone().add(V(0,2,0)),0xffd23f,40,7,.9);castleHudSet();title(nuova?'⭐ HAI PRESO UNA STELLA!':'⭐ Stella già presa',starsN()+' / '+STAR_MAX+' STELLE');
   try{const k='rv_xp_bonus';localStorage.setItem(k,String((+localStorage.getItem(k)||0)+(nuova?100:20)))}catch(e){}
   await new Promise(r=>setTimeout(r,3000));$('#title').classList.remove('on');P.state='move';P.until=0;await castleHub();
-  const opened=CW.find(w=>w.need===starsN());if(nuova&&opened)setTimeout(()=>msg('🔓 Un nuovo quadro si è aperto: '+opened.ico+' '+LEVELS[opened.lvl].name+'!',5),2800)}
+  const opened=CW.find(w=>w.need===starsN());if(nuova&&opened)setTimeout(()=>msg('🔓 Un nuovo quadro si è aperto: '+opened.ico+' '+CWL(opened).name+'!',5),2800)}
 function castleTick(dt,t){if(!G.castle)return;if(G.castle.hub){if(W.hubStar)W.hubStar.rotation.y+=dt;if(!W.paints||G.busy)return;if(W.starDoor&&starsN()>=W.starDoor.need&&!W.starDoor.open){W.starDoor.open=1;W.starDoor.p.dead=true;const d0=W.starDoor.d;const t0=now();const st=()=>{const k=Math.min(1,(now()-t0)/1.2);d0.position.y=5.2-k*6.5;if(k<1)requestAnimationFrame(st)};st();msg('🔓 La porta a stelle si apre! Sali al piano di sopra',4)}
   if(W.starDoor&&!W.starDoor.open&&Math.hypot(P.pos.x,P.pos.z+17.5)<3&&!W.starDoor.warn){W.starDoor.warn=1;msg('⭐ Servono '+W.starDoor.need+' stelle per aprire questa porta (ne hai '+starsN()+')',3);setTimeout(()=>{if(W.starDoor)W.starDoor.warn=0},4000)}
-  for(const p of W.paints){const d=Math.hypot(P.pos.x-p.g.position.x,P.pos.z-p.g.position.z)+Math.abs(P.pos.y-p.g.position.y)*.6;if(d<2.4){if(p.near)continue;p.near=1;if(starsN()<p.w.need){msg('🔒 Servono '+p.w.need+' stelle per questo quadro (ne hai '+starsN()+')',3)}else missionMenu(p)}else p.near=0}return}
+  for(const p of W.paints){const d=Math.hypot(P.pos.x-p.g.position.x,P.pos.z-p.g.position.z)+Math.abs(P.pos.y-p.g.position.y)*.6;if(d<3){if(p.near)continue;p.near=1;if(starsN()<p.w.need){msg('🔒 Servono '+p.w.need+' stelle per questo quadro (ne hai '+starsN()+')',3)}else missionMenu(p)}else p.near=0}return}
+  for(const g of W.geysers||[]){const k=1+Math.sin(t*6+g.x)*.15;g.col.scale.set(k,1+Math.sin(t*4+g.z)*.25,k);if(P.state!=='dead'&&P.onGround&&Math.abs(P.pos.y-g.top)<.35&&Math.hypot(P.pos.x-g.x,P.pos.z-g.z)<1.5){P.vel.y=g.pow;P.onGround=false;P.jumps=1;P.lastGround=-9;P.pos.y+=.05;SFX.dj&&SFX.dj();burst(V(g.x,g.top+.6,g.z),0xffc060,18,6,.8);if(!W.gHint){W.gHint=1;msg('💨 Wooosh! In aria puoi ancora muoverti e fare il doppio salto',3)}}}
+  for(const e of W.embers||[]){e.s.position.y+=dt*e.sp;e.s.position.x+=Math.sin(t+e.ph)*dt*.6;if(e.s.position.y>34)e.s.position.y=-1.5}
+  for(const m of W.smoke||[]){m.s.position.y+=dt*m.sp;if(m.s.position.y>(m.top||m.base+12))m.s.position.y=m.base}
   for(const g of W.spin||[])g.rotation.y+=dt*g.userData.sp;if(W.hand)W.hand.rotation.z-=dt*.05;if(W.sea&&W.sea.material.emissive)W.sea.material.emissiveIntensity=.8+Math.sin(t*2)*.2;
   for(const c of W.crushers||[]){const T=3.2,k=((t+c.ph)%T)/T;let h;if(k<.62)h=c.y+6;else if(k<.7)h=c.y+6-(k-.62)/.08*4.1;else if(k<.85)h=c.y+1.9;else h=c.y+1.9+(k-.85)/.15*4.1;c.o.position.y=h-2;c.p.top=h+4;c.p.depth=6;if(k>.66&&k<.75&&!c.hitT&&Math.hypot(P.pos.x-c.x,P.pos.z-c.z)<1.9&&Math.abs(P.pos.y-c.y)<1.5){c.hitT=1;damagePlayer(1,{pos:c.o.position.clone()});SFX.boom&&SFX.boom()}if(k<.6)c.hitT=0}
   for(const s of W.cStars||[]){s.rotation.y+=dt*2;if(P.pos.distanceTo(s.position)<1.8){LG.remove(s);W.cStars=[];castleStar();return}}
