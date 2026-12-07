@@ -3453,6 +3453,27 @@ function initPiazza(){
     el.addEventListener('click',()=>{if(SH[si]&&!SH[si].last)shot(si+1)});
     shot(0);raf=requestAnimationFrame(frame);window._rvIntro={shot:n=>shot(n),si:()=>si}})};
 
+  /* ===== PORTE VERE al posto dei cerchi: ogni gioco ha un portale con insegna e ante che si aprono ===== */
+  const PGATES={list:[],built:null};
+  const PGATE_THEME={'lyra.html':[0x6a4ab8,'#ffd27a'],'scimmie.html':[0x3a8a3a,'#ffe08a'],'kart.html':[0xd83a3a,'#ffffff'],'allenamento.html':[0x3a6ad8,'#ffffff'],'calcio.html':[0x2a9a4a,'#ffffff'],'traditore.html':[0x3a3a4a,'#ff8a8a'],mini:[0xff7a2a,'#fff4c0']};
+  function gateSign(txt,bg,fg){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#3a2414';g.fillRect(0,0,512,128);g.fillStyle=bg;g.fillRect(8,8,496,112);g.strokeStyle='#ffd27a';g.lineWidth=4;g.strokeRect(14,14,484,100);
+    g.fillStyle=fg;g.font='700 46px Fredoka,system-ui';g.textAlign='center';g.textBaseline='middle';let t=txt;while(g.measureText(t).width>470&&t.length>4)t=t.slice(0,-1);g.fillText(t,256,66);const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;return tx}
+  function buildGate(x,z,label,key){const th=PGATE_THEME[key]||[0x8a6a4a,'#ffffff'];const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.atan2(-x,-z);
+    const stone=new THREE.MeshStandardMaterial({color:0xd8cdb8,roughness:.85}),wood=new THREE.MeshStandardMaterial({color:0x8a5a32,roughness:.7}),col=new THREE.MeshStandardMaterial({color:th[0],roughness:.5});
+    for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.8,4.4,.8),stone);p.position.set(s*2.05,2.2,0);p.castShadow=true;g.add(p);const cap=new THREE.Mesh(new THREE.BoxGeometry(1.05,.3,1.05),col);cap.position.set(s*2.05,4.5,0);g.add(cap);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:0xffd27a}));lamp.position.set(s*2.05,4.85,0);g.add(lamp)}
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(2.05,.32,10,28,Math.PI),col);arch.position.y=4.4;g.add(arch);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),new THREE.MeshBasicMaterial({map:gateSign(label.replace(/^\S+\s/,'').replace(/^(Entra nel(la|lo|l')? |Entra in )/i,''),'#'+th[0].toString(16).padStart(6,'0'),th[1])}));sign.position.set(0,5.4,.36);g.add(sign);const sb=sign.clone();sb.rotation.y=Math.PI;sb.position.z=-.36;g.add(sb);
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(3.3,4.1),new THREE.MeshBasicMaterial({color:th[0],transparent:true,opacity:.0,side:THREE.DoubleSide,depthWrite:false}));glow.position.set(0,2.05,-.1);g.add(glow);
+    const leaves=[];for(const s of[-1,1]){const piv=new THREE.Group();piv.position.set(s*1.65,0,.1);const d=new THREE.Mesh(new THREE.BoxGeometry(1.62,3.9,.14),wood);d.position.set(-s*.81,1.95,0);d.castShadow=true;piv.add(d);for(const yy of[.9,3])for(const k of[0]){const b=new THREE.Mesh(new THREE.BoxGeometry(1.5,.14,.18),new THREE.MeshStandardMaterial({color:0x3a2a1a,metalness:.4}));b.position.set(-s*.81,yy,k);piv.add(b)}const kn=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshStandardMaterial({color:0xffd23f,metalness:.7}));kn.position.set(-s*1.4,1.9,.12);piv.add(kn);g.add(piv);leaves.push({piv,s})}
+    W.scene.add(g);return{g,leaves,glow,x,z,open:0}}
+  function doorsTick(dt){if(!W||W.id!=='piazza'||!me)return;
+    if(PGATES.built!==W){PGATES.built=W;PGATES.list=[];
+      for(const k of['ring','ring2','ring3','ring4','ring5','ring6'])if(W[k])W[k].visible=false;
+      W.scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters){const p=o.geometry.parameters;if((o.geometry.type==='RingGeometry'&&p.innerRadius===1.6&&p.outerRadius===2.1)||(o.geometry.type==='TorusGeometry'&&p.radius===2&&Math.abs(p.tube-.22)<.01))o.visible=false}});
+      for(const d of W.doors||[]){if(!d.href||!/\.html/.test(d.href)||Math.hypot(d.x,d.z)>60)continue;PGATES.list.push(buildGate(d.x,d.z,d.label||d.href,d.href))}
+      for(const s of W.spots||[])if(s.game==='mini')PGATES.list.push(buildGate(s.x,s.z,s.label||'Giochi di gruppo','mini'))}
+    for(const G of PGATES.list){const d=Math.hypot(me.pos.x-G.x,me.pos.z-G.z);const tg=d<7?1:0;G.open+=(tg-G.open)*Math.min(1,dt*3);for(const L of G.leaves)L.piv.rotation.y=L.s*G.open*1.35;G.glow.material.opacity=G.open*.55}}
+
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
   const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -3497,7 +3518,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
