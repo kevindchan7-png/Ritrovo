@@ -837,7 +837,7 @@ const emailOf=u=>u.trim().toLowerCase()+'@utenti.ritrovo.app';
 $('#fAuth').onsubmit=async e=>{e.preventDefault();const u=$('#aUser').value.trim().toLowerCase(),p=$('#aPass').value;$('#aErr').textContent='';$('#aGo').disabled=true;
   try{if(signMode){const r=await fetch(SB_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({username:u,password:p,display_name:$('#aName').value,avatar:pickAv,color:pickCol})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore')}
     const {error}=await sb.auth.signInWithPassword({email:emailOf(u),password:p});if(error)throw new Error(/Invalid/.test(error.message)?'Nome utente o password sbagliati':error.message);
-    await boot()}catch(err){$('#aErr').textContent=err.message}finally{$('#aGo').disabled=false}};
+    if(signMode)setTimeout(()=>{try{rvRecCreate(true)}catch(e){}},6000);await boot()}catch(err){$('#aErr').textContent=err.message}finally{$('#aGo').disabled=false}};
 
 /* ============ AVVIO ============ */
 
@@ -1113,8 +1113,43 @@ function initPiazza(){
       const l=label(`🏠 ${esc(mine?'Casa tua':p.display_name)}`,o,6.6,'friend',mine?null:()=>openDM(p.id),'piazza');houses.push({o,l,c,d,id:p.id,deco})})}
 
   // ---------- INTERNI ----------
+    /* stanze interne più belle: carta da parati, boiserie, finestre luminose, quadri, lampadario, piante */
+  const ROOM_TH={casa:{wall:'#f3e3c8',wall2:'#ead2ab',mot:'#d9b98a',wood:0x8a5a3a,cur:0xc84a5a,light:0xffe2b0},
+    bar:{wall:'#2f5a46',wall2:'#2a5040',mot:'#c8a64a',wood:0x4a2a18,cur:0x8a1a2a,light:0xffc888},
+    blu:{wall:'#cfe3f5',wall2:'#bcd6ee',mot:'#8ab0d8',wood:0x6a4a3a,cur:0x3a6ac8,light:0xffeed0},
+    viola:{wall:'#e4d4f2',wall2:'#d6c2ea',mot:'#a888cc',wood:0x5a3a4a,cur:0x8a4ac8,light:0xffe8d8},
+    verde:{wall:'#dcefd2',wall2:'#c8e4bc',mot:'#8abc7a',wood:0x6a5034,cur:0x3a8a4a,light:0xfff0d0}};
+  const roomTexC={};
+  function roomTex(th){if(roomTexC[th.wall])return roomTexC[th.wall];const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+    g.fillStyle=th.wall;g.fillRect(0,0,256,256);g.fillStyle=th.wall2;for(let x=0;x<256;x+=64)g.fillRect(x,0,32,256);
+    g.fillStyle=th.mot;for(let y=16;y<256;y+=48)for(let x=16;x<256;x+=32){g.beginPath();g.moveTo(x,y-5);g.lineTo(x+4,y);g.lineTo(x,y+5);g.lineTo(x-4,y);g.fill()}
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,1.4);return roomTexC[th.wall]=t}
+  function pictureTex(seed){const c=document.createElement('canvas');c.width=128;c.height=96;const g=c.getContext('2d');const P=[['#7ac8ff','#ffe0a0','#5aa04a'],['#ffb07a','#ff7a8a','#7a5aa0'],['#9ad8ff','#ffffff','#3a7ac8'],['#ffd27a','#ff9a3a','#4a8a5a']][seed%4];
+    const gr=g.createLinearGradient(0,0,0,96);gr.addColorStop(0,P[0]);gr.addColorStop(.6,P[1]);g.fillStyle=gr;g.fillRect(0,0,128,96);g.fillStyle=P[2];g.beginPath();g.moveTo(0,96);g.lineTo(0,62);g.quadraticCurveTo(40,40,70,62);g.quadraticCurveTo(100,80,128,56);g.lineTo(128,96);g.fill();
+    g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(96,26,10,0,7);g.fill();return new THREE.CanvasTexture(c)}
+  function decoRoom(w,ox,thName,o={}){const th=ROOM_TH[thName]||ROOM_TH.casa;const s=w.scene;const H=4.2,L=13;
+    const M=(c,x={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},x));const wallM=M(0xffffff,{map:roomTex(th),roughness:.9});const wood=M(th.wood,{roughness:.55});
+    const add=(geo,m,x,y,z,ry=0)=>{const k=new THREE.Mesh(geo,m);k.position.set(x,y,z);k.rotation.y=ry;k.receiveShadow=true;s.add(k);return k};
+    const walls=[[ox,-6.6,0],[ox-6.6,0,Math.PI/2],[ox+6.6,0,-Math.PI/2]];
+    walls.forEach(([x,z,ry])=>{add(new THREE.BoxGeometry(L,H,.25),wallM,x,H/2,z,ry);const ix=Math.sin(ry)*.16,iz=Math.cos(ry)*.16;
+      add(new THREE.BoxGeometry(L,1.15,.08),wood,x+ix,.58,z+iz,ry);add(new THREE.BoxGeometry(L,.1,.14),M(0xf4ead8),x+ix*1.2,1.2,z+iz*1.2,ry);add(new THREE.BoxGeometry(L,.18,.16),M(0x3a2418),x+ix*1.3,.09,z+iz*1.3,ry);
+      add(new THREE.BoxGeometry(L,.22,.2),M(0xf4ead8),x+ix,H-.11,z+iz,ry)});
+    // finestre luminose con tende sulle pareti laterali
+    for(const sx of[-1,1]){const x=ox+sx*6.45,ry=-sx*Math.PI/2;add(new THREE.BoxGeometry(2.6,2,.12),M(0xf4ead8),x,2.4,0,ry);const pane=add(new THREE.PlaneGeometry(2.2,1.6),new THREE.MeshBasicMaterial({color:o.night?0x2a3a7a:0xbfe6ff}),x-sx*.08,2.4,0,ry);
+      add(new THREE.BoxGeometry(2.2,.07,.06),M(0xf4ead8),x-sx*.1,2.4,0,ry);add(new THREE.BoxGeometry(.07,1.6,.06),M(0xf4ead8),x-sx*.1,2.4,0,ry);
+      for(const cz of[-1.45,1.45])add(new THREE.BoxGeometry(.6,2.5,.08),M(th.cur,{roughness:.95}),x-sx*.22,2.25,cz,ry);
+      const beam=new THREE.Mesh(new THREE.PlaneGeometry(2.4,4.5),new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:o.night?0:.07,depthWrite:false,side:THREE.DoubleSide}));beam.position.set(x-sx*1.6,1.6,0);beam.rotation.set(0,ry,sx*.5);s.add(beam)}
+    // quadri sulla parete di fondo
+    if(!o.noPics)[-4.2,4.2].forEach((px,i)=>{add(new THREE.BoxGeometry(1.7,1.3,.08),M(0xc89a3a,{metalness:.5,roughness:.35}),ox+px,2.6,-6.42);add(new THREE.PlaneGeometry(1.45,1.05),new THREE.MeshBasicMaterial({map:pictureTex(i+(ox|0))}),ox+px,2.6,-6.37)});
+    // lampadario e luce calda
+    const lg=new THREE.Group();lg.position.set(ox,H-.2,0);s.add(lg);const cord=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.8,6),M(0x222222));cord.position.y=-.4;lg.add(cord);
+    const shade=new THREE.Mesh(new THREE.ConeGeometry(.55,.45,24,1,true),M(th.cur,{side:THREE.DoubleSide,emissive:th.cur,emissiveIntensity:.25}));shade.position.y=-.95;lg.add(shade);const bulb=glow(th.light,1.6);bulb.position.y=-1.1;lg.add(bulb);
+    const pl=new THREE.PointLight(th.light,1.3,18,1.4);pl.position.set(ox,2.9,0);s.add(pl);
+    // piante negli angoli
+    if(!o.noPlants&&typeof furnMesh==='function')for(const [px,pz] of[[-5.7,-5.7],[5.7,-5.7]]){try{const p=furnMesh('plant');p.position.set(ox+px,0,pz);s.add(p);w.cols.push({x:ox+px,z:pz,r:.6})}catch(e){}}
+    s.traverse(k=>{if(k.isHemisphereLight)k.intensity=Math.max(k.intensity,o.night?.5:1.05)})}
   function room(w,wallsMid){for(const x of[-4,0,4])for(const z of[-4,0,4])prop('floor_wood_large',x,0,z,0,1,w);
-    [-4,0,4].forEach((x,i)=>prop(i===1&&wallsMid?wallsMid:'wall',x,0,-6.5,0,1,w));[-4,0,4].forEach(z=>{prop(z===0?'wall_window_closed':'wall',-6.5,0,z,Math.PI/2,1,w);prop(z===0?'wall_window_closed':'wall',6.5,0,z,-Math.PI/2,1,w)});
+    decoRoom(w,0,w.id==='bar'?'bar':'casa',{noPics:w.id==='bar'});if(wallsMid==='wall_shelves'){const sm=new THREE.MeshStandardMaterial({color:0x5a3420,roughness:.6});for(const y of[1.7,2.5,3.3]){const sh=new THREE.Mesh(new THREE.BoxGeometry(5,.1,.45),sm);sh.position.set(0,y,-6.25);w.scene.add(sh);for(let k=0;k<9;k++){const c=[0x2a8a4a,0xc83a2a,0xe8b43a,0x3a6ac8,0x8a3ac8][(k+y*3|0)%5];const bt=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.42,10),new THREE.MeshStandardMaterial({color:c,roughness:.2,metalness:.1,transparent:true,opacity:.85}));bt.position.set(-2.2+k*.55,y+.26,-6.2);w.scene.add(bt)}}const mir=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.6),new THREE.MeshStandardMaterial({color:0x9ab0c0,metalness:.8,roughness:.15}));mir.position.set(0,2.5,-6.44);w.scene.add(mir)}
     const door=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.06),new THREE.MeshBasicMaterial({color:0xffd877}));door.rotation.x=-Math.PI/2;door.position.set(0,.03,5.6);w.scene.add(door);w.doors.push({x:0,z:5.2,r:1.8,to:'piazza',label:'🚪 Esci in piazza'})}
   function torchW(w,x,z,ry){prop('torch_mounted',x,2.2,z,ry,.8,w);const g=glow(0xffaa55,1.8);g.position.set(x+Math.sin(ry)*.42,2.85,z+Math.cos(ry)*.42);w.scene.add(g);const l=new THREE.PointLight(0xff9a50,1,9,1.6);l.position.copy(g.position);w.scene.add(l)}
   function npc(w,file,x,z,face,name,onTalk){const a=makeActor(file,w.scene);a.holder.position.set(x,0,z);a.holder.rotation.y=face;const n={a,x,z,name,onTalk};n.l=label(`<span style="color:#ffd877">❗</span> ${esc(name)}`,a.holder,2.6,'friend',()=>onTalk(),w.id);w.npcs.push(n);col(x,z,.8,w);return n}
@@ -1427,7 +1462,7 @@ function initPiazza(){
   const ROOMS=[{n:'🛋️ Soggiorno',ox:0,lv:1},{n:'🛏️ Camera da letto',ox:40,lv:2,fl:0x6a4a8a,rug:0x9a6ad8},{n:'🎮 Sala giochi',ox:80,lv:3,fl:0x2a4a6a,rug:0x3ad8c8},{n:'🌿 Giardino d\'inverno',ox:120,lv:3,fl:0x4a6a3a,rug:0x8ad86a}];
   function buildRooms(){const w=WORLDS.casa;if(!w||w.roomsBuilt)return;w.roomsBuilt=true;w.mainBound=Object.assign({},w.bound);
     ROOMS.forEach((R,i)=>{if(i===0)return;const ox=R.ox;for(const x of[-4,0,4])for(const z of[-4,0,4])prop('floor_wood_large',ox+x,0,z,0,1,w);
-      [-4,0,4].forEach(x=>prop(x===0?'wall_shelves':'wall',ox+x,0,-6.5,0,1,w));[-4,0,4].forEach(z=>{prop(z===0?'wall_window_closed':'wall',ox-6.5,0,z,Math.PI/2,1,w);prop(z===0?'wall_window_closed':'wall',ox+6.5,0,z,-Math.PI/2,1,w)});
+      decoRoom(w,ox,['casa','blu','viola','verde'][i]||'casa',{night:i===1});
       const rug=new THREE.Mesh(new THREE.CircleGeometry(2.8,40),new THREE.MeshLambertMaterial({color:R.rug}));rug.rotation.x=-Math.PI/2;rug.position.set(ox,.03,0);w.scene.add(rug);
       const l=new THREE.PointLight(0xffe0b0,1.1,14,1.5);l.position.set(ox,3.5,0);w.scene.add(l);
       w.spots.push({x:ox,z:5.2,r:1.6,game:'room',room:0,label:'🚪 Torna in soggiorno'});
@@ -3277,8 +3312,8 @@ function initPiazza(){
     for(const n of W.npcs){n.a.mixer.update(dt);const d=Math.hypot(me.pos.x-n.x,me.pos.z-n.z);if(d<5)n.a.holder.rotation.y=Math.atan2(me.pos.x-n.x,me.pos.z-n.z)}
     if(W.key&&W.key.visible){W.key.rotation.y+=dt*2;W.key.position.y=.45+Math.sin(performance.now()/300)*.08}
     if(cam.focus){camera.position.lerp(cam.focus.pos,Math.min(1,dt*5));camera.lookAt(cam.focus.look)}
-    else{const look=me.pos.clone().add(v.set(0,W.indoor?1.6:2,0));const cdx=Math.sin(cam.yaw)*Math.cos(cam.pitch),cdy=Math.sin(cam.pitch),cdz=Math.cos(cam.yaw)*Math.cos(cam.pitch);const cd=rvCamDist(look,cdx,cdy,cdz,cam.dist);const ty=look.y+cdy*cd;let px=look.x+cdx*cd,pz=look.z+cdz*cd;
-      if(W.indoor){px=Math.max(W.bound.x0+.3,Math.min(W.bound.x1-.3,px));pz=Math.max(W.bound.z0+.6,Math.min(W.bound.z1+7.4,pz))}camera.position.lerp(v.set(px,ty,pz),Math.min(1,dt*6));camera.lookAt(look)}
+    else{if(W.indoor&&W.id!=='disco'){cam.yaw=Math.max(-.45,Math.min(.45,cam.yaw));cam.pitch=Math.max(.74,Math.min(1.1,cam.pitch));if(cam.dist<10.5)cam.dist=10.5}const look=me.pos.clone().add(v.set(0,W.indoor?1.6:2,0));const cdx=Math.sin(cam.yaw)*Math.cos(cam.pitch),cdy=Math.sin(cam.pitch),cdz=Math.cos(cam.yaw)*Math.cos(cam.pitch);const cd=rvCamDist(look,cdx,cdy,cdz,cam.dist);const ty=look.y+cdy*cd;let px=look.x+cdx*cd,pz=look.z+cdz*cd;
+      if(W.indoor){px=Math.max(W.bound.x0-1,Math.min(W.bound.x1+1,px));pz=Math.max(W.bound.z0+3,Math.min(W.bound.z1+12,pz))}camera.position.lerp(v.set(px,ty,pz),Math.min(1,dt*6));camera.lookAt(look)}
     W.sun.position.set(me.pos.x+(W.id==='piazza'?32:15),W.id==='piazza'?24:40,me.pos.z+(W.id==='piazza'?-22:10));W.sun.target.position.copy(me.pos);
     const t=performance.now()/1000;if(W.ring)W.ring.rotation.z+=dt;if(W.ring2)W.ring2.rotation.z-=dt;if(W.ring3)W.ring3.rotation.z+=dt*1.5;if(W.ring4)W.ring4.rotation.z-=dt*1.5;if(W.tower){const T=W.tower;T.ring.rotation.z+=dt*.6;T.ring.position.y=T.top-2+Math.sin(t*1.2)*.4;T.terrace.position.y=T.top+11+Math.sin(t*.8)*.6;T.terrace.rotation.y+=dt*.05;if(T.cap){T.cap.rotation.y+=dt*.8;T.cap.position.y=T.top+4.2+Math.sin(t*1.5)*.3}T.portal.material.opacity=.45+Math.sin(t*2)*.15;T.door.rotation.z+=dt;T.tip.material.opacity=.7+Math.sin(t*3)*.3;T.rocks.forEach(o=>{o.a+=o.sp*dt;o.k.position.set(Math.cos(o.a)*o.r,o.y+Math.sin(t+o.a*3)*.6,Math.sin(o.a)*o.r);o.k.rotation.x+=dt*.3;o.k.rotation.y+=dt*.2})}if(W.birds)W.birds.forEach(b=>{b.a+=b.sp*dt;b.g.position.set(b.cx+Math.cos(b.a)*b.r,b.y+Math.sin(t*.7+b.a)*1.5,b.cz+Math.sin(b.a)*b.r);b.g.rotation.y=-b.a;const f=Math.sin(t*9+b.r)*.6;b.g.children[0].rotation.z=f;b.g.children[1].rotation.z=-f});if(W.disco)W.disco.forEach((s,i)=>{s.material.opacity=.35+.35*Math.abs(Math.sin(t*4+i*1.3));s.position.y=6+Math.sin(t*2+i)});
     rvTicks(dt);renderer.render(W.scene,camera);
@@ -3383,6 +3418,40 @@ try{$('#shareLink').onclick=()=>{const u=location.origin+'/?add='+(S.me&&S.me.in
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px"><button class="btn" id="vjC">🏰 Castello</button><button class="btn ghost" id="vjP">🎬 La storia</button></div><button class="btn ghost" id="vjX" style="margin-top:8px">Chiudi</button>`);
     $('#vjX').onclick=closeSheet;$('#vjC').onclick=()=>{location.href='lyra.html#castello'};$('#vjP').onclick=()=>{closeSheet();rvPrologue(true)}};
   setInterval(()=>{const lc=document.getElementById('lifeCol');if(lc&&!document.getElementById('vjPill')){const p=document.createElement('span');p.id='vjPill';p.className='pill';p.style.pointerEvents='auto';p.textContent='🧭 Il tuo viaggio';p.onclick=()=>{lc.classList.remove('open');rvViaggio()};lc.insertBefore(p,lc.firstChild)}},1500)})();
+
+/* ================= RECUPERO ACCOUNT: codice di recupero personale + "Password dimenticata?" ================= */
+(function(){
+  const FN=SB_URL+'/functions/v1/recovery';
+  async function rc(body,auth){const h={'Content-Type':'application/json',apikey:SB_KEY};if(auth){const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Devi essere entrato');h.Authorization='Bearer '+session.access_token}
+    let r;try{r=await fetch(FN,{method:'POST',headers:h,body:JSON.stringify(body)})}catch(e){throw new Error('Servizio non raggiungibile: riprova o chiedi a Kevin')}
+    let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(r.status===404?'Il recupero non è ancora attivo: chiedi a Kevin':(j.error||'Errore'));return j}
+  function codeSheet(code,user,first){sheet(`<h2 style="margin:0;text-align:center">🔑 Il tuo codice di recupero</h2><p class="sub" style="white-space:normal;text-align:center">${first?'Benvenuto! ':''}Se un giorno dimentichi la password, con <b>nome utente + questo codice</b> ne scegli una nuova da solo.</p>
+      <div style="background:#000;color:#ffd23f;border-radius:14px;padding:14px;text-align:center;font:700 24px ui-monospace,monospace;letter-spacing:.06em;user-select:all;-webkit-user-select:all">${esc(code)}</div>
+      <p style="text-align:center;margin:8px 0">Nome utente: <b>${esc(user)}</b></p><p class="sub" style="white-space:normal;text-align:center">📸 Fai uno <b>screenshot</b> o scrivilo da qualche parte. Non lo vedrai più: se lo perdi puoi crearne uno nuovo dal Profilo.</p>
+      <button class="btn" id="rcCopy">📋 Copia</button><button class="btn ghost" id="rcOk" style="margin-top:8px">L'ho salvato</button>`);
+    $('#rcCopy').onclick=()=>{try{navigator.clipboard.writeText('Ritrovo · utente '+user+' · codice '+code);toast('📋 Copiato')}catch(e){}};$('#rcOk').onclick=closeSheet}
+  window.rvRecCreate=async first=>{try{const j=await rc({action:'create'},true);try{localStorage.setItem('rv_rec_'+(S.me&&S.me.id),'1')}catch(e){}codeSheet(j.code,j.username,first)}catch(e){if(!first)toast('⚠️ '+e.message,null,3500)}};
+  // login: "Password dimenticata?"
+  const go=document.getElementById('aGo');
+  if(go&&!document.getElementById('aForgot')){const b=document.createElement('button');b.type='button';b.id='aForgot';b.className='btn ghost';b.style.marginTop='8px';b.textContent='🔑 Password dimenticata?';go.after(b);
+    const sync=()=>{b.style.display=signMode?'none':''};document.getElementById('tLogin').addEventListener('click',sync);document.getElementById('tSign').addEventListener('click',sync);sync();
+    b.onclick=()=>{const box=document.querySelector('#auth .card');const old=box.innerHTML;box.innerHTML=`<h3 style="margin:0 0 6px">🔑 Recupera l'account</h3><p class="sub" style="white-space:normal">Scrivi il tuo nome utente, il codice di recupero che ti abbiamo dato e una password nuova.</p>
+        <input class="field" id="fgU" placeholder="Nome utente" autocapitalize="none" autocomplete="username" value="${esc(document.getElementById('aUser').value||'')}">
+        <input class="field" id="fgC" placeholder="Codice (es. LUNA-7429-DRAGO)" autocapitalize="characters">
+        <input class="field" id="fgP" type="password" placeholder="Nuova password (almeno 6 caratteri)" autocomplete="new-password">
+        <div class="err" id="fgE"></div><button class="btn" id="fgGo">Cambia password ed entra</button><button class="btn ghost" id="fgX" style="margin-top:8px">Indietro</button>
+        <p class="sub" style="white-space:normal;margin-top:12px">Non hai il codice? Chiedi a Kevin: può reimpostare la password dal gestionale.</p>`;
+      const back=()=>{location.reload()};$('#fgX').onclick=back;
+      $('#fgGo').onclick=async()=>{const u=$('#fgU').value.trim().toLowerCase(),c=$('#fgC').value.trim(),p=$('#fgP').value;$('#fgE').textContent='';$('#fgGo').disabled=true;
+        try{await rc({action:'reset',username:u,code:c,password:p});const {error}=await sb.auth.signInWithPassword({email:emailOf(u),password:p});if(error)throw new Error(error.message);toast('✅ Password cambiata!');await boot()}catch(e){$('#fgE').textContent=e.message}finally{const g=$('#fgGo');if(g)g.disabled=false}}}}
+  // profilo: scheda del codice di recupero
+  setInterval(()=>{const lo=document.getElementById('logout');if(!lo||document.getElementById('recCard'))return;const card=lo.closest('.card');if(!card)return;const d=document.createElement('div');d.className='card';d.id='recCard';
+    d.innerHTML=`<div class="lbl">🔑 Recupero account</div><p class="sub" style="white-space:normal">Un codice segreto per cambiare la password da solo, se la dimentichi. Crearne uno nuovo cancella quello vecchio.</p><button class="btn ghost" id="recNew">Crea codice di recupero</button>`;card.before(d);$('#recNew').onclick=()=>rvRecCreate(false)},1200);
+  // chi è già registrato e non ha il codice: glielo proponiamo una volta
+  setTimeout(async function nudge(){if(!S.me||S.view!=='piazza'||document.getElementById('prol')){setTimeout(nudge,15000);return}let k='rv_rec_'+S.me.id;try{if(localStorage.getItem(k))return}catch(e){}
+    try{const st=await rc({action:'status'},true);try{localStorage.setItem(k,'1')}catch(e){}if(st.has)return;
+      sheet(`<h3 style="margin:0">🔑 Proteggi il tuo account</h3><p class="sub" style="white-space:normal">Se dimentichi la password, con un codice di recupero la cambi da solo in 10 secondi. Ci vuole un attimo.</p><button class="btn" id="nuY">Crea il mio codice</button><button class="btn ghost" id="nuN" style="margin-top:8px">Più tardi (dal Profilo)</button>`);
+      $('#nuY').onclick=()=>rvRecCreate(false);$('#nuN').onclick=closeSheet}catch(e){}},25000)})();
 
 boot();
 }
