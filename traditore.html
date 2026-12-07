@@ -463,7 +463,7 @@ async function nightPhase(){
 }
 async function endGame(w){
   G.night=false;hideSheet();$('#day').classList.add('hidden');
-  const won=(w==='agenti')!==(G.mole===G.player);won?SFX.win():SFX.lose();
+  const won=(w==='agenti')!==(G.mole===G.player);if(won&&window.RVS)RVS.win('traditore');won?SFX.win():SFX.lose();
   const winners=alive().filter(c=>w==='agenti'?c!==G.mole:c===G.mole).filter(c=>!c.isPlayer);
   for(const c of winners){const d=c.play('Sit_Chair_StandUp',{loop:false,fade:.2});setTimeout(()=>c.play('Cheer'),Math.max(500,(d-.25)*1000))}
   if(!G.mole.isPlayer&&G.mole.root&&G.mole.alive)focus(G.mole,3.4);else focus(null);
@@ -498,6 +498,7 @@ function intro(){overlay(`<h1>IL TRADITORE</h1><div class="sub">LA LOCANDA DEL C
   }catch(e){console.error(e);overlay(`<h1>IL TRADITORE</h1><p style="text-align:center">Errore nel caricamento: ${esc(e&&e.message||e)}</p><button class="btn" onclick="location.reload()">Riprova</button>`)}
 })();
 </script>
+<script src="storia.js" data-prova="traditore"></script>
 </body>
 </html>
 

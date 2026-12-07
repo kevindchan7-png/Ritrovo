@@ -887,7 +887,7 @@ function visual(k,dt,t){const g=k.g;g.position.copy(k.pos);const dYaw=k.drift?k.
   if(k.drift&&Math.random()<dt*10){const bk=V(Math.sin(k.h),0,Math.cos(k.h));puff(k.pos.clone().addScaledVector(bk,-1.4).add(V(0,.3,0)),0xdddddd,.6)}
   if(k.mixer){k.mixer.update(dt);if(g.userData.pose)g.userData.pose()}if(k.spinT>t)k.body.rotation.y+=dt*0;}
 function place(){const K=[...RACE.karts].sort((a,b)=>{if(a.done&&b.done)return a.ft-b.ft;if(a.done)return -1;if(b.done)return 1;return b.prog-a.prog});K.forEach((k,i)=>k.place=i+1);return K}
-function onFinish(k){if(k.local){SFX.win();msg(k.place===1?'🏆 HAI VINTO!':'🏁 Arrivato '+k.place+'°!',3);RACE.myFinish=now();if(NET.on)netSend('k',kState(k));setTimeout(showResults,2500)}}
+function onFinish(k){if(k.local){SFX.win();if(k.place===1&&window.RVS)RVS.win('kart');msg(k.place===1?'🏆 HAI VINTO!':'🏁 Arrivato '+k.place+'°!',3);RACE.myFinish=now();if(NET.on)netSend('k',kState(k));setTimeout(showResults,2500)}}
 function showResults(){if(RACE.state==='menu')return;RACE.state='done';const K=place();const fmt=s=>s?`${Math.floor(s/60)}:${(s%60).toFixed(2).padStart(5,'0')}`:'—';const best=store.get('best',{});const me=RACE.me;
   if(me.done){const key=RACE.track;if(!best[key]||me.ft<best[key]){best[key]=me.ft;store.set('best',best)}}
   overlay(`<h1>${me.place===1?'🏆 VITTORIA!':me.place+'° POSTO'}</h1><div class="sub">${TRACKS[RACE.track].e} ${TRACKS[RACE.track].name.toUpperCase()} · RECORD ${fmt(best[RACE.track])}</div>
@@ -1092,5 +1092,6 @@ window.__dbg=()=>({FX:()=>({COCOS,MUDS,BEES,BANS,MISS}),useItem,RACE,TR,NET,SEL,
     try{rd.domElement.style.filter='saturate(1.12) contrast(1.04)'}catch(e){}}
   P.render=function(s,c){try{if(s&&s.isScene&&c&&c.isPerspectiveCamera){if(!main&&s.children.length>20)setup(this,s);if(s===main&&motes){const t=performance.now()/1000;const a=motes.geometry.attributes.position;const dt=Math.min(.05,t-last);last=t;motes.position.set(c.position.x,c.position.y-4,c.position.z);for(let i=0;i<ph.length;i++){a.array[i*3+1]=((ph[i]+t*.2)%10);a.array[i*3]+=Math.sin(t*.6+ph[i])*dt*.4}a.needsUpdate=true;motes.material.opacity=.5+Math.sin(t*1.7)*.2}}}catch(e){}return R.call(this,s,c)}})();
 </script>
+<script src="storia.js" data-prova="kart"></script>
 </body></html>
 

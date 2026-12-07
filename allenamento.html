@@ -891,7 +891,7 @@ function startRound(r){G.round=r;G.time=ROUND_T;G.state='intro';G.stT=G.mode==='
 function endRound(win,fromNet){if(G.state!=='fight'&&!fromNet)return;G.state='rend';G.stT=2.6;if(!fromNet&&win>=0&&G.P[win])G.P[win].wins++;
   const W=G.P[win];if(win<0)banner('PAREGGIO',1.6);else{banner((win===G.me?'HAI VINTO IL ROUND':W.ch.name.toUpperCase()+' VINCE IL ROUND'),1.8);if(W.st!=='ko')W.play('Cheer',{loop:true,restart:true})}
   if(G.mode==='net'&&NET.role==='host')netSend('re',{win,w:G.P.map(F=>F.wins)})}
-function afterRound(){const [a,b]=G.P;const champ=G.P.find(F=>F.wins>=2);if(champ){const meWin=champ.slot===G.me;G.state='end';$('#endT').textContent=meWin?'HAI VINTO!':(G.mode==='net'?'HA VINTO IL TUO AMICO':G.P.length>2?'VINCE '+champ.ch.name.toUpperCase():'HA VINTO IL COM');$('#endS').textContent=G.P.map(F=>F.wins).join(' – ');
+function afterRound(){const [a,b]=G.P;const champ=G.P.find(F=>F.wins>=2);if(champ){const meWin=champ.slot===G.me;if(meWin&&G.mode!=='train'&&window.RVS)RVS.win('torre');G.state='end';$('#endT').textContent=meWin?'HAI VINTO!':(G.mode==='net'?'HA VINTO IL TUO AMICO':G.P.length>2?'VINCE '+champ.ch.name.toUpperCase():'HA VINTO IL COM');$('#endS').textContent=G.P.map(F=>F.wins).join(' – ');
     $('#again').style.display=G.mode==='net'&&NET.role==='guest'?'none':'';$('#end').classList.remove('hidden');if(meWin)SFX.bell();return}
   if(G.mode!=='net'||NET.role==='host')startRound(G.round+1)}
 
@@ -1050,5 +1050,6 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(.05,now()-last);last
     try{rd.domElement.style.filter='saturate(1.12) contrast(1.04)'}catch(e){}}
   P.render=function(s,c){try{if(s&&s.isScene&&c&&c.isPerspectiveCamera){if(!main&&s.children.length>20)setup(this,s);if(s===main&&motes){const t=performance.now()/1000;const a=motes.geometry.attributes.position;const dt=Math.min(.05,t-last);last=t;motes.position.set(c.position.x,c.position.y-4,c.position.z);for(let i=0;i<ph.length;i++){a.array[i*3+1]=((ph[i]+t*.2)%10);a.array[i*3]+=Math.sin(t*.6+ph[i])*dt*.4}a.needsUpdate=true;motes.material.opacity=.5+Math.sin(t*1.7)*.2}}}catch(e){}return R.call(this,s,c)}})();
 </script>
+<script src="storia.js" data-prova="torre"></script>
 </body>
 </html>
