@@ -3474,6 +3474,53 @@ function initPiazza(){
       for(const s of W.spots||[])if(s.game==='mini')PGATES.list.push(buildGate(s.x,s.z,s.label||'Giochi di gruppo','mini'))}
     for(const G of PGATES.list){const d=Math.hypot(me.pos.x-G.x,me.pos.z-G.z);const tg=d<7?1:0;G.open+=(tg-G.open)*Math.min(1,dt*3);for(const L of G.leaves)L.piv.rotation.y=L.s*G.open*1.35;G.glow.material.opacity=G.open*.55}}
 
+  /* ===== LUMI: l'amica che ti segue e che chiami col telefono (consigli su cosa fare, chi cercare, dove andare) ===== */
+  const LUMI={g:null,call:null,tgt:null,lastLv:null,lastCh:null,idle:0,ring:null,tipI:0};
+  function lumiMesh(){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),new THREE.MeshStandardMaterial({color:0xfff0b0,emissive:0xffb040,emissiveIntensity:.9,roughness:.3}));g.add(body);
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(.5,14,10),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.18,depthWrite:false}));g.add(halo);
+    for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0x2a1a0a}));e.position.set(s*.1,.05,.25);g.add(e)}
+    const wings=[];for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.CircleGeometry(.26,12),new THREE.MeshBasicMaterial({color:0xbfe8ff,transparent:true,opacity:.7,side:THREE.DoubleSide}));w.scale.set(1,.6,1);w.position.set(s*.3,.12,-.05);w.rotation.y=s*.6;g.add(w);wings.push(w)}
+    const l=new THREE.PointLight(0xffc870,.8,6);g.add(l);g.userData.wings=wings;return g}
+  function lumiFace(){return`<svg viewBox="0 0 60 60" width="54" height="54"><defs><radialGradient id="lg"><stop offset="0" stop-color="#fff6d0"/><stop offset=".7" stop-color="#ffc860"/><stop offset="1" stop-color="#ff9a30"/></radialGradient></defs><ellipse cx="10" cy="24" rx="10" ry="6" fill="#bfe8ff" opacity=".8"/><ellipse cx="50" cy="24" rx="10" ry="6" fill="#bfe8ff" opacity=".8"/><circle cx="30" cy="31" r="19" fill="url(#lg)"/><circle cx="23" cy="30" r="3" fill="#2a1a0a"/><circle cx="37" cy="30" r="3" fill="#2a1a0a"/><path d="M24 38q6 5 12 0" stroke="#2a1a0a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`}
+  function lumiTips(){const T=[];const lv=(()=>{try{return lvlOf(QS.xp).l}catch(_){return 1}})();
+    try{const ST=_rvStory.get();const ch=SCH[ST.ch];const s=ch&&ch.steps[ST.st];if(s&&!ST.done){let at=null;try{at=s.at?s.at():null}catch(_){}const txt=s.t==='talk'?`Per la storia «${ch.n}» devi parlare con ${s.who}. Ti porto io da lui!`:s.t==='fight'?`Ci aspetta una battaglia: ${s.txt}. Prima mangia qualcosa se sei stanco!`:s.t==='collect'?`Missione della storia: ${s.txt}. Sono ${s.n} in tutto.`:`Continua la storia «${ch.n}».`;T.push({txt,at:at?{x:at.x,z:at.z}:null,k:'story'})}}catch(_){}
+    try{if(EVT.cur)T.push({txt:`Ho visto qualcosa qui vicino: ${EVT.cur.title}. Andiamo a vedere?`,at:{x:EVT.cur.x,z:EVT.cur.z},k:'ev'})}catch(_){}
+    try{if(LIFE.en<25)T.push({txt:'Sei a corto di energia! Mangia qualcosa al bar o compra da un mercante, sennò ti muovi piano.',at:{x:28,z:-2},k:'en'})}catch(_){}
+    try{const V=(window.RV_VILL||[]).filter(v=>!(DISC&&DISC[v.id])).sort((a,b)=>Math.hypot(a.x-me.pos.x,a.z-me.pos.z)-Math.hypot(b.x-me.pos.x,b.z-me.pos.z))[0];if(V)T.push({txt:`C'è un villaggio che non hai ancora visitato: ${V.n}. Ognuno ha il suo popolo, i suoi segreti e i suoi mercanti.`,at:{x:V.x,z:V.z},k:'vill'})}catch(_){}
+    const on=Object.keys(S.online||{}).filter(id=>id!==S.me.id).length;if(on)T.push({txt:`Ci sono ${on} amici online! Apri il Menu e invitali a un Party: tabellone, dadi e minigiochi.`,k:'party'});
+    if((S.me.coins||0)>=300&&!(window._rvRealm&&_rvRealm.get()))T.push({txt:'Hai abbastanza monete per fondare il tuo regno fuori dalle mura: Menu → Regno. Poi invita amici e abitanti!',k:'realm'});
+    if(lv>=3)T.push({txt:'Al tuo livello puoi cavalcare! Cerca le stalle nei villaggi: cavalli, rane giganti… e più avanti perfino i draghi.',k:'ride'});
+    T.push({txt:'Il Castello delle Stelle è a nord della piazza: ogni quadro è un mondo assurdo con tre stelle da trovare.',at:{x:0,z:-70},k:'castle'});
+    T.push({txt:'Fuori dalle mura girano mostri, banditi e carovane: se vedi una colonna di luce, c\'è un evento!',k:'wild'});
+    T.push({txt:'Parla con gli abitanti: più ti vogliono bene, più ti aiutano con cibo, sconti e consigli.',k:'folk'});
+    return T}
+  function lumiGo(at){LUMI.tgt=at;try{toast('✨ Lumi ti fa strada: seguila!',null,2500)}catch(_){}}
+  function lumiOpen(incoming){if(LUMI.call)return;const T=lumiTips();LUMI.tipI=0;const o=document.createElement('div');o.id='lumiCall';
+    o.style.cssText='position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:70;max-width:480px;margin:0 auto;background:linear-gradient(160deg,rgba(40,24,80,.97),rgba(20,12,44,.97));border:2px solid #ffd27a;border-radius:22px;padding:12px 14px;color:#fff;font:500 15px/1.4 Fredoka,system-ui;box-shadow:0 10px 30px rgba(0,0,0,.5);transform:translateY(-140%);transition:transform .35s cubic-bezier(.3,1.4,.5,1)';
+    document.body.appendChild(o);requestAnimationFrame(()=>o.style.transform='none');LUMI.call=o;
+    const draw=()=>{const t=T[LUMI.tipI%T.length];o.innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div style="flex:none;border-radius:50%;background:#2a1a4a;box-shadow:0 0 16px #ffc860">${lumiFace()}</div><div style="flex:1;min-width:0"><div style="font:700 12px Fredoka;letter-spacing:.12em;color:#ffd27a">📱 LUMI ${incoming?'· TI HA CHIAMATO':''}</div><div style="margin-top:2px">${esc(t.txt)}</div></div></div>
+      <div style="display:flex;gap:6px;margin-top:10px">${t.at?'<button class="btn" id="lmGo" style="flex:1;width:auto;padding:9px 6px">✨ Portami lì</button>':''}<button class="btn ghost" id="lmNx" style="flex:1;width:auto;padding:9px 6px">Altro consiglio</button><button class="btn ghost" id="lmX" style="flex:none;width:auto;padding:9px 12px">Chiudi</button></div>`;
+      const g=o.querySelector('#lmGo');if(g)g.onclick=()=>{lumiGo(t.at);lumiClose()};o.querySelector('#lmNx').onclick=()=>{LUMI.tipI++;draw()};o.querySelector('#lmX').onclick=lumiClose};draw()}
+  function lumiClose(){const o=LUMI.call;if(!o)return;LUMI.call=null;o.style.transform='translateY(-140%)';setTimeout(()=>o.remove(),350)}
+  function lumiRing(why){if(LUMI.call||LUMI.ring||window.rvIntroOn)return;try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(_){}const r=document.createElement('div');r.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);z-index:70;background:rgba(20,12,44,.95);border:2px solid #ffd27a;border-radius:999px;padding:6px 8px 6px 12px;display:flex;gap:8px;align-items:center;color:#fff;font:600 14px Fredoka,system-ui;animation:lmShake 1s infinite';
+    r.innerHTML=`<span>📱 Lumi ti chiama${why?' · '+esc(why):''}</span><button class="btn" style="width:auto;padding:6px 12px">Rispondi</button><button class="btn ghost" style="width:auto;padding:6px 10px">✕</button>`;if(!document.getElementById('lmCss')){const s=document.createElement('style');s.id='lmCss';s.textContent='@keyframes lmShake{0%,100%{transform:translateX(-50%)}10%,30%{transform:translateX(-52%) rotate(-2deg)}20%,40%{transform:translateX(-48%) rotate(2deg)}}';document.head.appendChild(s)}
+    document.body.appendChild(r);LUMI.ring=r;const bs=r.querySelectorAll('button');bs[0].onclick=()=>{r.remove();LUMI.ring=null;lumiOpen(true)};bs[1].onclick=()=>{r.remove();LUMI.ring=null};setTimeout(()=>{if(LUMI.ring===r){r.remove();LUMI.ring=null}},14000)}
+  function buddyTick(dt){if(!W||!me||W.id!=='piazza'){if(LUMI.g&&LUMI.g.parent)LUMI.g.parent.remove(LUMI.g);return}
+    if(!LUMI.g)LUMI.g=lumiMesh();if(LUMI.g.parent!==W.scene)W.scene.add(LUMI.g);const t=performance.now()/1000;
+    // bottone telefono
+    if(!document.getElementById('lumiBtn')){const b=document.createElement('button');b.id='lumiBtn';b.innerHTML='📱';b.title='Chiama Lumi';b.style.cssText='position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 178px);z-index:6;width:52px;height:52px;border-radius:50%;border:2px solid #ffd27a;background:rgba(30,18,60,.85);font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.35)';b.onclick=()=>lumiOpen(false);const v=$('#v-piazza');(v||document.body).appendChild(b)}
+    // segue il giocatore (o fa strada)
+    let tx,tz,ty=me.pos.y+2.3;if(LUMI.tgt){const dx=LUMI.tgt.x-me.pos.x,dz=LUMI.tgt.z-me.pos.z,d=Math.hypot(dx,dz);if(d<6){LUMI.tgt=null;try{toast('✨ Lumi: «Eccoci!»',null,2000)}catch(_){}}else{tx=me.pos.x+dx/d*3.2;tz=me.pos.z+dz/d*3.2;ty+=.3+Math.sin(t*5)*.25}}
+    if(tx===undefined){const a=(me.face||0)+2.4;tx=me.pos.x+Math.sin(a)*1.1;tz=me.pos.z+Math.cos(a)*1.1}
+    const g=LUMI.g;g.position.x+=(tx-g.position.x)*Math.min(1,dt*3);g.position.z+=(tz-g.position.z)*Math.min(1,dt*3);g.position.y+=(ty+Math.sin(t*2.2)*.15-g.position.y)*Math.min(1,dt*3);
+    g.rotation.y=Math.atan2(camera.position.x-g.position.x,camera.position.z-g.position.z);g.userData.wings.forEach((w,i)=>w.rotation.y=(i?-1:1)*(.6+Math.sin(t*18)*.5));
+    // chiamate in arrivo
+    try{const lv=lvlOf(QS.xp).l;if(LUMI.lastLv===null)LUMI.lastLv=lv;else if(lv>LUMI.lastLv){LUMI.lastLv=lv;setTimeout(()=>lumiRing('Livello '+lv+'!'),2500)}}catch(_){}
+    try{const ch=_rvStory.get().ch;if(LUMI.lastCh===null)LUMI.lastCh=ch;else if(ch!==LUMI.lastCh){LUMI.lastCh=ch;setTimeout(()=>lumiRing('nuovo capitolo'),4000)}}catch(_){}
+    if(!localStorage.getItem('rv_lumi_hi')&&!window.rvIntroOn&&t>8){localStorage.setItem('rv_lumi_hi','1');setTimeout(()=>lumiRing('ciao!'),3000)}
+    LUMI.idle+=dt;if(LUMI.idle>420){LUMI.idle=0;if(Math.random()<.6)lumiRing('ho un consiglio')}}
+  window._rvLumi={open:()=>lumiOpen(false),ring:lumiRing,tips:()=>lumiTips().map(t=>t.k)};
+
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
   const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -3518,7 +3565,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
