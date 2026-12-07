@@ -3358,7 +3358,7 @@ function initPiazza(){
   function lkVis(el){return el&&el.isConnected&&el.style.display!=='none'&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none'&&el.offsetHeight>0}
   function layoutTick(){if(!W)return;
     try{if(typeof stPill!=='undefined'&&stPill){const mc=typeof mapC!=='undefined'?mapC:null;stPill.style.top=lkVis(mc)?(mc.getBoundingClientRect().bottom+6)+'px':'calc(env(safe-area-inset-top) + 46px)'}}catch(_){}
-    const shOpen=(()=>{const s=document.getElementById('sheet');return s&&!s.classList.contains('hidden')})();for(const el of[typeof sfBtn!=='undefined'?sfBtn:null,typeof vAct!=='undefined'?vAct:null,document.getElementById('lumiBtn')]){if(el)el.style.visibility=shOpen?'hidden':''}
+    const shOpen=(()=>{const s=document.getElementById('sheet');return s&&!s.classList.contains('hidden')})();let bz=false;try{bz=busy===true}catch(_){}for(const el of[typeof sfBtn!=='undefined'?sfBtn:null,typeof vAct!=='undefined'?vAct:null,document.getElementById('lumiBtn'),document.getElementById('zonebox')]){if(el)el.style.visibility=(shOpen||bz)?'hidden':''}
     const L=[];try{L.push(typeof sfBtn!=='undefined'?sfBtn:null)}catch(_){}try{L.push($('#zonebox'))}catch(_){}try{L.push(vAct)}catch(_){}try{L.push(QS.act)}catch(_){}try{L.push(ui2.cb)}catch(_){}
     let cur=110;for(const el of L){if(!lkVis(el))continue;el.style.bottom=cur+'px';cur+=el.offsetHeight+10}}
 
@@ -3522,6 +3522,61 @@ function initPiazza(){
     LUMI.idle+=dt;if(LUMI.idle>420){LUMI.idle=0;if(Math.random()<.6)lumiRing('ho un consiglio')}}
   window._rvLumi={open:()=>lumiOpen(false),ring:lumiRing,tips:()=>lumiTips().map(t=>t.k)};
 
+  /* ===== STIRPI DEI VILLAGGI: ogni popolo ha aspetto e lingua sua; la impari aiutando il loro Anziano ===== */
+  const STIRPI={
+    pesc:{n:'Pescirana',lang:'pescirano',gl:'≋∿◌◍⊙≈',item:'conchiglie lucenti',ico:'🐚',col:0x8ae0d0,tint:0xc8fff0,look:'eyes'},
+    valk:{n:'Valchirie',lang:'runico',gl:'ᚱᚢᚾᛖᚨᛟᚷ',item:'rune di pietra',ico:'🪨',col:0xb8c8ff,tint:null,look:'horns'},
+    fung:{n:'Funghetti',lang:'fungolese',gl:'ꕤꕥ✿❀ꕢ',item:'spore dorate',ico:'✨',col:0xffd23f,tint:0xfff0e0,look:'cap'},
+    oasi:{n:'Popolo delle Dune',lang:'dunese',gl:'◊△▽◇⟁',item:'datteri del miraggio',ico:'🌴',col:0xffb060,tint:0xffe0b8,look:'turban'},
+    neve:{n:'Gente di Brina',lang:'brinese',gl:'❄✳❅✻❆',item:'cristalli di brina',ico:'💎',col:0xbfe8ff,tint:0xd8ecff,look:'frost'},
+    drag:{n:'Stirpe del Drago',lang:'draconico',gl:'ᛞᚦᛉᛃᛇ',item:'scaglie di drago',ico:'🔥',col:0xff6a3a,tint:0xffc8b8,look:'dhorns'}};
+  const SP={init:null,items:[],quest:null,dressed:new Set(),meDressed:null};
+  const spKey=id=>'rv_lang_'+(S.me&&S.me.id||'x')+'_'+id;const spKnown=id=>localStorage.getItem(spKey(id))==='1';
+  const spVill=v=>{if(!v||!v.local)return null;const V=(window.RV_VILL||[]).find(x=>x.n===v.local);return V&&STIRPI[V.id]?V:null};
+  function spGlyph(txt,gl){let h=0,o='';for(const ch of txt){h=(h*31+ch.charCodeAt(0))>>>0;o+=ch===' '?' ':/[.!?,]/.test(ch)?ch:gl[h%gl.length]}return o}
+  function spHead(holder){let h=null;holder.traverse(o=>{if(!h&&o.isBone&&/head/i.test(o.name))h=o});return h}
+  function spAcc(kind,col){const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5});const g=new THREE.Group();
+    if(kind==='eyes'){for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),M(0xffffff));e.position.set(s*.2,.62,.28);g.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),M(0x111111));p.position.set(s*.2,.62,.42);g.add(p)}const f=new THREE.Mesh(new THREE.ConeGeometry(.12,.45,4),M(col));f.position.set(0,.85,-.05);f.scale.z=.3;g.add(f)}
+    else if(kind==='horns'||kind==='dhorns'){for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.08,.42,8),M(kind==='horns'?0xf4ead0:0x5a1a1a));h.position.set(s*.3,.85,0);h.rotation.z=-s*.6;g.add(h)}if(kind==='horns'){const b=new THREE.Mesh(new THREE.SphereGeometry(.36,16,10,0,Math.PI*2,0,Math.PI/2),M(0xa8b0c0));b.position.y=.55;g.add(b)}}
+    else if(kind==='cap'){const c=new THREE.Mesh(new THREE.SphereGeometry(.48,18,10,0,Math.PI*2,0,Math.PI/2),M(0xe0302a));c.scale.y=.75;c.position.y=.7;g.add(c);for(let i=0;i<6;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),M(0xffffff));const a=i*1.05;d.position.set(Math.cos(a)*.3,.92,Math.sin(a)*.3);g.add(d)}}
+    else if(kind==='turban'){const t=new THREE.Mesh(new THREE.TorusGeometry(.26,.12,8,18),M(0xf4ead0));t.rotation.x=Math.PI/2;t.position.y=.72;g.add(t);const top=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),M(0xd8402a));top.position.y=.82;g.add(top)}
+    else if(kind==='frost'){for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.ConeGeometry(.05,.3,6),M(0xbfe8ff));const a=i/5*Math.PI*2;s.position.set(Math.cos(a)*.24,.85,Math.sin(a)*.24);g.add(s)}}
+    return g}
+  function spDress(holder,st){const h=spHead(holder);if(!h)return null;const acc=spAcc(st.look,st.col);acc.position.y-=.35;h.add(acc);if(st.tint)holder.traverse(o=>{if(o.isMesh&&!o.userData.spT){o.userData.spT=1;o.material=o.material.clone();o.material.color.multiply(new THREE.Color(st.tint))}});return acc}
+  function spElder(V){return VIL.find(v=>v.local===V.n&&v.elder)||null}
+  function spTalk(v){const V=spVill(v),st=STIRPI[V.id];const lines=['Benvenuto, straniero, nella nostra terra.','Il Re Nero ci ha portato via molto.','Aiutaci e saremo tuoi amici.'];const said=spGlyph(lines[Math.floor(Math.random()*lines.length)],st.gl);
+    if(v.elder){const q=SP.quest&&SP.quest.id===V.id?SP.quest:null;
+      if(q&&q.got>=3){localStorage.setItem(spKey(V.id),'1');SP.quest=null;try{addCoins(80,'dono degli '+st.n);addXP(150,'lingua '+st.lang)}catch(_){}
+        sheet(`<h3 style="margin:0">📜 Hai imparato il ${esc(st.lang)}!</h3><p style="white-space:normal">${esc(v.name)}, l'Anziano dei ${esc(st.n)}, ti consegna la pergamena della lingua. Ora capisci tutto quello che dicono: parla con loro, aiutali e scopri i loro segreti.</p><p class="sub">+80 🪙 · +150 esperienza</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="spDr">Indossa il loro simbolo</button><button class="btn ghost" id="spOk">Grazie!</button></div>`);
+        $('#spOk').onclick=closeSheet;$('#spDr').onclick=()=>{localStorage.setItem('rv_stirpe_look',V.id);SP.meDressed=null;closeSheet();try{toast('Ora porti il simbolo dei '+st.n+'!',null,2500)}catch(_){}};return}
+      sheet(`<h3 style="margin:0">${esc(v.name)} · Anziano dei ${esc(st.n)}</h3><p style="font-size:20px;letter-spacing:.08em;margin:10px 0">«${esc(said)}»</p><p class="sub" style="white-space:normal">Non capisci la sua lingua… ma indica le ${esc(st.item)} ${st.ico} sparse intorno al villaggio e poi la sua bocca, come per dire: «portamene tre e ti insegnerò».</p>
+        ${q?`<p><b>Raccolte: ${q.got}/3 ${st.ico}</b></p>`:''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="spGo">${q?'Continuo a cercare':'Va bene, le cerco!'}</button><button class="btn ghost" id="spNo">Più tardi</button></div>`);
+      $('#spNo').onclick=closeSheet;$('#spGo').onclick=()=>{closeSheet();if(!q)spStartQuest(V)};return}
+    const el=spElder(V);sheet(`<h3 style="margin:0">${esc(v.name)} · ${esc(st.n)}</h3><p style="font-size:20px;letter-spacing:.08em;margin:10px 0">«${esc(said)}»</p><p class="sub" style="white-space:normal">Non capisci il ${esc(st.lang)}. Forse ${el?esc(el.name)+', l\'Anziano del villaggio,':'l\'Anziano del villaggio'} può insegnartelo.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${el?'<button class="btn" id="spEl">Portami dall\'Anziano</button>':''}<button class="btn ghost" id="spNo">Ok</button></div>`);
+    $('#spNo').onclick=closeSheet;const b=document.getElementById('spEl');if(b)b.onclick=()=>{closeSheet();try{lumiGo({x:el.pos.x,z:el.pos.z})}catch(_){}}}
+  function spStartQuest(V){const st=STIRPI[V.id];SP.items.forEach(o=>W.scene.remove(o));SP.items=[];SP.quest={id:V.id,got:0};
+    for(let i=0;i<3;i++){const a=i*2.1+Math.random(),d=18+Math.random()*14;const g=new THREE.Group();const m=new THREE.Mesh(new THREE.OctahedronGeometry(.45),new THREE.MeshStandardMaterial({color:st.col,emissive:st.col,emissiveIntensity:.5,roughness:.3}));m.position.y=1;g.add(m);const b=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,14,10,1,true),new THREE.MeshBasicMaterial({color:st.col,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}));b.position.y=7;g.add(b);
+      g.position.set(V.x+Math.cos(a)*d,0,V.z+Math.sin(a)*d);W.scene.add(g);SP.items.push(g)}try{toast(st.ico+' Cerca 3 '+st.item+' intorno al villaggio (colonne di luce)',null,3500)}catch(_){}}
+  function stirpiTick(dt){if(!W||W.id!=='piazza'||!me)return;const t=performance.now()/1000;
+    if(SP.init!==W){SP.init=W;SP.dressed=new Set();SP.items=[];SP.quest=null;SP.meDressed=null;const tb=document.getElementById('vTalk');if(tb)tb.onclick=()=>{if(!vNear)return;const V=spVill(vNear);if(V&&!spKnown(V.id))spTalk(vNear);else if(V&&vNear.elder&&SP.quest&&SP.quest.id===V.id)spTalk(vNear);else talkMenu(vNear)}}
+    for(const v of VIL){const V=spVill(v);if(!V)continue;const st=STIRPI[V.id];
+      if(!SP.dressed.has(v)&&v.a&&v.a.holder){SP.dressed.add(v);if(!VIL.some(x=>x!==v&&x.local===v.local&&x.elder)){v.elder=1;v.name=v.name.replace(/^Anzian[oa] /,'');v.name=(v.F?'Anziana ':'Anziano ')+v.name}spDress(v.a.holder,st)}
+      if(v.bubEl&&!spKnown(V.id)&&v.bubEl.dataset.g!==v.bubEl.textContent){const g=spGlyph(v.bubEl.textContent,st.gl);v.bubEl.textContent=g;v.bubEl.dataset.g=g}}
+    if(SP.quest){const st=STIRPI[SP.quest.id];for(let i=SP.items.length-1;i>=0;i--){const g=SP.items[i];g.children[0].rotation.y+=dt*2;g.children[0].position.y=1+Math.sin(t*3+i)*.2;if(Math.hypot(me.pos.x-g.position.x,me.pos.z-g.position.z)<1.8){W.scene.remove(g);SP.items.splice(i,1);SP.quest.got++;try{toast(st.ico+' '+SP.quest.got+'/3 '+st.item+(SP.quest.got>=3?' · torna dall\'Anziano!':''),null,2500)}catch(_){}}}}
+    const want=localStorage.getItem('rv_stirpe_look');if(want&&STIRPI[want]&&SP.meDressed!==want&&me.a&&me.a.holder){if(SP.meAcc&&SP.meAcc.parent)SP.meAcc.parent.remove(SP.meAcc);SP.meAcc=spDress(me.a.holder,Object.assign({},STIRPI[want],{tint:null}));SP.meDressed=want}}
+  window._rvStirpi={known:id=>spKnown(id),teach:id=>localStorage.setItem(spKey(id),'1'),locals:()=>VIL.filter(v=>spVill(v)).map(v=>[v.name,v.local,!!v.elder])};
+
+  /* ===== USCITA SEMPRE DISPONIBILE: dai minigiochi, dai locali, da ogni schermata ===== */
+  const EXB={el:null,mode:''};
+  function exitAbort(){window.rvAbortGame=true;
+    document.querySelectorAll('body > div').forEach(d=>{if(d.id==='sheet'||d.id==='lumiCall'||d.id==='rvIn'||d.id==='pyO'||d.id==='prol'||d.closest('#nav,#tabs'))return;const st=getComputedStyle(d);if(st.position==='fixed'&&+st.zIndex>=55&&+st.zIndex<200&&!d.classList.contains('hidden'))d.remove()});
+    try{cam.focus=null}catch(_){}try{busy=false}catch(_){}window.rvAtkLock=false;window.rvFighting=false;window.rvNoVeh=false;try{rvFightOff()}catch(_){}try{closeSheet()}catch(_){}setTimeout(()=>{window.rvAbortGame=false},800)}
+  function exitTick(){if(!W||!me)return;let mode='';const inside=W.id!=='piazza';let gameOn=false;try{gameOn=busy===true}catch(_){}
+    if(gameOn&&!window.rvIntroOn&&!document.getElementById('pyO'))mode='game';else if(inside)mode='inside';
+    if(!EXB.el){const b=document.createElement('button');b.id='rvExit';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 58px);z-index:180;border:2px solid #fff;border-radius:999px;background:rgba(30,18,60,.9);color:#fff;font:700 14px Fredoka,system-ui;padding:7px 16px;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none';
+      b.onclick=()=>{if(EXB.mode==='game'){exitAbort();try{toast('Sei uscito dal gioco',null,1500)}catch(_){}}else if(EXB.mode==='inside'){exitAbort();try{goWorld('piazza')}catch(_){}}};document.body.appendChild(b);EXB.el=b}
+    if(mode!==EXB.mode){EXB.mode=mode;EXB.el.style.display=mode?'':'none';EXB.el.textContent=mode==='game'?'✕ Esci dal gioco':'🚪 Torna in piazza'}}
+
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
   const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -3566,7 +3621,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)],['stirpi',dt=>stirpiTick(dt)],['uscita',()=>exitTick()]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
