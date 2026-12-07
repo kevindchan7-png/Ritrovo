@@ -3610,7 +3610,7 @@ try{$('#shareLink').onclick=()=>{const u=location.origin+'/?add='+(S.me&&S.me.in
     {t:'E POI SEI ARRIVATO TU',sky:'linear-gradient(#1a0c40,#7a3aa0 45%,#ffb05a)',art:()=>city()+GL(50,52,46,'#ffd23f')+E('🧑',50,56,18,'fl')+E('🧑‍🤝‍🧑',24,66,9,'fl')+E('🧙',78,64,11,'pu')+E('⭐',50,22,10,'sp'),
      txt:'Poi sei arrivato tu. Con gli altri <b>Ritrovati</b> — i tuoi amici — puoi riprendere i frammenti, riaccendere le stelle e affrontare il Re Nero nel suo castello. <b>Il Saggio Ermete ti aspetta in piazza.</b>',last:1}];
   let busy=false;
-  window.rvPrologue=function(force){return new Promise(res=>{if(busy)return res();busy=true;
+  window.rvPrologue=function(force){if(window.rvIntro3D&&!window._rvOldIntro)return window.rvIntro3D(force).then(ok=>{if(ok===false){window._rvOldIntro=1;return window.rvPrologue(force)}});return new Promise(res=>{if(busy)return res();busy=true;
     if(!document.getElementById('prolCss')){const s=document.createElement('style');s.id='prolCss';s.textContent=css;document.head.appendChild(s)}
     const el=document.createElement('div');el.id='prol';el.innerHTML=SC.map((s,i)=>`<div class="sc" data-i="${i}"><div class="sky zoom" style="background:${s.sky}"></div><div class="zoom" style="position:absolute;inset:0">${s.art()}</div></div>`).join('')+
       `<div class="ttl"></div><div class="box"></div><div class="tap">tocca ▶</div><button class="skip">Salta ⏭</button><div class="nav">${SC.map(()=>'<i></i>').join('')}</div>`;
