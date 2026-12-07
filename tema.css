@@ -1,0 +1,4 @@
+/* Tema comune di Ritrovo: stesso font e stile in tutti i giochi */
+html,body,button,input,select,textarea{font-family:"Fredoka",system-ui,-apple-system,sans-serif!important}
+h1,h2,h3,.title,.ttl{font-family:"Fredoka",system-ui,sans-serif!important;letter-spacing:.02em}
+button{font-weight:600}
