@@ -3327,6 +3327,33 @@ function initPiazza(){
     $('#pyInv').onclick=()=>{const ids=[...document.querySelectorAll('.pyF:checked')].map(i=>i.value).slice(0,n-1);closeSheet();pyStart(n,ids)}};
   window._rvParty=()=>PY;
 
+  /* ===== LEVEL-UP GRAFICA: colori più ricchi, cielo vero, proporzioni meno "pupazzetto", fluidità adattiva ===== */
+  const LKG={dome:null,heads:[],scanT:0,fT:[],prT:0,pr:null,on:localStorage.getItem('rv_look')!=='0'};
+  // passaggio finale di "color grading": più contrasto e colori più vivi, vignetta morbida
+  (()=>{try{const gl2=renderer.capabilities.isWebGL2;const mk=()=>{const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:true};const t=gl2&&THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(4,4,o):new THREE.WebGLRenderTarget(4,4,o);if(gl2&&t.samples!==undefined)t.samples=4;return t};
+    const rt=mk();const pm=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:rt.texture},sat:{value:1.22},con:{value:1.08},vig:{value:.28}},vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader:'uniform sampler2D t;uniform float sat,con,vig;varying vec2 vU;void main(){vec3 c=texture2D(t,vU).rgb;c=pow(max(c,0.),vec3(1./2.2));c=(c-.5)*con+.5;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat);c*=vec3(1.02,1.,.97);vec2 d=vU-.5;c*=1.-vig*dot(d,d)*2.2;gl_FragColor=vec4(clamp(c,0.,1.),1.);}'});
+    const ps=new THREE.Scene(),pc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),pm);q.frustumCulled=false;ps.add(q);const sz=new THREE.Vector2();const orig=renderer.render.bind(renderer);
+    renderer.render=(s,c)=>{if(!LKG.on||getLS('rv_gfx','hi')==='lo'||renderer.getRenderTarget()!==null||!W||s!==W.scene)return orig(s,c);renderer.getDrawingBufferSize(sz);if(rt.width!==sz.x||rt.height!==sz.y)rt.setSize(sz.x,sz.y);
+      const enc=renderer.outputEncoding;renderer.setRenderTarget(rt);orig(s,c);renderer.setRenderTarget(null);orig(ps,pc)};LKG.rt=rt}catch(e){console.warn('grade',e)}})();
+  function lkDome(){const g=new THREE.SphereGeometry(1,32,16);const m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sun:{value:new THREE.Vector3(.4,.5,-.75).normalize()},sunC:{value:new THREE.Color(0xfff0c8)}},
+    vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform vec3 top,hor,sunC,sun;varying vec3 vP;void main(){float h=clamp(vP.y,-.1,1.);vec3 c=mix(hor,top,pow(max(h,0.),.55));float s=max(dot(vP,sun),0.);c+=sunC*(pow(s,600.)*1.4+pow(s,12.)*.18);c=mix(c,hor*.92,smoothstep(.02,-.1,vP.y));gl_FragColor=vec4(c,1.);}'});
+    const d=new THREE.Mesh(g,m);d.frustumCulled=false;d.renderOrder=-10;return d}
+  function lookTick(dt){if(!LKG.on||!W||!me)return;const sc=W.scene;
+    // cielo a gradiente che segue la telecamera e prende il colore del momento della giornata
+    if(W.id==='piazza'&&!(getLS('rv_gfx','hi')==='lo')){if(!LKG.dome||LKG.dome.parent!==sc){if(!LKG.dome)LKG.dome=lkDome();sc.add(LKG.dome)}const bg=sc.background&&sc.background.isColor?sc.background:new THREE.Color(0x8cc4ec);
+      const u=LKG.dome.material.uniforms;const hsl={};bg.getHSL(hsl);u.top.value.setHSL(hsl.h+.015,Math.min(1,hsl.s*1.25+.08),hsl.l*.62);u.hor.value.setHSL(hsl.h-.02,hsl.s*.7,Math.min(.95,hsl.l*1.08+.04));if(hsl.l<.3)u.sunC.value.setRGB(.5,.55,.8);else u.sunC.value.setHex(0xfff0c8);
+      const f=camera.far*.92;LKG.dome.scale.setScalar(f);LKG.dome.position.copy(camera.position)}else if(LKG.dome&&LKG.dome.parent)LKG.dome.parent.remove(LKG.dome);
+    // proporzioni: teste un po' più piccole, personaggi più slanciati
+    LKG.scanT-=dt;if(LKG.scanT<=0){LKG.scanT=2;LKG.heads=[];sc.traverse(o=>{if(o.isBone&&/^head$/i.test(o.name))LKG.heads.push(o)})}
+    for(const h of LKG.heads)h.scale.setScalar(.84);
+    // fluidità: risoluzione che si adatta per restare scorrevole
+    LKG.fT.push(dt);if(LKG.fT.length>90)LKG.fT.shift();LKG.prT-=dt;
+    if(LKG.prT<=0&&LKG.fT.length>=60&&!(getLS('rv_gfx','hi')==='lo')){LKG.prT=3;const avg=LKG.fT.reduce((a,b)=>a+b,0)/LKG.fT.length;const cap=Math.min(devicePixelRatio||1,MOBILE?1.5:2);if(LKG.pr===null)LKG.pr=renderer.getPixelRatio();
+      let np=LKG.pr;if(avg>1/40)np=Math.max(.75,LKG.pr-.15);else if(avg<1/56)np=Math.min(cap,LKG.pr+.1);if(Math.abs(np-LKG.pr)>.01){LKG.pr=np;renderer.setPixelRatio(np)}}}
+  window._rvFps=()=>LKG.fT.length?Math.round(LKG.fT.length/LKG.fT.reduce((a,b)=>a+b,0)):0;window._rvLook=v=>{LKG.on=v;localStorage.setItem('rv_look',v?'1':'0');if(!v&&LKG.dome&&LKG.dome.parent)LKG.dome.parent.remove(LKG.dome);for(const h of LKG.heads)h.scale.setScalar(1);if(!v)LKG.heads=[]};
+
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
   const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.5,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -3371,7 +3398,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
