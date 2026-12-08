@@ -3403,10 +3403,12 @@ function initPiazza(){
     #rvMenu .pan{background:linear-gradient(180deg,#3a3196,#22307a)!important;border:2px solid #ffd23f!important}`;document.head.appendChild(st)})();
 
   /* schermo più libero: fumetti solo vicino, bottoni di dialogo compatti, indicatori secondari nascosti */
-  (()=>{const st=document.createElement('style');st.textContent=`#vTalk{font-size:15px!important;padding:9px 16px!important;min-height:0!important;line-height:1.15!important;max-width:58vw}#vAct button{min-height:0!important}`;document.head.appendChild(st)})();
+  (()=>{const st=document.createElement('style');st.textContent=`#vTalk{font-size:15px!important;padding:9px 16px!important;min-height:0!important;line-height:1.15!important;max-width:58vw}#vAct button{min-height:0!important}#lifeCol .pill.gear{display:none!important}#lifeCol .pill.menu{width:44px!important;height:44px!important;padding:0!important;border-radius:50%!important;font-size:0!important;display:flex!important;align-items:center;justify-content:center}#lifeCol .pill.menu::before{content:'☰';font-size:22px}`;document.head.appendChild(st)})();
   function declutterTick(){if(!W||!me||W.id!=='piazza')return;try{for(const v of VIL){if(!v.bubEl||!v.pos)continue;const far=Math.hypot(v.pos.x-me.pos.x,v.pos.z-me.pos.z)>7;v.bubEl.style.visibility=far?'hidden':''}}catch(_){}
     try{if(typeof vAct!=='undefined'&&vAct){vAct.querySelectorAll('button').forEach(b=>{if(b.id!=='vTalk'){b.style.width='48px';b.style.height='48px';b.style.minHeight='0';b.style.padding='0'}})}}catch(_){}
-    try{document.querySelectorAll('#lifeCol .pill').forEach(p=>{if(/📡/.test(p.textContent))p.style.display='none'})}catch(_){}}
+    try{document.querySelectorAll('#lifeCol .pill').forEach(p=>{if(/📡/.test(p.textContent))p.style.display='none'})}catch(_){}
+    try{const mn=document.getElementById('rvMenu');const gr=mn&&mn.querySelector('.grid');if(gr&&!gr.querySelector('.rvSetT')){const b=document.createElement('button');b.className='tile rvSetT';b.innerHTML='<span style="font-size:22px">⚙️</span>Impostazioni';b.onclick=()=>{mn.remove();try{openSett()}catch(_){}};gr.prepend(b)}}catch(_){}
+    try{if(typeof mapC!=='undefined'&&mapC){mapC.style.width='70px';mapC.style.height='70px';mapC.style.opacity='.9'}}catch(_){}}
 
   /* ===== INTRO CINEMATOGRAFICA 3D: la storia di Ritrovo con i veri personaggi del gioco ===== */
   window.rvIntro3D=function(force){return new Promise(res=>{if(window.rvIntroOn)return res();if(!A||!A.Rv_Mage||!CLIPS.Idle)return res(false);window.rvIntroOn=true;
@@ -3683,6 +3685,13 @@ function initPiazza(){
     if(GD.zoom>0){GD.zoom-=dt;const tf=GD.zoom>.5?24:GD.fov0;camera.fov+=(tf-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();if(GD.zoom<=0){camera.fov=GD.fov0;camera.updateProjectionMatrix()}}
     for(let i=GD.fx.length-1;i>=0;i--){const p=GD.fx[i];p.t-=dt;p.m.position.addScaledVector(p.v,dt);p.m.material.opacity=Math.max(0,p.t/.6);if(p.t<=0){W.scene.remove(p.m);GD.fx.splice(i,1)}}}
   window._rvGad={own:()=>gOwn(),give:id=>{const o=gOwn();o[id]=1;gSaveOwn(o);GD.cur=id},use:()=>gUse(),st:()=>({y:me.pos.y,jp:!!GD.jp,cur:GD.cur,caught:GD.caught})};
+  /* minimappa: eventi, scimmie (se hai la rete) e meta di Lumi */
+  let GMAP_T=0;function gadMapTick(){if(typeof mapC==='undefined'||!mapC||!W||W.id!=='piazza'||!me||mapC.t===GMAP_T||Math.hypot(me.pos.x,me.pos.z)>225)return;GMAP_T=mapC.t;const g=mapC.getContext('2d');const R=mapC.width/2-4,k=R/200;g.save();g.translate(mapC.width/2,mapC.height/2);g.beginPath();g.arc(0,0,R,0,7);g.clip();
+    const dot=(x,z,c,r)=>{g.beginPath();g.arc(x*k,z*k,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke()};
+    try{if(gOwn().rete)for(const fk of W.folk||[])if(fk.k==='monkey'&&fk.m.visible)dot(fk.m.position.x,fk.m.position.z,'#c8782a',6)}catch(_){}
+    try{if(EVT.cur)dot(EVT.cur.x,EVT.cur.z,'#ff3a3a',9)}catch(_){}
+    try{if(LUMI.tgt)dot(LUMI.tgt.x,LUMI.tgt.z,'#ffd23f',9)}catch(_){}
+    g.restore()}
 
   /* ===== DISCOTECA: luci vere (fasci, laser, strobo), balli più da discoteca, insegna al neon fuori ===== */
   const DFX={w:null,beams:[],lasers:[],lights:[],bones:[],scanT:0,out:null};
@@ -3704,11 +3713,7 @@ function initPiazza(){
     if(W.id!=='disco')return;if(DFX.w!==W){DFX.w=W;dfxBuild(W);DFX.scanT=0}
     const beat=t*2.1;DFX.beams.forEach((g,i)=>{g.rotation.z=Math.sin(t*.9+i*1.3)*.55;g.rotation.x=Math.cos(t*.7+i)*.4;const l=DFX.lights[i];l.target.position.set(g.position.x+Math.sin(g.rotation.z)*-7,0,g.position.z+Math.sin(g.rotation.x)*7);l.intensity=1.2+(Math.sin(beat*Math.PI)>.6?.9:0)});
     DFX.lasers.forEach((m,i)=>{m.rotation.y=t*.8+i*.78;m.rotation.x=Math.sin(t*1.3+i)*.25;m.visible=((Math.floor(t*2)+i)%3)!==0});DFX.haze.material.opacity=.06+Math.abs(Math.sin(beat*Math.PI))*.05;
-    DFX.scanT-=dt;if(DFX.scanT<=0){DFX.scanT=2;dfxBones(W.scene)}
-    for(const B of DFX.bones){const ph=beat*Math.PI+B.k,s=Math.sin(ph),c=Math.cos(ph);
-      if(B.n==='hips'){B.b.rotation.z+=s*.1;B.b.rotation.y+=Math.sin(ph*.5)*.15}
-      else if(B.n==='spine'){B.b.rotation.z-=s*.12}
-      else if(B.n==='upperarml'){B.b.rotation.z+=-.5+c*.25}else if(B.n==='upperarmr'){B.b.rotation.z+=.5+c*.25}else if(B.n==='head'){B.b.rotation.z+=c*.12}}}
+}
   /* ===== INTERAZIONI CON GLI AMICI ONLINE: regali, e bottone di vicinanza come con gli abitanti ===== */
   const GIFTS=[['🌹','una rosa',5],['🍦','un gelato',10],['🎁','un pacco regalo',30],['💎','un diamante',100]];
   window.rvGiftBtn=id=>`<div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">🎁 Fai un regalo</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${GIFTS.map((g,i)=>`<button class="btn ghost" style="padding:8px 2px;width:auto" onclick="rvGift('${id}',${i})">${g[0]}<br><small>${g[2]} 🪙</small></button>`).join('')}</div></div>`;
@@ -3816,7 +3821,7 @@ function initPiazza(){
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)],['stirpi',dt=>stirpiTick(dt)],['uscita',()=>exitTick()],['ritorno',()=>backTick()],['gadget',dt=>gadgetTick(dt)],['discofx',dt=>discoFxTick(dt)],['social',()=>socialTick()],['boss',dt=>bossTick(dt)],['mosse',dt=>movesTick(dt)],['pulizia',()=>declutterTick()]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>evTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)],['stirpi',dt=>stirpiTick(dt)],['uscita',()=>exitTick()],['ritorno',()=>backTick()],['gadget',dt=>gadgetTick(dt)],['discofx',dt=>discoFxTick(dt)],['social',()=>socialTick()],['boss',dt=>bossTick(dt)],['mosse',dt=>movesTick(dt)],['pulizia',()=>declutterTick()],['mappaGad',()=>gadMapTick()]];
   window.rvErrs=window.rvErrs||{};
   function rvTicks(dt){for(const[n,f]of RV_T){try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}}}
 
