@@ -3433,7 +3433,8 @@ function initPiazza(){
 
   /* testa più ferma: l'animazione di corsa la faceva ballare troppo (testone dei personaggi) */
   const HEADS=new WeakMap();function headOfH(h){let b=HEADS.get(h);if(b===undefined){b=null;h.traverse(o=>{if(!b&&o.isBone&&/^head$/i.test(o.name))b=o});HEADS.set(h,b)}return b}
-  function steadyHead(h){const b=h&&headOfH(h);if(!b)return;b.rotation.y*=.25;b.rotation.z*=.25;b.rotation.x=b.rotation.x*.5-.13}
+  const HIPS=new WeakMap();function hipsOf(h){let b=HIPS.get(h);if(b===undefined){b=null;h.traverse(o=>{if(!b&&o.isBone&&/^hips$/i.test(o.name))b=o});if(b)b.userData.restY=b.position.y;HIPS.set(h,b)}return b}
+  function steadyHead(h){const b=h&&headOfH(h);if(!b)return;b.rotation.y*=.25;b.rotation.z*=.25;b.rotation.x=b.rotation.x*.5-.13;const hp=hipsOf(h);if(hp&&hp.userData.restY!==undefined){hp.position.y=hp.userData.restY+(hp.position.y-hp.userData.restY)*.3}}
   function headTick(){if(!me||!me.holder)return;steadyHead(me.holder);try{for(const id in others){const o=others[id];if(o.a&&o.a.holder)steadyHead(o.a.holder)}}catch(_){}}
 
   /* ===== INTRO CINEMATOGRAFICA 3D: la storia di Ritrovo con i veri personaggi del gioco ===== */
@@ -3686,6 +3687,7 @@ function initPiazza(){
     if(id==='fionda'){GD.cd=.6;const m=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),new THREE.MeshStandardMaterial({color:0x8a8a90}));m.position.set(me.pos.x+f.x,me.pos.y+1.3,me.pos.z+f.z);W.scene.add(m);GD.shot={m,v:new THREE.Vector3(f.x*32,2,f.z*32),t:1.1};return}
     if(id==='binocolo'){GD.cd=6;GD.zoom=5;GD.fov0=camera.fov;const tips=[];try{if(EVT.cur)tips.push(EVT.cur.title)}catch(_){}try{const V=(window.RV_VILL||[]).filter(v=>!(DISC&&DISC[v.id])).sort((a,b)=>Math.hypot(a.x-me.pos.x,a.z-me.pos.z)-Math.hypot(b.x-me.pos.x,b.z-me.pos.z))[0];if(V){tips.push(V.n+' a '+Math.round(Math.hypot(V.x-me.pos.x,V.z-me.pos.z))+' m');try{lumiGo({x:V.x,z:V.z})}catch(_){}}}catch(_){}toast('🔭 '+(tips.join(' · ')||'Niente di speciale all\'orizzonte'),null,3500);return}
     if(id==='deltaplano'){if(GD.glide>0){GD.glide=0;return}GD.glide=7;if(me.pos.y<1)GD.lift=1;toast('🪁 Plani! Muoviti per guidare',null,1500);return}}
+  function gFakeEnd(){if(GD.fk){GD.fk=false;try{drgUnfake()}catch(_){}}}
   function gadgetTick(dt){if(!W||!me||W.id!=='piazza'){if(GD.btn)GD.btn.style.display='none';return}const t=performance.now()/1000;GD.cd=Math.max(0,GD.cd-dt);
     if(!GD.btn){const b=document.createElement('button');b.id='gadBtn';b.style.cssText='position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 240px);z-index:6;width:48px;height:48px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#ffb03a,#ff5a8a);font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.35);touch-action:none';
       let pt=0,lp=false;b.addEventListener('pointerdown',e=>{e.preventDefault();lp=false;pt=setTimeout(()=>{lp=true;rvGadgetShop()},520)});b.addEventListener('pointerup',e=>{e.preventDefault();clearTimeout(pt);if(!lp)gUse()});b.addEventListener('pointerleave',()=>clearTimeout(pt));($('#v-piazza')||document.body).appendChild(b);GD.btn=b}
@@ -3694,12 +3696,12 @@ function initPiazza(){
     if(GD.cur==='jetpack'&&gOwn().jetpack&&!GD.pack&&me.holder){const p=new THREE.Group();for(const s of[-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.55,10),new THREE.MeshStandardMaterial({color:0xc8ccd8,metalness:.7,roughness:.3}));c.position.set(s*.16,1.05,-.32);p.add(c)}me.holder.add(p);GD.pack=p}
     if(GD.pack&&GD.cur!=='jetpack'){GD.pack.parent&&GD.pack.parent.remove(GD.pack);GD.pack=null}
     if(GD.jp){const J=GD.jp;if(J.on){J.fuel-=dt;J.y+=(Math.min(30,10+(()=>{try{return lvlOf(QS.xp).l}catch(_){return 1}})()*4)-J.y)*Math.min(1,dt*1.2);if(J.fuel<=0){J.on=false;toast('🚀 Carburante finito',null,1200)}if(Math.random()<.7)gFx(new THREE.Vector3(me.pos.x,me.pos.y+.6,me.pos.z),Math.random()<.5?0xff9a2a:0xffe04a,1,1.5)}
-      else{let gy=0,gk=null;(W.islands||[]).forEach((I,k)=>{if(!I.fake&&Math.hypot(me.pos.x-I.x,me.pos.z-I.z)<I.r-1&&I.y<=J.y+.5&&I.y>gy){gy=I.y;gk=k}});J.y-=dt*(GD.glide>0?1.5:5);if(J.y<=gy){J.y=gy;GD.jp=null;try{drgUnfake()}catch(_){}if(gk!=null){me.isl=gk;toast('☁️ '+W.islands[gk].n,null,1500)}try{me.play('Jump_Land',false)}catch(_){}}}if(GD.jp){me.pos.y=J.y;try{drgFake(J.y)}catch(_){}}}
-    if(GD.climb){const C=GD.climb;C.t+=dt/1.4;const k=Math.min(1,C.t),e=k*k*(3-2*k);me.isl=null;me.pos.x=C.from.x+(C.to.x-C.from.x)*e;me.pos.z=C.from.z+(C.to.z-C.from.z)*e;me.pos.y=C.from.y+(C.to.y-C.from.y)*e+Math.sin(k*Math.PI)*2;me.holder.position.copy(me.pos);C.rope.geometry.setFromPoints([me.pos.clone().setY(me.pos.y+1.2),C.to.clone().setY(C.to.y+.5)]);if(k>=1){W.scene.remove(C.rope);GD.climb=null;me.pos.copy(C.to);me.isl=C.k;toast('☁️ '+W.islands[C.k].n+' · Qui ci sono i draghetti!',null,2200)}}
+      else{let gy=0,gk=null;(W.islands||[]).forEach((I,k)=>{if(!I.fake&&Math.hypot(me.pos.x-I.x,me.pos.z-I.z)<I.r-1&&I.y<=J.y+.5&&I.y>gy){gy=I.y;gk=k}});J.y-=dt*(GD.glide>0?1.5:5);if(J.y<=gy){J.y=gy;GD.jp=null;gFakeEnd();if(gk!=null){me.isl=gk;toast('☁️ '+W.islands[gk].n,null,1500)}try{me.play('Jump_Land',false)}catch(_){}}}if(GD.jp)me.pos.y=J.y}
+    if(GD.climb){const C=GD.climb;C.t+=dt/1.4;const k=Math.min(1,C.t),e=k*k*(3-2*k);me.isl=null;me.pos.x=C.from.x+(C.to.x-C.from.x)*e;me.pos.z=C.from.z+(C.to.z-C.from.z)*e;me.pos.y=C.from.y+(C.to.y-C.from.y)*e+Math.sin(k*Math.PI)*2;me.holder.position.copy(me.pos);C.rope.geometry.setFromPoints([me.pos.clone().setY(me.pos.y+1.2),C.to.clone().setY(C.to.y+.5)]);if(k>=1){W.scene.remove(C.rope);GD.climb=null;gFakeEnd();me.pos.copy(C.to);me.isl=C.k;toast('☁️ '+W.islands[C.k].n+' · Qui ci sono i draghetti!',null,2200)}}
     // rampino
-    if(GD.hook){const H=GD.hook;H.t+=dt/.55;const k=Math.min(1,H.t);me.pos.x=H.from.x+(H.to.x-H.from.x)*k;me.pos.z=H.from.z+(H.to.z-H.from.z)*k;me.pos.y=Math.sin(k*Math.PI)*3.5;H.rope.geometry.setFromPoints([new THREE.Vector3(me.pos.x,me.pos.y+1.2,me.pos.z),H.to.clone().setY(1.2)]);if(k>=1){W.scene.remove(H.rope);GD.hook=null;if(GD.glide<=0)me.pos.y=0}}
+    if(GD.hook){const H=GD.hook;H.t+=dt/.55;const k=Math.min(1,H.t);me.pos.x=H.from.x+(H.to.x-H.from.x)*k;me.pos.z=H.from.z+(H.to.z-H.from.z)*k;me.pos.y=Math.sin(k*Math.PI)*3.5;H.rope.geometry.setFromPoints([new THREE.Vector3(me.pos.x,me.pos.y+1.2,me.pos.z),H.to.clone().setY(1.2)]);if(k>=1){W.scene.remove(H.rope);GD.hook=null;if(GD.glide<=0){gFakeEnd();me.pos.y=0}}}
     // deltaplano
-    if(GD.glide>0){GD.glide-=dt;if(GD.lift){me.pos.y+=(5-me.pos.y)*Math.min(1,dt*3);if(me.pos.y>4.6)GD.lift=0}else if(!GD.jp||!GD.jp.on){me.pos.y=Math.max(0,me.pos.y-dt*1.1);const f=gFwd();me.pos.x+=f.x*dt*5;me.pos.z+=f.z*dt*5;if(me.pos.y<=0)GD.glide=0}
+    if(GD.glide>0){GD.glide-=dt;if(GD.lift){me.pos.y+=(5-me.pos.y)*Math.min(1,dt*3);if(me.pos.y>4.6)GD.lift=0}else if(!GD.jp||!GD.jp.on){me.pos.y=Math.max(0,me.pos.y-dt*1.1);const f=gFwd();me.pos.x+=f.x*dt*5;me.pos.z+=f.z*dt*5;if(me.pos.y<=0){GD.glide=0;gFakeEnd()}}
       if(!GD.wing){const w=new THREE.Mesh(new THREE.ConeGeometry(2.2,.2,3),new THREE.MeshStandardMaterial({color:0xff5a8a,side:THREE.DoubleSide}));w.rotation.x=Math.PI/2;w.scale.set(1,1,.35);GD.wing=w;W.scene.add(w)}GD.wing.position.set(me.pos.x,me.pos.y+2.6,me.pos.z);GD.wing.rotation.z=-(me.face||0)}
     else if(GD.wing){W.scene.remove(GD.wing);GD.wing=null}
     // fionda
@@ -3711,6 +3713,7 @@ function initPiazza(){
       if(fk.k==='monkey'&&fk.m.visible&&GD.cur==='rete'&&!(fk.stun>t)){const d=Math.hypot(fk.m.position.x-me.pos.x,fk.m.position.z-me.pos.z);if(d<6&&d>.1){fk.m.position.x+=(fk.m.position.x-me.pos.x)/d*dt*2.4;fk.m.position.z+=(fk.m.position.z-me.pos.z)/d*dt*2.4}}}
     // binocolo
     if(GD.zoom>0){GD.zoom-=dt;const tf=GD.zoom>.5?24:GD.fov0;camera.fov+=(tf-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();if(GD.zoom<=0){camera.fov=GD.fov0;camera.updateProjectionMatrix()}}
+    if(GD.climb||GD.hook||GD.glide>0||GD.jp){GD.fk=true;try{drgFake(me.pos.y)}catch(_){}me.holder.position.copy(me.pos)}else if(GD.fk)gFakeEnd();
     for(let i=GD.fx.length-1;i>=0;i--){const p=GD.fx[i];p.t-=dt;p.m.position.addScaledVector(p.v,dt);p.m.material.opacity=Math.max(0,p.t/.6);if(p.t<=0){W.scene.remove(p.m);GD.fx.splice(i,1)}}}
   window._rvGad={own:()=>gOwn(),give:id=>{const o=gOwn();o[id]=1;gSaveOwn(o);GD.cur=id},use:()=>gUse(),st:()=>({y:me.pos.y,jp:!!GD.jp,cur:GD.cur,caught:GD.caught})};
   /* minimappa: eventi, scimmie (se hai la rete) e meta di Lumi */
