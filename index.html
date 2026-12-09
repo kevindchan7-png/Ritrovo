@@ -3549,8 +3549,8 @@ function initPiazza(){
     if(PGATES.built!==W){PGATES.built=W;PGATES.list=[];
       for(const k of['ring','ring2','ring3','ring4','ring5','ring6'])if(W[k])W[k].visible=false;
       W.scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.parameters){const p=o.geometry.parameters;if((o.geometry.type==='RingGeometry'&&p.innerRadius===1.6&&p.outerRadius===2.1)||(o.geometry.type==='TorusGeometry'&&p.radius===2&&Math.abs(p.tube-.22)<.01))o.visible=false}});
+if(!(W.doors||[]).some(d=>d.href==='fazioni.html')){const t=(W.doors||[]).find(d=>d.href&&/\.html/.test(d.href));if(t){W.doors.push(Object.assign({},t,{x:-18,z:-40,label:'⚔️ Fazioni',href:'fazioni.html'}))}}
       for(const d of W.doors||[]){if(!d.href||!/\.html/.test(d.href)||Math.hypot(d.x,d.z)>60)continue;if(/^lyra\.html$/.test(d.href))d.label='⚔️ Sfide extra di Lyra';PGATES.list.push(buildGate(d.x,d.z,d.label||d.href,d.href))}
-      if(!(W.doors||[]).some(d=>d.href==='fazioni.html')){const t=(W.doors||[]).find(d=>d.href&&/\.html/.test(d.href));if(t){W.doors.push(Object.assign({},t,{x:-18,z:-40,label:'⚔️ Fazioni: guerra tra popoli',href:'fazioni.html'}))}}
       for(const s of W.spots||[])if(s.game==='mini'){s.x=16;s.z=-30}
       for(const s of W.spots||[])if(s.game==='mini')PGATES.list.push(buildGate(s.x,s.z,s.label||'Giochi di gruppo','mini'))}
     for(const G of PGATES.list){const d=Math.hypot(me.pos.x-G.x,me.pos.z-G.z);const tg=d<7?1:0;G.open+=(tg-G.open)*Math.min(1,dt*3);for(const L of G.leaves)L.piv.rotation.y=L.s*G.open*1.35;G.glow.material.opacity=G.open*.55}}
