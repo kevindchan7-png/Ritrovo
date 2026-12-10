@@ -193,7 +193,7 @@ function endGame(res){if(G.over)return;G.over=true;refresh();let title,sub=res.w
   if(G.mode==='due'){title=res.w?(res.w==='w'?'Vince il Bianco!':'Vince il Nero!'):'Patta';res.w?SND.win():SND.move()}
   else{const won=res.w===G.me;title=res.w?(won?'🏆 Hai vinto!':'Hai perso'):'🤝 Patta';if(won){SND.win();coins=G.mode==='cpu'?LV[G.level].c:40}else if(res.w)SND.lose();if(!res.w&&G.mode!=='due')coins=G.mode==='cpu'?Math.round(LV[G.level].c/3):10}
   if(coins){try{localStorage.setItem('rv_pending_coins',String((+(localStorage.getItem('rv_pending_coins')||0))+coins))}catch(e){}}
-  if(res.w===G.me&&G.mode!=='due'&&window.RVS)try{RVS.win('scacchi')}catch(e){}
+  if(res.w===G.me&&G.mode==='cpu'&&G.level>=1){try{const f=JSON.parse(localStorage.getItem('rv_flags')||'{}');f.scacchi=Math.max(f.scacchi||0,G.level);localStorage.setItem('rv_flags',JSON.stringify(f))}catch(e){}}if(res.w===G.me&&G.mode!=='due'&&window.RVS)try{RVS.win('scacchi')}catch(e){}
   overlay(`<h1>${title}</h1><div class="s">${sub}</div>${coins?`<p>🪙 +${coins} monete: le prendi tornando in piazza</p>`:''}
     <button class="big" id="eAgain">🔁 Rivincita</button><button class="big alt" id="eLook">👀 Guarda la scacchiera</button><button class="big alt" id="eMenu">Menu</button>`);
   $('#eAgain').onclick=()=>{if(G.mode==='online'){netSend('again',{});NET.wantAgain=true;if(NET.peerAgain)rematch();else overlay(`<h1>Rivincita</h1><div class="s">Aspetto che anche ${esc(NET.peerName||'il tuo amico')} accetti…</div><button class="big alt" id="eMenu2">Menu</button>`),$('#eMenu2').onclick=()=>{netLeave();menu()}}else newGame(G.mode,G.mode==='cpu'?(G.me==='w'?'b':'w'):'w',G.level)};
