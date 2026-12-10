@@ -4,7 +4,7 @@
 <script>try{const q=new URLSearchParams(location.search).get('dev');if(q!==null)localStorage.setItem('rv_dev',q==='0'?'0':'1')}catch(e){}window.RV_DEV=(()=>{try{return localStorage.getItem('rv_dev')==='1'}catch(e){return false}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Lyra e la Corona d'Aurora</title>
+<title>Il Regno del Re Nero · Ritrovo</title>
 <style>
 :root{--gold:#ffcf5a;--card:rgba(20,12,30,.86);--line:rgba(255,220,160,.22)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -89,7 +89,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#120a1c;color:#fff;fon
 <div id="shop" class="hidden"></div>
 <div id="cine" class="layer"><div class="lb" id="lbT"></div><div class="lb" id="lbB"></div><div id="title"><h2 id="titleT"></h2><p id="titleP"></p></div><div id="sub"></div><button id="skipc">Salta ⏭</button></div>
 <div id="fade"></div>
-<div id="overlay"><div class="card" id="ocard"><h1>LYRA</h1><div class="sub">E LA CORONA D'AURORA</div><div class="bar"><i id="lbar"></i></div><p style="text-align:center;color:#c9b6e8;font-size:12px">Caricamento…</p></div></div>
+<div id="overlay"><div class="card" id="ocard"><h1>🏰 IL REGNO DEL RE NERO</h1><div class="sub">L'ULTIMO ATTO DELLA CORONA D'AURORA</div><div class="bar"><i id="lbar"></i></div><p style="text-align:center;color:#c9b6e8;font-size:12px">Caricamento…</p></div></div>
 
 <script src="lib/7a7802bf4f08.js"></script>
 <script src="lib/bb74c52af09f.js"></script>
@@ -772,10 +772,10 @@ const G={coins:0,hp:5,maxhp:5,deaths:0,t0:0,check:null,upgraded:false,bossOn:fal
 let P;const input={jump:false,atk:false,shoot:false,dodge:false};
 const cam={yaw:0,pitch:.45,dist:MOBILE?10:8,look:V(),userT:0};
 const cine={on:false,pos:V(),look:V(),from:V(),to:V(),lookFrom:V(),lookTo:V(),t:0,dur:1};
-const LCH=[['Rogue','🗡️','Lyra'],['Knight','🛡️','Cavaliere'],['Mage','🔮','Maga'],['Barbarian','🪓','Barbaro'],['Hooded','🏹','Ombra']];
-function setupPlayer(){let ch='Rogue';try{ch=localStorage.getItem('lyra_char')||'Rogue'}catch(e){}try{const av=localStorage.getItem('rv_my_avatar');if(av&&location.hash==='#castello')ch=av==='Rogue_Hooded'?'Hooded':av}catch(e){}if(!A[ch])ch='Rogue';const a=makeActor(ch,1);scene.add(a.root);P=Object.assign(a,{pos:V(),vel:V(),onGround:true,jumps:0,face:Math.PI,state:'move',until:0,inv:0,cool:0,lastGround:0,combo:0,lastAtk:0});
-  P.knife=findNode(a.model,'Knife');P.bow=findNode(a.model,'1H_Crossbow');if(ch!=='Rogue'){[...(a.model.children||[])];a.model.traverse(o=>{if(o!==a.model&&/^(Knife|1H_|2H_|Spellbook|Shield|Mug|Staff|Wand|Round_Shield|Rectangle_Shield|Badge_Shield|Spike_Shield)/.test(o.name)&&!o.isBone)o.visible=false});P.knife=attach(a,'Rogue','Knife');P.bow=attach(a,'Rogue','1H_Crossbow')}if(P.bow)P.bow.visible=false;a.play('Idle');try{setupMarker()}catch(e){}}
-function charPicker(){const go=$('#go');if(!go||$('#lch'))return;const d=document.createElement('div');d.id='lch';d.style.cssText='display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;margin:6px 0;overflow-x:auto';
+const LCH=[['Rogue','🗡️','Ladra'],['Knight','🛡️','Cavaliere'],['Mage','🔮','Maga'],['Barbarian','🪓','Barbaro'],['Hooded','🏹','Ombra']];
+function setupPlayer(){let ch='Rogue';try{ch=localStorage.getItem('lyra_char')||'Rogue'}catch(e){}try{const av=localStorage.getItem('rv_my_avatar');if(av)ch=av==='Rogue_Hooded'?'Hooded':av==='KnightBody'?'Knight':av==='BarbarianBody'?'Barbarian':av}catch(e){}if(!A[ch])ch='Rogue';const a=makeActor(ch,1);scene.add(a.root);P=Object.assign(a,{ch,pos:V(),vel:V(),onGround:true,jumps:0,face:Math.PI,state:'move',until:0,inv:0,cool:0,lastGround:0,combo:0,lastAtk:0});
+  P.knife=findNode(a.model,'Knife');P.bow=findNode(a.model,'1H_Crossbow');if(ch!=='Rogue'){[...(a.model.children||[])];a.model.traverse(o=>{if(o!==a.model&&/(Knife|Dagger|Sword|Axe|Staff|Wand|Spear|Crossbow|Bow|Shield|Spellbook|Mug|1H_|2H_)/i.test(o.name)&&!o.isBone)o.visible=false});P.knife=attach(a,'Rogue','Knife');P.bow=attach(a,'Rogue','1H_Crossbow')}if(P.bow)P.bow.visible=false;a.play('Idle');try{setupMarker()}catch(e){}}
+function charPicker(){try{if(localStorage.getItem('rv_my_avatar'))return}catch(e){}const go=$('#go');if(!go||$('#lch'))return;const d=document.createElement('div');d.id='lch';d.style.cssText='display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;margin:6px 0;overflow-x:auto';
   const cur=()=>{try{return localStorage.getItem('lyra_char')||'Rogue'}catch(e){return'Rogue'}};
   const draw=()=>{d.innerHTML=LCH.filter(c=>A[c[0]]).map(c=>`<button data-ch="${c[0]}" style="border:0;border-radius:12px;padding:6px 7px;font:800 11.5px system-ui;white-space:nowrap;cursor:pointer;background:${cur()===c[0]?'#ffd34a':'rgba(255,255,255,.18)'};color:${cur()===c[0]?'#2a1a00':'#fff'}">${c[1]} ${c[2]}</button>`).join('');
     d.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('lyra_char',b.dataset.ch)}catch(e){}if(P){const pos=P.pos.clone(),f=P.face;scene.remove(P.root);if(P.marker)scene.remove(P.marker);setupPlayer();P.pos.copy(pos);P.face=f;P.root.position.copy(pos)}draw()})};draw();go.after(d)}
@@ -856,9 +856,9 @@ function zone(name,trigger,o={}){W.zones[name]=Object.assign({trigger,list:[],st
 /* ================= LIVELLI ================= */
 const LEVELS=[
 {name:'La Valle di Smeraldo',sub:'LIVELLO 1',sky:[0x3f8fe0,0xffd9a8,0x6aa8d8],fog:[0xbfd8f0,40,140],hemi:[0xdff0ff,0x6a8a4a,1.0],sun:[0xfff0d0,1.6],stars:0,moon:0,root:65.4,exposure:.95,
- intro:[{p:[-38,30,30],to:[30,26,10],l:[0,0,-40],dur:7,text:'In tempi antichi, la Valle di Smeraldo viveva in pace, protetta dalla luce della Corona d\'Aurora.'},
+ intro:[{p:[-38,30,30],to:[30,26,10],l:[0,0,-40],dur:7,text:'Il Regno di Ritrovo viveva in pace sotto la luce della Corona d\'Aurora. Oltre le mura c\'erano le terre del Re Nero.'},
   {p:[14,10,-44],to:[8,7,-51],l:[0,4,-62],dur:6.5,text:'Ma una notte il Re Nero rubò la Corona… e i morti si risvegliarono dalle loro tombe.',act:'awaken'},
-  {p:[5,3.2,6],to:[2.5,2.6,4],l:[0,1.6,0],dur:6,text:'Lyra, la ladra più svelta del villaggio, giurò di riportarla a casa.',act:'lyra'}],
+  {p:[5,3.2,6],to:[2.5,2.6,4],l:[0,1.6,0],dur:6,text:'Partito dalla piazza di Ritrovo, hai giurato di attraversare le sue terre e riprenderla dal suo trono.',act:'lyra'}],
  build(){W.fallY=-8;
   const water=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshLambertMaterial({color:0x2a7ab8,transparent:true,opacity:.92}));water.rotation.x=-Math.PI/2;water.position.y=-6;water.receiveShadow=true;LG.add(water);W.water=water;
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=rnd(70,110);prop(pick(['mountain_A_grass_trees','mountain_B_grass','hills_A_trees']),Math.cos(a)*r,-6.5,Math.sin(a)*r-50,rnd(0,6),rnd(14,24))}
@@ -889,7 +889,7 @@ const LEVELS=[
  ambient:t=>{if(W.water)W.water.position.y=-6+Math.sin(t*.8)*.12}},
 {name:'Le Cripte Sospese',sub:'LIVELLO 2',sky:[0x150a35,0x7a3a6a,0x1a0c28],fog:[0x3a2050,30,100],hemi:[0xc8b0ff,0x3a2030,.8],sun:[0xffd0a0,1.5],stars:1,moon:1,root:55,exposure:.95,
  intro:[{p:[30,24,10],to:[-20,22,-30],l:[0,4,-50],dur:7,text:'Le tracce del Re Nero portavano alle Cripte Sospese, rovine di un regno caduto tra le nuvole.'},
-  {p:[0,10,-58],to:[0,9,-63],l:[0,4,-67],dur:5.5,text:'Lì, un antico fabbro aveva lasciato la sua forgia. Forse poteva rendere la balestra di Lyra più forte.'}],
+  {p:[0,10,-58],to:[0,9,-63],l:[0,4,-67],dur:5.5,text:'Lì, un antico fabbro aveva lasciato la sua forgia. Forse poteva rendere la tua balestra più forte.'}],
  build(){W.fallY=-14;
   for(let i=0;i<14;i++)cloud(rnd(-70,70),rnd(-18,-6),rnd(-140,30),rnd(6,10));
   addPlat(-6,6,-14,2,0,{depth:4});torch(-5.4,0,1.4);torch(5.4,0,1.4);torch(-5.4,0,-13.4);torch(5.4,0,-13.4);
@@ -1032,16 +1032,16 @@ const THEMES=[
  {k:'ghiaccio',names:['Il Ghiacciaio Cantante','Le Vette di Cristallo','La Fortezza di Brina'],sky:[0x6ab0e8,0xe8f6ff,0xbfe0f8],fog:[0xe0f0ff,30,110],hemi:[0xffffff,0x8ab0d0,1.1],sun:[0xffffff,1.5],root:61.7,floor:'floor_tile_large',ice:0xd8f0ff,deco:['rock_single_E','pillar','crate_A_small']},
  {k:'lava',names:['Le Forge del Re Nero','Il Fiume di Fuoco','Il Trono di Cenere'],sky:[0x1a0505,0x8a2a10,0x2a0805],fog:[0x4a1508,25,95],hemi:[0xffb090,0x3a1008,.8],sun:[0xff9050,1.5],stars:1,root:46.2,floor:'floor_tile_large',lava:0xff4a10,torch:1,deco:['pillar','skull_candle','barrel']}];
 const STORY=n=>[
- 'Con il primo frammento della Corona, Lyra scoprì la verità: il Re Nero l\'aveva spezzata in cinque pezzi.',
- 'Il vento portava le risate degli scheletri. Erano sempre di più, e sempre più forti.',
- 'Un vecchio mercante disse a Lyra: «Le isole più alte nascondono i nemici più furbi.»',
- 'La strada saliva tra le nuvole. Ogni passo era più difficile del precedente.',
- 'Il Re Nero mandò i suoi campioni migliori a fermare la ladra.',
- 'Lyra non era più sola: il suo coraggio aveva svegliato tutta la valle.',
- 'Oltre le montagne, il cielo diventava rosso come il fuoco.',
- 'Le leggende parlavano di golem d\'ossa alti come case.',
- 'Ogni frammento della Corona brillava più forte del precedente.',
- 'Il castello del Re Nero era ormai visibile all\'orizzonte.'][n%10];
+ 'Superata la valle, scopri la verità: il Re Nero usa la Corona spezzata per comandare gli scheletri.',
+ 'Il vento porta le risate degli scheletri. Sono sempre di più, e sempre più forti.',
+ 'Un vecchio mercante ti dice: «Le isole più alte nascondono i nemici più furbi.»',
+ 'La strada sale tra le nuvole. Ogni passo è più difficile del precedente.',
+ 'Il Re Nero manda i suoi campioni migliori a fermarti.',
+ 'Non sei più solo: dalla piazza di Ritrovo arrivano notizie, tutti fanno il tifo per te.',
+ 'Oltre le montagne, il cielo diventa rosso come il fuoco.',
+ 'Le leggende parlano di golem d\'ossa alti come case.',
+ 'Ogni boss sconfitto indebolisce il Re Nero.',
+ 'Il castello del Re Nero è ormai visibile all\'orizzonte.'][n%10];
 function genLevel(n){const th=n===20?THEMES[5]:THEMES[(n-4)%THEMES.length];const boss=n%5===0;const name=boss?(n===20?'Il Trono del Re Nero':th.names[2]):th.names[Math.floor((n-4)/THEMES.length)%2];
   return{name,sub:'LIVELLO '+n+(boss?' · BOSS':''),sky:th.sky,fog:th.fog,hemi:th.hemi,sun:th.sun,stars:th.stars||0,moon:th.moon||0,root:th.root,exposure:1,gen:n,boss,
    tool:['rampino','fuoco','blocchi','crolli'][n%4],intro:[{p:[-22,18,14],to:[20,15,-8],l:[0,3,-30],dur:6,text:n===20?'Il Trono del Re Nero. L\'ultimo frammento della Corona era lì, nelle sue mani.':STORY(n)}],
@@ -1146,9 +1146,12 @@ function updatePlayer(dt,t){
   else{
     if(P.state==='dodge'){P.pivot.rotation.x=0}
     if(!busy){if(P.state==='atk'&&P.queued){startAttack(t)}else{if(P.state==='atk')P.lastAtk=t;P.state='move'}}
-    const spd=P.state==='move'?7.2:(P.state==='shoot'?3.5:1.5);
+    P.runT=(mag>.8&&P.state==='move'&&P.onGround)?(P.runT||0)+dt:Math.max(0,(P.runT||0)-dt*3);if(P.runT>1.1&&Math.random()<dt*9)burst(P.pos.clone().add(V(0,.15,0)),0xe8dcc0,1,1.2,.35);const spd=P.state==='move'?7.2*(1+Math.min(.3,Math.max(0,(P.runT||0)-.6)*.3)):(P.state==='shoot'?3.5:1.5);
     const tx=want.x*spd,tz=want.z*spd;const k=P.onGround?12:5;P.vel.x+=(tx-P.vel.x)*Math.min(1,k*dt);P.vel.z+=(tz-P.vel.z)*Math.min(1,k*dt);
     if(mag>.1&&P.state==='move'){const tf=Math.atan2(want.x,want.z);let d=tf-P.face;d=Math.atan2(Math.sin(d),Math.cos(d));P.face+=d*Math.min(1,14*dt)}
+    {const jHeld=keys.Space||$('#bJump').classList.contains('on');
+     if(!P.onGround&&jHeld&&P.vel.y<-1.5&&P.jumps>=2&&P.state==='move'){P.vel.y=Math.max(P.vel.y,-2.4);if(!P.gliding){P.gliding=true;msg('🪂 Plani! Tieni premuto SALTA',1.2)}if(Math.random()<.25)burst(P.pos.clone().add(V(0,1.9,0)),0xffffff,1,1,.3)}else P.gliding=false;
+     if(input.atk&&!P.onGround&&P.vel.y<3&&P.state==='move'&&P.pos.y-groundAt(P.pos.x,P.pos.z,P.pos.y)>1.4){input.atk=false;P.state='pound';P.until=t+3;P.vel.set(0,-26,0);P.play('Jump_Idle',{loop:true,fade:.05,restart:true});SFX.dj()}}
     if(input.jump&&P.state!=='hit'){if(P.onGround||t-P.lastGround<.12){P.vel.y=10.5;P.onGround=false;P.jumps=1;P.lastGround=-9;SFX.jump();P.play('Jump_Start',{loop:false,fade:.05,restart:true});P.jumpAnimT=t+.25;if(P.state==='atk')P.state='move'}
       else if(P.jumps<2){P.vel.y=9.5;P.jumps=2;SFX.dj();burst(P.pos.clone().add(V(0,.3,0)),0xc8b0ff,8,3,.6);P.play('Jump_Start',{loop:false,fade:.05,restart:true});P.jumpAnimT=t+.25}}
     if(input.dodge&&(P.state==='move'||P.state==='atk'||P.state==='shoot')&&P.cool<=0){P.state='dodge';P.until=t+.5;P.inv=.55;P.cool=.65;const d=mag>.1?Math.atan2(want.x,want.z):P.face;P.face=d;P.vel.x=Math.sin(d)*13;P.vel.z=Math.cos(d)*13;if(!P.onGround)P.vel.y=Math.max(P.vel.y,2);
@@ -1164,7 +1167,7 @@ function updatePlayer(dt,t){
   const prevY=P.pos.y;P.vel.y-=26*dt;if(P.vel.y<-30)P.vel.y=-30;
   P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;pushOut(P.pos,.42);
   P.pos.y+=P.vel.y*dt;const gh=groundAt(P.pos.x,P.pos.z,prevY);const was=P.onGround;
-  if(P.pos.y<=gh&&P.vel.y<=0){P.pos.y=gh;P.vel.y=0;P.onGround=true;P.jumps=0;P.lastGround=t;if(!was&&P.state==='move'){P.play('Jump_Land',{loop:false,fade:.05,restart:true});P.landT=t+.18}}else P.onGround=false;
+  if(P.pos.y<=gh&&P.vel.y<=0){P.pos.y=gh;P.vel.y=0;P.onGround=true;P.jumps=0;P.lastGround=t;if(P.state==='pound'){P.state='move';P.until=0;shake=.35;burst(P.pos.clone().add(V(0,.3,0)),0xffe0a0,18,6,.7);try{SFX.boom()}catch(_){}for(const e of W.enemies){if(!e.active||e.dead)continue;const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,dd=Math.hypot(dx,dz);if(dd<4&&Math.abs(e.pos.y-P.pos.y)<2.5)hurtEnemy(e,2.5,V(dx/(dd||1),0,dz/(dd||1)),10)}P.play('Jump_Land',{loop:false,fade:.05,restart:true});P.landT=t+.25}if(!was&&P.state==='move'){P.play('Jump_Land',{loop:false,fade:.05,restart:true});P.landT=t+.18}}else P.onGround=false;
   if(P.onGround)for(const p of W.plats){if(!p.move||Math.abs(p.top-P.pos.y)>.05)continue;const on=p.hex?inHex(p,P.pos.x,P.pos.z,.3):(P.pos.x>p.x0-.3&&P.pos.x<p.x1+.3&&P.pos.z>p.z0-.3&&P.pos.z<p.z1+.3);if(on){P.pos.x+=p.dx||0}}
   const fy=W.fallAbs!==undefined?W.fallAbs:(G.check?G.check.pos.y:0)+W.fallY;
   if(P.pos.y<fy&&P.state!=='dead'){if(W.water)burst(P.pos.clone().setY(-5.8),0xbfe8ff,16,5,.7);damagePlayer(1,null,true);if(P.state!=='dead')respawn()}
@@ -1238,7 +1241,7 @@ function updateEnemies(dt,t){
     for(const o of W.enemies){if(o===e||o.dead||!o.active)continue;const ox=o.pos.x-e.pos.x,oz=o.pos.z-e.pos.z,od=Math.hypot(ox,oz);const mn=(e.T.boss||o.T.boss)?2.2:1.2;if(od<mn&&od>0){e.pos.x-=ox/od*(mn-od)*.5;e.pos.z-=oz/od*(mn-od)*.5}}
     inBound(e);e.root.position.copy(e.pos);e.root.rotation.y=e.face}}
 async function startBoss(z){const b=z.list[0];G.bossOn=false;
-  await cutscene([{p:[b.pos.x+3,b.pos.y+3,b.pos.z+9],to:[b.pos.x+1.5,b.pos.y+3.6,b.pos.z+6],l:[b.pos.x,b.pos.y+3,b.pos.z],dur:4.5,text:b.T.taunt?b.T.taunt:G.lvl===19?'IL RE NERO: «La Corona è mia, piccola ladra!»':b.type==='calzino'?'RE CALZINO PUZZOLENTE: «Nessuno è mai sopravvissuto alla mia puzza!»':'IL TERRORE D\'OSSA: «Nessuno toccherà la Corona del mio re!»',act:()=>{b.play('Taunt',{loop:false,fade:.1,restart:true});shake=.4;SFX.boom()}}],true);
+  await cutscene([{p:[b.pos.x+3,b.pos.y+3,b.pos.z+9],to:[b.pos.x+1.5,b.pos.y+3.6,b.pos.z+6],l:[b.pos.x,b.pos.y+3,b.pos.z],dur:4.5,text:b.T.taunt?b.T.taunt:G.lvl===19?'IL RE NERO: «La Corona è mia! Torna nella tua piazzetta, eroe di Ritrovo!»':b.type==='calzino'?'RE CALZINO PUZZOLENTE: «Nessuno è mai sopravvissuto alla mia puzza!»':'IL TERRORE D\'OSSA: «Nessuno toccherà la Corona del mio re!»',act:()=>{b.play('Taunt',{loop:false,fade:.1,restart:true});shake=.4;SFX.boom()}}],true);
   b.active=true;b.state='chase';b.face=0;G.bossOn=true;$('#boss').classList.remove('hidden');$('#boss').firstChild.nodeValue=b.T.taunt?b.T.name:b.type==='calzino'?'RE CALZINO PUZZOLENTE':G.lvl===19?'IL RE NERO':'TERRORE D\'OSSA';$('#bossbar').style.width='100%';msg(b.T.taunt?'🔥 Sconfiggi '+b.T.name+'!':b.type==='calzino'?'🧦 Sconfiggi Re Calzino Puzzolente!':'💀 Sconfiggi il Terrore d\'Ossa!')}
 function bossDown(e){G.bossOn=false;setTimeout(()=>$('#boss').classList.add('hidden'),1200);msg(G.lvl===19?'🏆 Il Re Nero è caduto! Prendi la Corona':'🏆 Il guardiano è caduto! Prendi il frammento della Corona',4);SFX.boom();shake=.6;
   W.zones.boss.list.forEach(m=>{if(!m.dead&&m!==e){m.hp=0;hurtEnemy(m,99)}});W.zones.boss.done=true;
@@ -1301,9 +1304,9 @@ async function gameOver(){if(coop()){G.hp=G.maxhp;G.coins=Math.max(0,G.coins-5);
 async function levelComplete(){if(G.castle&&!G.castle.hub){if(G.castle.m===0||G.castle.m==='all')castleStar(0);else{msg('🏁 Fine del mondo… ma la missione era un\'altra! Torni al castello.',3);setTimeout(()=>castleHub(),1500)}return}G.busy=true;SFX.portal();P.state='win';P.until=1e9;P.play('Cheer',{restart:true});$('#ctrl').classList.add('hidden');$('#shop').classList.add('hidden');
   burst(P.pos.clone().add(V(0,2,0)),0x9fe8ff,30,6,.8);title('Livello completato!','🪙 '+G.coins+' MONETE');await new Promise(r=>setTimeout(r,2600));$('#title').classList.remove('on');
   if(G.lvl+1<LEVELS.length)await playLevel(G.lvl+1,true)}
-async function finale(){if(G.castle&&!G.castle.hub){castleStar(0);return}G.busy=true;const c=W.crown;W.crown=null;LG.remove(c);SFX.win();P.state='win';P.until=1e9;P.play('Cheer',{restart:true});
-  const p=P.pos;await cutscene([{p:[p.x+3,p.y+2.6,p.z+5],to:[p.x+1.8,p.y+2.2,p.z+3.4],l:[p.x,p.y+1.6,p.z],dur:5.5,text:'Lyra riprese la Corona d\'Aurora. La sua luce scacciò l\'ombra del Re Nero.',act:'lyra'},
-    {p:[0,30,40],to:[0,40,-20],l:[0,0,-60],dur:6,text:'La Valle di Smeraldo tornò a fiorire, e il nome di Lyra divenne leggenda.'},
+async function finale(){if(G.castle&&!G.castle.hub){castleStar(0);return}try{const f=JSON.parse(localStorage.getItem('rv_flags')||'{}');if(!f.reNero){f.reNero=1;localStorage.setItem('rv_flags',JSON.stringify(f));localStorage.setItem('rv_pending_coins',String((+(localStorage.getItem('rv_pending_coins')||0))+500))}}catch(e){}G.busy=true;const c=W.crown;W.crown=null;LG.remove(c);SFX.win();P.state='win';P.until=1e9;P.play('Cheer',{restart:true});
+  const p=P.pos;await cutscene([{p:[p.x+3,p.y+2.6,p.z+5],to:[p.x+1.8,p.y+2.2,p.z+3.4],l:[p.x,p.y+1.6,p.z],dur:5.5,text:'Hai ripreso la Corona d\'Aurora! La sua luce scaccia l\'ombra del Re Nero.',act:'lyra'},
+    {p:[0,30,40],to:[0,40,-20],l:[0,0,-60],dur:6,text:'Le terre tornano a fiorire, e in piazza a Ritrovo tutti festeggiano il tuo nome.'},
     {p:[0,12,-80],to:[0,10,-96],l:[0,8,-104],dur:5,text:'Ma in fondo alla cripta, una voce sussurrò: «Non è finita, ladra…»'}],false,['FINE','GRAZIE PER AVER GIOCATO']);
   G.playing=false;$('#hud').classList.add('hidden');$('#ctrl').classList.add('hidden');const sec=Math.round(now()-G.t0);try{localStorage.removeItem('lyra_save')}catch(e){}
   overlay(`<h1>VITTORIA!</h1><div class="sub">LA CORONA È TORNATA</div><div class="stat"><span>⏱️ Tempo</span><b>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b></div><div class="stat"><span>🪙 Monete</span><b>${G.coins}</b></div><div class="stat"><span>💀 Sconfitte</span><b>${G.deaths}</b></div><button class="btn" onclick="location.reload()">Gioca ancora</button>`)}
@@ -1612,7 +1615,7 @@ function netLeave(){if(NET.ch){try{netSend('bye',{});NET.sb.removeChannel(NET.ch
 addEventListener('pagehide',()=>{try{netLeave()}catch(e){}});
 // compagno remoto
 let RP=null;
-function makeRP(){if(RP)return RP;const a=makeActor('Barbarian',1);scene.add(a.root);const n=findNode(a.model,'2H_Axe');RP=Object.assign(a,{pos:V(0,0,2),vel:V(),tpos:V(0,0,2),face:Math.PI,state:'move',hp:5,snap:[]});a.play('Idle');
+function makeRP(ch){if(RP)return RP;ch=ch&&A[ch]?ch:'Barbarian';const a=makeActor(ch,1);a.ch=ch;a.model.traverse(o=>{if(o!==a.model&&!o.isBone&&/(Knife|Dagger|Sword|Axe|Staff|Wand|Spear|Crossbow|Bow|Shield|Spellbook|Mug|1H_|2H_)/i.test(o.name))o.visible=false});scene.add(a.root);const n=findNode(a.model,'2H_Axe');RP=Object.assign(a,{pos:V(0,0,2),vel:V(),tpos:V(0,0,2),face:Math.PI,state:'move',hp:5,snap:[]});a.play('Idle');
   const d=document.createElement('div');d.className='rpname';d.textContent='👥 Amico';document.body.appendChild(d);RP.tag=d;return RP}
 function removeRP(){if(!RP)return;scene.remove(RP.root);if(RP.tag)RP.tag.remove();RP=null}
 function updRP(dt){if(!RP)return;const S=RP.snap;if(S.length>1){const rt=now()-.12;let i=S.length-1;while(i>0&&S[i-1].t>rt)i--;const A2=S[Math.max(0,i-1)],B=S[i];let p;if(rt>=B.t)p=B.p.clone().addScaledVector(RP.vel,Math.min(rt-B.t,.15));else p=A2.p.clone().lerp(B.p,clamp((rt-A2.t)/Math.max(1e-3,B.t-A2.t),0,1));
@@ -1624,14 +1627,14 @@ function pickTarget(e){if(!coop()||!RP||RP.state==='dead'||RP.lvl!==G.lvl)return
 function hitTarget(TG,n,from){if(TG===P)damagePlayer(n,from);else netSend('dmg',{n,x:r2(from.x),y:r2(from.y),z:r2(from.z)})}
 function playerHit(e,dmg,dir,kb){if(isGuest()){if(e.dead)return;e.flash(0xff2020);SFX.hit();burst(e.pos.clone().add(V(0,1.2*e.T.scale,0)),0xffffff,6,3,.45);netSend('h',{i:W.enemies.indexOf(e),d:dmg,x:dir?r2(dir.x):0,z:dir?r2(dir.z):0,kb:kb||4});return}hurtEnemy(e,dmg,dir,kb)}
 const r2=v=>Math.round(v*100)/100;
-function netTick(dt){if(!coop())return;NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=1/12;netSend('p',{lv:G.lvl,p:[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)],v:[r2(P.vel.x),r2(P.vel.y),r2(P.vel.z)],f:r2(P.face),a:P.curName||'Idle',an:P.playN||0,st:P.state,hp:G.hp})}
+function netTick(dt){if(!coop())return;NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=1/12;netSend('p',{c:P.ch,lv:G.lvl,p:[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)],v:[r2(P.vel.x),r2(P.vel.y),r2(P.vel.z)],f:r2(P.face),a:P.curName||'Idle',an:P.playN||0,st:P.state,hp:G.hp})}
   if(NET.role==='host'&&G.playing){NET.eT-=dt;if(NET.eT<=0){NET.eT=1/9;netSend('es',{lv:G.lvl,zs:Object.keys(W.zones).filter(k=>W.zones[k].started),e:W.enemies.map(e=>[r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.face),e.curName||'',e.playN||0,Math.max(0,Math.round(e.hp*10)/10),e.dead?1:0,e.active?1:0])})}}
   if(now()-NET.last>8&&NET.peer){NET.peer=false;msg('👥 Il tuo amico si è disconnesso',3);if(RP)RP.state='gone'}}
 function onNet(d){NET.last=now();
   if(d.t==='hi'){const first=!NET.peer;NET.peer=true;makeRP();if(first)netSend('hi',{});if(NET.role==='host'&&$('#coopL'))coopLobby();if(NET.role==='host'&&G.playing)netSend('go',{lv:G.lvl,c:G.coins});return}
   if(d.t==='bye'){NET.peer=false;msg('👥 Il tuo amico è uscito',3);removeRP();return}
   if(d.t==='go'&&NET.role==='guest'){$('#overlay').classList.add('hidden');SFX.init();if(!G.playing||G.lvl!==d.lv){G.t0=0;playLevel(d.lv,true)}return}
-  if(d.t==='p'){const R=makeRP();R.lvl=d.lv;R.snap.push({t:now(),p:V(d.p[0],d.p[1],d.p[2]),f:d.f});if(R.snap.length>12)R.snap.shift();R.vel.set(d.v[0],d.v[1],d.v[2]);
+  if(d.t==='p'){if(RP&&d.c&&RP.ch!==d.c)removeRP();const R=makeRP(d.c);R.lvl=d.lv;R.snap.push({t:now(),p:V(d.p[0],d.p[1],d.p[2]),f:d.f});if(R.snap.length>12)R.snap.shift();R.vel.set(d.v[0],d.v[1],d.v[2]);
     if(d.a&&(d.a!==R.anim||d.an!==R.an)){const once=/Attack|Hit|Death|Jump_Start|Jump_Land|Shoot|Cheer/.test(d.a);R.play(d.a,{loop:!once,restart:d.an!==R.an,fade:.08})}R.anim=d.a;R.an=d.an;R.state=d.st;R.hp=d.hp;return}
   if(d.t==='bk'&&W.blocks&&W.blocks[d.i]){const k=W.blocks[d.i];k.pos.x=d.x;k.pos.z=d.z;return}
   if(d.t==='pg'){openPGate(d.i);return}
@@ -1660,27 +1663,27 @@ async function coopJoin(c){if(!/^[A-Z]{4}$/.test(c))return;SFX.init();overlay(`<
 function coopLobby(){const best=RV_DEV?LEVELS.length-1:(()=>{try{return Math.max(+localStorage.getItem('lyra_best')||0)}catch(e){return 0}})();
   overlay(`<h1>👥 IN DUE</h1><div id="coopL"></div><p>Stanza <b style="font-size:26px;letter-spacing:.1em">${NET.code}</b></p><p>${NET.peer?'✅ Il tuo amico è entrato! Scegli il livello:':'Manda il codice al tuo amico. Quando entra, scegli il livello.'}</p>
    <button class="btn" id="cShare" style="background:#25d366;color:#fff">👥 Invita amici</button>${NET.peer?`<div class="lvgrid">${LEVELS.map((L,i)=>`<button class="lv ${i<=best?'':'lk'}" data-cl="${i}" ${i<=best?'':'disabled'}>${i<=best?i+1:'🔒'}</button>`).join('')}</div>`:''}<button class="btn alt" onclick="location.href=location.pathname">Esci</button>`);
-  $('#cShare').onclick=()=>{const u=location.origin+location.pathname+'?stanza='+NET.code,txt='Giochiamo insieme alla Storia di Lyra! Entra qui: '+u;if(window.rvInvite)rvInvite('lyra',NET.code,txt);else{if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)}};
+  $('#cShare').onclick=()=>{const u=location.origin+location.pathname+'?stanza='+NET.code,txt='Giochiamo insieme al Regno del Re Nero! Entra qui: '+u;if(window.rvInvite)rvInvite('lyra',NET.code,txt);else{if(navigator.share)navigator.share({text:txt}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(txt)}};
   document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{const k=+b.dataset.cl;netSend('go',{lv:k});G.coins=0;G.maxhp=5;G.upgraded=false;G.t0=0;playLevel(k,true)})}
 
 (async function(){
   try{await loadAll();setupPlayer();resetWorld();buildLevel(0);
     const sv=loadProgress();const best=RV_DEV?LEVELS.length-1:(()=>{try{return Math.max(+localStorage.getItem('lyra_best')||0,sv?sv.lvl:0)}catch(e){return 0}})();
-    overlay(`<h1>LYRA</h1><div class="sub">E LA CORONA D'AURORA</div>
-     <p>Un'avventura in <b>20 livelli</b>: valli, cripte, cimiteri, ghiacciai e forge di lava. Ogni 5 livelli un boss custodisce un frammento della Corona. I mostri diventano sempre più forti!</p>
-     <ul><li><b>Salta</b> due volte per il doppio salto</li><li><b>👊 Colpo</b> tre volte di fila: pugnale, pugno, calcio</li><li><b>🌀 Rotola</b> con la capriola per evitare i colpi</li><li><b>🏹 Spara</b>: la balestra mira da sola</li><li>Spendi le monete da mercanti e forge per i potenziamenti</li><li>Se finisci i cuori, il livello ricomincia</li></ul>
+    overlay(`<h1>🏰 IL REGNO DEL RE NERO</h1><div class="sub">L'ULTIMO ATTO DELLA CORONA D'AURORA</div>
+     <p>Il Re Nero ha la Corona d'Aurora. Con il <b>tuo personaggio di Ritrovo</b> attraversa le sue terre in <b>20 livelli</b> (valli, cripte, ghiacciai, forge di lava) fino al suo trono. Ogni 5 livelli un suo campione ti sbarra la strada.</p>
+     <ul><li><b>Salta</b> due volte per il doppio salto · tieni premuto per <b>planare</b></li><li><b>🌀 Rotola</b> in aria per lo <b>scatto aereo</b>; mentre cadi, <b>👊 Colpo</b> fa uno <b>schianto</b> che stende i nemici intorno</li><li><b>👊 Colpo</b> tre volte di fila: pugnale, pugno, calcio</li><li><b>🌀 Rotola</b> con la capriola per evitare i colpi</li><li><b>🏹 Spara</b>: la balestra mira da sola</li><li>Spendi le monete da mercanti e forge per i potenziamenti</li><li>Se finisci i cuori, il livello ricomincia</li></ul>
      ${best>0?`<div class="lvgrid">${LEVELS.map((L,i)=>`<button class="lv ${i<=best?'':'lk'}" data-lv="${i}" ${i<=best?'':'disabled'}>${i<=best?i+1:'🔒'}</button>`).join('')}</div>`:''}${sv&&sv.lvl>0?`<button class="btn" id="cont">Continua · Livello ${sv.lvl+1}</button><button class="btn alt" id="go">Nuova partita</button>`:'<button class="btn" id="go">Nuova partita</button>'}<button class="btn" id="coopB" style="background:#25d366;color:#fff">👥 Gioca in 2 online</button><a class="btn alt" style="text-decoration:none" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);
     $('#go').onclick=()=>{SFX.init();G.coins=0;G.maxhp=5;G.upgraded=false;G.t0=0;playLevel(0,true)};
     document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{SFX.init();const k=+b.dataset.lv;G.coins=sv&&sv.coins||0;G.maxhp=sv&&sv.maxhp||5;G.upgraded=!!(sv&&sv.upgraded);G.t0=0;playLevel(k,true)});
     $('#coopB').onclick=()=>coopMenu();{const q=new URLSearchParams(location.search).get('stanza');if(q&&/^[A-Za-z]{4}$/.test(q))coopJoin(q.toUpperCase())}
     if($('#cont'))$('#cont').onclick=()=>{SFX.init();G.coins=sv.coins;G.maxhp=sv.maxhp;G.upgraded=sv.upgraded;G.t0=0;playLevel(sv.lvl,true)};
-  }catch(e){console.error(e);overlay(`<h1>LYRA</h1><p>Errore di caricamento: ${String(e&&e.message||e)}</p>`)}
+  }catch(e){console.error(e);overlay(`<h1>IL REGNO DEL RE NERO</h1><p>Errore di caricamento: ${String(e&&e.message||e)}</p>`)}
   loop()})();
 </script>
 <script>/* Inviti dentro Ritrovo: lista amici + messaggio in chat con il tasto per entrare */
 (function(){
   const URL_='https://zpsgrerlehpqzcqecbvx.supabase.co',KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';let sb=null;
-  const NAMES={allenamento:'Sala Bianca',scimmie:'Scimmie in Fuga',lyra:'Storia di Lyra',kart:'Ritrovo Kart',calcio:'Calcio della Giungla'};
+  const NAMES={allenamento:'Sala Bianca',scimmie:'Scimmie in Fuga',lyra:'Regno del Re Nero',kart:'Ritrovo Kart',calcio:'Calcio della Giungla'};
   const css=document.createElement('style');css.textContent=`#rvInv{position:fixed;inset:0;z-index:9999;background:rgba(10,12,30,.55);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui}#rvInv .c{background:#fff;color:#1f2540;width:min(440px,100%);max-height:80vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}#rvInv h3{margin:0 0 4px;font:900 19px system-ui}#rvInv p{margin:0 0 10px;font-size:13px;opacity:.7}#rvInv .f{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #eef}#rvInv .av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 14px system-ui;color:#fff}#rvInv .f b{flex:1}#rvInv button{border:0;border-radius:12px;padding:9px 13px;font:800 14px system-ui;background:#7a5bff;color:#fff}#rvInv button.g{background:#eef0ff;color:#1f2540;width:100%;margin-top:8px;padding:12px}#rvInv button.ok{background:#2e9a4a}`;document.head.appendChild(css);
   function close(){const e=document.getElementById('rvInv');if(e)e.remove()}
   window.rvInvite=async function(game,code,txt){close();const link=location.origin+'/'+game+'.html?stanza='+code;const box=document.createElement('div');box.id='rvInv';box.innerHTML=`<div class="c"><h3>👥 Invita i tuoi amici</h3><p>Stanza <b>${code}</b> · ${NAMES[game]||''}</p><div id="rvL"><p>Carico i tuoi amici di Ritrovo…</p></div><button class="g" id="rvCopy">📋 Copia il link</button><button class="g" id="rvShare">📤 Condividi in un'altra app</button><button class="g" id="rvX">Chiudi</button></div>`;document.body.appendChild(box);
