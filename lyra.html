@@ -1587,11 +1587,11 @@ function castleBtn(){const go=$('#go');if(!go||$('#castBtn'))return;const b=docu
 setInterval(()=>{castleBtn();if(location.hash==='#castello'&&$('#go')&&!G.started&&!window.__castAuto){window.__castAuto=1;castleHub()}},800);
 /* ===== MONDI NEL REGNO: entri da un quadro nell'open world di Ritrovo e ci torni alla fine ===== */
 G.fromWorld=null;
-setInterval(()=>{const m=/^#mondo=(\d+)/.exec(location.hash);if(m&&$('#go')&&!G.started&&!window.__mondoAuto){window.__mondoAuto=1;G.fromWorld=+m[1];try{SFX.init()}catch(e){}playLevel(G.fromWorld,true)}},500);
+setInterval(()=>{const m=/^#mondo=([lw])(\d+)/.exec(location.hash);if(m&&$('#go')&&!G.started&&!window.__mondoAuto){window.__mondoAuto=1;G.fromWorld=m[1]+m[2];try{SFX.init()}catch(e){}if(m[1]==='w')castleGo(+m[2],'all');else playLevel(+m[2],true)}if(G.fromWorld!=null)for(const b of document.querySelectorAll('button'))if(/Torna al castello/.test(b.textContent)&&!b.dataset.rv){b.dataset.rv=1;b.textContent='🏰 Torna nel Regno';b.onclick=e=>{e.stopPropagation();location.href='index.html'}}},500);
 {const lc0=levelComplete;levelComplete=async function(){if(G.fromWorld==null)return lc0();G.busy=true;try{SFX.portal()}catch(e){}P.state='win';P.until=1e9;try{P.play('Cheer',{restart:true})}catch(e){}$('#ctrl').classList.add('hidden');
   try{burst(P.pos.clone().add(V(0,2,0)),0x9fe8ff,30,6,.8)}catch(e){}
   let first=false;try{const d=JSON.parse(localStorage.getItem('rv_mondi')||'[]');if(!d.includes(G.fromWorld)){d.push(G.fromWorld);localStorage.setItem('rv_mondi',JSON.stringify(d));first=true}
-    const coins=(G.coins||0)+(first?150:30);localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+coins));localStorage.setItem('rv_grado_xp',String((+localStorage.getItem('rv_grado_xp')||0)+(first?70+G.fromWorld*15:20)))}catch(e){}
+    const coins=(G.coins||0)+(first?150:30);localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+coins));localStorage.setItem('rv_grado_xp',String((+localStorage.getItem('rv_grado_xp')||0)+(first?90:20)))}catch(e){}
   title('Mondo completato!',first?'⭐ Nuovo quadro conquistato · torni nel Regno':'Torni nel Regno');setTimeout(()=>{location.href='index.html'},3200)}}
 
 
