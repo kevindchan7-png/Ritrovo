@@ -610,7 +610,7 @@ const SFX={whoosh:()=>noise(.15,.08,2500),hit:(h)=>{noise(.12,h?.3:.2,h?400:900)
   charge:()=>tone(200,.25,'sawtooth',.03,1.6),ko:()=>{noise(.8,.3,250);tone(160,.9,'sawtooth',.08,.3)},bell:()=>{tone(880,.6,'triangle',.1);tone(1320,.6,'triangle',.06,1,.05)},sup:()=>{tone(220,.8,'sawtooth',.08,4);noise(.8,.15,1500)}};
 
 /* ---------- renderer e Sala Bianca ---------- */
-const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:!MOBILE});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE?1.5:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:!MOBILE});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE?1.5:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=MOBILE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf3f5fb);scene.fog=new THREE.Fog(0xf3f5fb,28,95);
 const camera=new THREE.PerspectiveCamera(50,1,.1,300);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?68:50;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
@@ -981,6 +981,45 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(.05,now()-last);last
   const q=new URLSearchParams(location.search).get('stanza');if(q&&/^[A-Za-z]{4}$/.test(q))join(q.toUpperCase());
   addEventListener('pagehide',()=>{try{netLeave()}catch(e){}});
   window.__dbg={G,CHARS,startMatch,BALLS,NET}})();
+
+/* ===== SALA BIANCA+ : parata perfetta, schivata perfetta e contrattacco, colpi più d'impatto, COM più furbo, livello Maestro, Scalata della Torre, gradi condivisi con la piazza ===== */
+DIFF.push({n:'Maestro',react:.09,block:.85,agg:1.8});
+const SBX={arcs:[]};
+function sbArc(p,col,big){const m=new THREE.Mesh(new THREE.RingGeometry(.7,.95,24,1,0,Math.PI*.85),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.copy(p);m.quaternion.copy(camera.quaternion);m.rotateZ(Math.random()*Math.PI*2);m.scale.setScalar(big?1.7:1.1);scene.add(m);SBX.arcs.push({m,t:0})}
+function sbXp(n,coins){try{localStorage.setItem('rv_grado_xp',String((+localStorage.getItem('rv_grado_xp')||0)+n));if(coins)localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+coins))}catch(e){}}
+{const u0=updFighter;updFighter=function(F,dt,inp){u0(F,dt,inp);if(F.blocking&&!F._wb)F.blockAt=now();F._wb=F.blocking;if(F.perfT>0)F.perfT-=dt;if(F.perfT>0&&Math.random()<dt*20)try{spark(F.pos.clone().add(V(0,1,0)),0x6ad0ff,1,1.5,.3,.5)}catch(e){}}}
+{const a0=applyHit;applyHit=function(T,h,dir,F){
+  if(F&&T.st==='dash'&&T.inv>0&&T.st!=='ko'&&F.atk&&F._pdAtk!==F.atk){F._pdAtk=F.atk;T.perfT=1.4;T.ki=Math.min(100,T.ki+20);G.slow=Math.max(G.slow,.7);if(!T.ai&&!T.remote)banner('SCHIVATA PERFETTA!',1);try{SFX.bell()}catch(e){}return null}
+  if(F&&T.blocking&&T.blockAt&&now()-T.blockAt<.2&&facing(T,T.pos.clone().sub(dir))>.1){T.blockAt=0;F.st='hit';F.t=0;F.stun=.85;F.atk=null;F.vel.x=-dir.x*6;F.vel.z=-dir.z*6;try{F.play('Hit_B',{loop:false,restart:true,speed:1.1})}catch(e){}T.ki=Math.min(100,T.ki+15);T.perfT=1.2;G.slow=Math.max(G.slow,.5);G.flash=.25;if(!T.ai&&!T.remote)banner('PARATA PERFETTA!',1);else if(!F.ai&&!F.remote)banner('TI HA PARATO!',.8);try{spark(T.pos.clone().add(V(0,1.2,0)),0x9fe0ff,18,6,.4,.8);ringFx(T.pos.clone().add(V(0,1.2,0)),0x9fe0ff,3);SFX.block()}catch(e){}return null}
+  return a0(T,h,dir,F)}}
+{const d0=deliverHit;deliverHit=function(F,T,h,dir){if(F.perfT>0){h=Object.assign({},h,{dmg:h.dmg*1.6,stun:Math.max(h.stun||0,.6),heavy:true});F.perfT=0;if(!F.ai&&!F.remote)banner('CONTRATTACCO!',.8)}return d0(F,T,h,dir)}}
+{const f0=hitFx;hitFx=function(F,T,h,blocked){f0(F,T,h,blocked);if(blocked)return;const p=T.pos.clone().add(V(0,1.15,0));sbArc(p,h.heavy?0xffb0f0:0xfff0b0,h.heavy);if(h.heavy){G.flash=Math.max(G.flash,.08);ringFx(p,F.ch.col,4)}}}
+/* COM più furbo: punisce i colpi a vuoto, ti corre addosso se carichi, schiva di lato, si allontana dopo le combo */
+{const ai0=aiInput;aiInput=function(F,dt){const o=ai0(F,dt);const T=opp(F);if(!T||G.state!=='fight'||G.mode==='train'||!F.ai)return o;const D=DIFF[G.diff];const lv=G.diff;const d=F.pos.distanceTo(T.pos);const dx=(T.pos.x-F.pos.x)/(d||1),dz=(T.pos.z-F.pos.z)/(d||1);
+  F.aiK=(F.aiK||0)-dt;if(F.aiK>0&&F.aiO)return Object.assign(o,F.aiO.keep?{x:F.aiO.x,z:F.aiO.z}:{});F.aiO=null;
+  const whiff=T.st==='atk'&&T.atk&&d>(T.atk.range||1.5)+.9&&d<5;const threat=T.st==='atk'&&d<2.8&&facing(T,F.pos)>.3;
+  if(whiff&&lv>=1&&Math.random()<.5+lv*.15){o.x=dx;o.z=dz;o.p.f=1;F.aiK=.25;F.aiO={x:dx,z:dz,keep:1};setTimeout(()=>{F.aiPunish=1},0);return o}
+  if(F.aiPunish&&d<2.2&&F.st!=='atk'){F.aiPunish=0;o.p.a=1;return o}
+  if(threat&&lv>=2&&!F.air&&Math.random()<dt*(lv===3?9:5)){const s=Math.random()<.5?1:-1;o.x=-dz*s;o.z=dx*s;o.p.f=1;o.h={};return o}
+  if(T.charging&&d>3&&lv>=1){o.x=dx;o.z=dz;if(d>6&&Math.random()<dt*3)o.p.f=1;return o}
+  if(F.combo>=3&&F.comboT>0&&lv>=2&&Math.random()<dt*4){o.x=-dx;o.z=-dz;F.aiK=.4;F.aiO={x:-dx,z:-dz,keep:1};return o}
+  if(T.st==='hit'&&T.stun>.3&&d<2.4&&lv>=1&&F.st!=='atk'&&Math.random()<dt*10*D.agg){o.p.a=1}
+  return o}}
+/* Scalata della Torre: 8 piani di COM sempre più forti */
+window.__lad=null;const LAD={on:false,floor:1,diff0:1,best:(()=>{try{return +localStorage.getItem('sala_best')||0}catch(e){return 0}})()};
+window.__lad=LAD;function ladFloor(){const f=LAD.floor;G.mode='com';G.diff=[0,0,1,1,2,2,3,3][f-1];let c=Math.floor(Math.random()*CHARS.length);if(c===G.picks[0])c=(c+1)%CHARS.length;startMatch(G.picks[0],c,0);if(f===4||f===8){const F=G.P[1];F.ch=Object.assign({},F.ch,{pow:(F.ch.pow||1)*1.2})}banner('🗼 PIANO '+f+'/8'+(f===8?' · IL CAMPIONE':f===4?' · IL GUARDIANO':''),2)}
+{const r0=afterRound;afterRound=function(){if(!LAD.on)return r0();const champ=G.P.find(F=>F.wins>=2);if(!champ)return r0();
+  if(champ.slot===G.me){sbXp(15+LAD.floor*3,20*LAD.floor);LAD.best=Math.max(LAD.best,LAD.floor);try{localStorage.setItem('sala_best',LAD.best)}catch(e){}
+    if(LAD.floor>=8){LAD.on=false;G.diff=LAD.diff0;sbXp(120,400);if(window.RVS)RVS.win('torre');G.state='end';$('#endT').textContent='🗼 TORRE CONQUISTATA!';$('#endS').textContent='+400 🪙 e punti grado in piazza';$('#end').classList.remove('hidden');SFX.bell();return}
+    LAD.floor++;G.state='lad';banner('PIANO SUPERATO!',1.6);setTimeout(()=>{if(LAD.on)ladFloor()},1900);return}
+  const f=LAD.floor;LAD.on=false;G.diff=LAD.diff0;G.state='end';$('#endT').textContent='🗼 Sei arrivato al piano '+f;$('#endS').textContent='Record: piano '+Math.max(LAD.best,f-1)+' · le monete vinte arrivano in piazza';$('#end').classList.remove('hidden')}}
+{const e0=endRound;endRound=function(win,fromNet){const st=G.state;e0(win,fromNet);if(st==='fight'&&!LAD.on&&G.mode==='com'&&win===G.me){}}}
+{const m0=menu;menu=function(){LAD.on=false;m0();try{const b=document.createElement('button');b.className='btn';b.id='mLad';b.style.background='linear-gradient(90deg,#7a5aff,#3ab0ff)';b.innerHTML='🗼 Scalata della Torre · 8 piani'+(LAD.best?` <small style="opacity:.8">(record ${LAD.best})</small>`:'');const ref=$('#mFfa');ref.parentNode.insertBefore(b,ref);b.onclick=()=>{sfxInit();netLeave();LAD.on=true;LAD.floor=1;LAD.diff0=G.diff;ladFloor()}}catch(e){console.warn(e)}}}
+
+/* vittoria contro il COM: punti grado anche in piazza */
+{const r1=afterRound;afterRound=function(){if(!LAD.on&&G.mode==='com'){const c=G.P.find(F=>F.wins>=2);if(c&&c.slot===G.me)sbXp(10+G.diff*6,10+G.diff*10)}return r1()}}
+{const lp0=updCam;updCam=function(dt){lp0(dt);for(let i=SBX.arcs.length-1;i>=0;i--){const a=SBX.arcs[i];a.t+=dt;a.m.scale.multiplyScalar(1+dt*3);a.m.material.opacity=.95*(1-a.t/.22);if(a.t>.22){scene.remove(a.m);a.m.geometry.dispose();a.m.material.dispose();SBX.arcs.splice(i,1)}}}}
+
 }
 
 
@@ -1049,6 +1088,7 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(.05,now()-last);last
     const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(20,8,30,.32) 100%)';document.body.appendChild(v);
     try{rd.domElement.style.filter='saturate(1.12) contrast(1.04)'}catch(e){}}
   P.render=function(s,c){try{if(s&&s.isScene&&c&&c.isPerspectiveCamera){if(!main&&s.children.length>20)setup(this,s);if(s===main&&motes){const t=performance.now()/1000;const a=motes.geometry.attributes.position;const dt=Math.min(.05,t-last);last=t;motes.position.set(c.position.x,c.position.y-4,c.position.z);for(let i=0;i<ph.length;i++){a.array[i*3+1]=((ph[i]+t*.2)%10);a.array[i*3]+=Math.sin(t*.6+ph[i])*dt*.4}a.needsUpdate=true;motes.material.opacity=.5+Math.sin(t*1.7)*.2}}}catch(e){}return R.call(this,s,c)}})();
+
 </script>
 <script src="storia.js" data-prova="torre"></script>
 </body>
