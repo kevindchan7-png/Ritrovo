@@ -1489,6 +1489,24 @@ roadTex=function(){const c=document.createElement('canvas');c.width=c.height=256
   g.fillStyle='rgba(255,255,255,.88)';g.fillRect(124,0,8,112);g.fillStyle='rgba(255,255,255,.8)';g.fillRect(6,0,6,256);g.fillRect(244,0,6,256);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t};
 function plus5Tick(dt,t){hazTick(dt,t);glideTick(dt,t);skidTick(dt,t)}
 window.__hz=()=>HAZ.map(h=>[h.type,h.i]);
+/* ============ GALLERIA LUMINOSA e PONTE sull'acqua ============ */
+function buildTunnelBridge(){if(!TR||TR.arena)return;const w=TR.w,C=TR.C,Tn=TR.Tn;const add=o=>{scene.add(o);WORLD.push(o);return o};
+  const busy=RAMPS.map(r=>r.i).concat(HAZ.map(h=>h.i),PADS.map(p=>p.i),[0]);const far=(k,m)=>busy.every(u=>Math.min(Math.abs(u-k),N-Math.abs(u-k))>m);
+  // galleria: tanti archi vicini con luci dentro
+  let best=-1;for(let k=80;k<N-120;k+=5){if(!far(k,45)||!far(k+60,45))continue;let ok=true;for(let j=k;j<k+60;j+=10)if(curvAt(j)>.8)ok=false;if(ok){best=k;break}}
+  if(best>=0){const T=TR.T;const archM=new THREE.MeshStandardMaterial({color:T.night?0x3a3a5a:0x8a7a6a,roughness:.8});const litM=new THREE.MeshBasicMaterial({color:0xffe9a8});const archM2=new THREE.MeshStandardMaterial({color:T.night?0x7a5aff:0xd8402a,roughness:.6});const R=w/2+2.2;
+    for(let j=0;j<60;j+=3){const k=(best+j)%N;const c=C[k],tn=Tn[k];const a=new THREE.Mesh(new THREE.TorusGeometry(R,.6,6,18,Math.PI),j%6===0?archM2:archM);a.position.set(c.x,c.y,c.z);a.rotation.y=Math.atan2(tn.x,tn.z);a.castShadow=true;add(a);
+      if(j%6===0)for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),litM);const n=TR.Nn[k];const ang=Math.PI*(s<0?.25:.75);l.position.set(c.x+n.x*Math.cos(ang)*(R-.6),c.y+Math.sin(ang)*(R-.6),c.z+n.z*Math.cos(ang)*(R-.6));add(l)}}
+    TR.tunnel=[best,best+60]}
+  // ponte: nel punto più alto della pista, con parapetti e acqua sotto
+  let hi=-1,hy=0;for(let k=60;k<N-60;k++)if(C[k].y>hy&&far(k,30)){hy=C[k].y;hi=k}
+  if(hi>=0&&hy>2.5){const railM=new THREE.MeshStandardMaterial({color:0xd8d0c0,roughness:.6}),postM=new THREE.MeshStandardMaterial({color:0xb83a3a,roughness:.5});const half=w/2+1.4;
+    for(let j=-28;j<=28;j+=2){const k=(hi+j+N)%N;const c=C[k],n=TR.Nn[k],tn=Tn[k];for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.3,1.2,.3),postM);p.position.set(c.x+n.x*s*half,c.y+.6,c.z+n.z*s*half);add(p);
+      const r=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,2.2),railM);r.position.set(c.x+n.x*s*half,c.y+1.15,c.z+n.z*s*half);r.rotation.y=Math.atan2(tn.x,tn.z);add(r)}
+      if(j%8===0){const pil=new THREE.Mesh(new THREE.CylinderGeometry(.7,.9,c.y+.5,10),railM);pil.position.set(c.x,(c.y-.5)/2,c.z);add(pil)}}
+    const c=C[hi];const wat=new THREE.Mesh(new THREE.CircleGeometry(30,40),new THREE.MeshStandardMaterial({color:TR.T.props==='vulcano'?0xff5a10:0x2a8ad8,roughness:.15,metalness:.3,emissive:TR.T.props==='vulcano'?0xc03000:0x000000,transparent:true,opacity:.92}));wat.rotation.x=-Math.PI/2;wat.position.set(c.x,.02,c.z);wat.userData.dyn=1;add(wat);TR.water=wat}}
+{const b0=buildTrack;buildTrack=function(i){b0(i);try{buildTunnelBridge()}catch(e){console.warn(e)}}}
+window.__tb=()=>{try{buildTunnelBridge();return [TR.tunnel,!!TR.water]}catch(e){return e.message}};window.__cv=k=>curvAt(k);
 
 /* ============ AVVIO ============ */
 (async function(){try{const names=Object.keys(ASSETS);let n=0;for(const k of names){await new Promise((res,rej)=>setTimeout(()=>loader.parse(b64(ASSETS[k]),'',g=>{A[k]=g;cheap(g.scene);n++;$('#lbar').style.width=(n/names.length*100)+'%';res()},rej),0))}

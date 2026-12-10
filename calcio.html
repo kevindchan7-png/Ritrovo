@@ -426,7 +426,7 @@ function loop(){const t=now();let dt=Math.min(.05,t-last);last=t;if(S.slow>0){S.
 const MOBILE_C=/Mobile|Android|iPhone/i.test(navigator.userAgent);
 
 /* =================== CALCIO 2.0: scimmie espressive, stadio vero, visuale da dietro, scivolate facili =================== */
-const PORT=()=>innerWidth<innerHeight;
+const PORT=()=>false;
 /* ---- comandi: in verticale si gioca "verso l'alto" ---- */
 let SLIDE_REQ=0,cDown=0;
 {const l0=localInput;localInput=function(){const r=l0();if(PORT()){const x=r.x,z=r.z;r.x=-z;r.z=x}if(SLIDE_REQ){SLIDE_REQ=0;r.b=1;r.c=1}return r}}
@@ -437,7 +437,7 @@ const CAMX={p:null,l:null};
 function camUpdate(dt,b,flip){if(!CAMX.p){CAMX.p=cam.position.clone();CAMX.l=V()}
   if(PORT()){const f=flip;const lx=clamp(b.pos.x+b.vel.x*.2,-HW+5,HW-5);const lz=clamp(b.pos.z*.75,-HH+3,HH-3);const zoom=S.slow>0?-3:0;
     CAMX.l.lerp(V(lx+f*5,0,lz),1-Math.exp(-5*dt));CAMX.p.lerp(V(lx-f*(15+zoom),12.5+zoom*.6,lz*.92),1-Math.exp(-4*dt));cam.fov+=(52-cam.fov)*Math.min(1,dt*4)}
-  else{const aspect=innerWidth/innerHeight,dist=(aspect<1.5?24:20.5)-(S.slow>0?4:0);const lx=clamp(b.pos.x+b.vel.x*.25,-HW+7,HW-7);CAMX.l.lerp(V(lx,0,clamp(b.pos.z*.35,-4,4)),1-Math.exp(-4*dt));CAMX.p.lerp(V(lx,dist*.72,CAMX.l.z+dist*flip),1-Math.exp(-4*dt));cam.fov+=(42-cam.fov)*Math.min(1,dt*4)}
+  else{const aspect=innerWidth/innerHeight,dist=(aspect<1?31:aspect<1.5?24:20.5)-(S.slow>0?4:0);const lx=clamp(b.pos.x+b.vel.x*.25,-HW+7,HW-7);CAMX.l.lerp(V(lx,0,clamp(b.pos.z*.35,-4,4)),1-Math.exp(-4*dt));CAMX.p.lerp(V(lx,dist*.82,CAMX.l.z+dist*flip),1-Math.exp(-4*dt))}
   cam.updateProjectionMatrix();cam.position.copy(CAMX.p);if(SHK>0){SHK-=dt;cam.position.x+=rnd(-1,1)*SHK*.5;cam.position.y+=rnd(-1,1)*SHK*.5}cam.lookAt(CAMX.l)}
 let SHK=0;
 /* ---- scimmie nuove ---- */
