@@ -953,7 +953,7 @@ function readInput(){const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||
 
 /* ============ LOOP ============ */
 const clock=new THREE.Clock();let fpsT=0,fpsN=0,tuned=0;
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),1/25),t=now();
+function frame(){requestAnimationFrame(frame);const _rd=Math.min(clock.getDelta(),1/25);window.__sdt=window.__sdt?(Math.abs(_rd-window.__sdt)>.02?_rd:window.__sdt*.8+_rd*.2):_rd;const dt=window.__sdt,t=now();try{const _n=scene.children.length;if(_n!==window.__scn){window.__scn=_n;clearTimeout(window.__cto);window.__cto=setTimeout(()=>{try{renderer.compile(scene,camera)}catch(e){}},60)}}catch(e){}
   if(RACE.karts.length&&TR){const me=RACE.me;
     if(RACE.state==='count'){RACE.cd-=dt;const n=Math.ceil(RACE.cd-1);if(n<lastBeep&&n>=1){lastBeep=n;$('#count').textContent=n;SFX.beep()}if(RACE.cd<=1&&RACE.state==='count'){RACE.state='race';RACE.t0=t;rocketGo(t);$('#count').textContent='VIA!';SFX.go();setTimeout(()=>{$('#count').textContent=''},800)}
       readInput();if(inp.drift&&RACE.me&&RACE.me.rkP==null)RACE.me.rkP=RACE.cd;}
