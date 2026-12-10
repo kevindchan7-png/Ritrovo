@@ -1491,10 +1491,10 @@ function initPiazza(){
     // mura
     const segs=[];for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2;if(GATES.some(g=>{let d=Math.abs(Math.atan2(Math.sin(a-g.a),Math.cos(a-g.a)));return d<5.2/WALL_R}))continue;segs.push(a)}
     const wallM=M(0xb8ab94),capM=M(0x968a76);const L=2*Math.PI*WALL_R/SEG+.15;
-    const wi=new THREE.InstancedMesh(new THREE.BoxGeometry(L,5.2,1.8),wallM,segs.length),bi=new THREE.InstancedMesh(new THREE.BoxGeometry(L*.45,1,2),capM,segs.length);
-    segs.forEach((a,i)=>{dm.position.set(Math.cos(a)*WALL_R,2.6,Math.sin(a)*WALL_R);dm.rotation.set(0,-a+Math.PI/2,0);dm.scale.set(1,1,1);dm.updateMatrix();wi.setMatrixAt(i,dm.matrix);dm.position.y=5.6;dm.updateMatrix();bi.setMatrixAt(i,dm.matrix);W.cols.push({x:Math.cos(a)*WALL_R,z:Math.sin(a)*WALL_R,r:1.6,wall:1})});
+    const wi=new THREE.InstancedMesh(new THREE.BoxGeometry(L,1.3,1.4),wallM,segs.length),bi=new THREE.InstancedMesh(new THREE.BoxGeometry(L*.45,.5,1.6),capM,segs.length);
+    segs.forEach((a,i)=>{dm.position.set(Math.cos(a)*WALL_R,.65,Math.sin(a)*WALL_R);dm.rotation.set(0,-a+Math.PI/2,0);dm.scale.set(1,1,1);dm.updateMatrix();wi.setMatrixAt(i,dm.matrix);dm.position.y=1.5;dm.updateMatrix();bi.setMatrixAt(i,dm.matrix);W.cols.push({x:Math.cos(a)*WALL_R,z:Math.sin(a)*WALL_R,r:1.6,wall:1})});
     wi.castShadow=true;wi.receiveShadow=true;s.add(wi);s.add(bi);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;const t=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,9,14),wallM);t.position.set(Math.cos(a)*WALL_R,4.5,Math.sin(a)*WALL_R);t.castShadow=true;s.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(3.4,3.6,14),M(0xd0584a));r.position.set(t.position.x,10.8,t.position.z);s.add(r)}
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;const t=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.1,4.5,14),wallM);t.position.set(Math.cos(a)*WALL_R,2.25,Math.sin(a)*WALL_R);t.castShadow=true;s.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(2.5,2.6,14),M(0xd0584a));r.position.set(t.position.x,5.8,t.position.z);s.add(r)}
     W.gates=GATES.map(g=>{const x=Math.cos(g.a)*WALL_R,z=Math.sin(g.a)*WALL_R;const G2=new THREE.Group();G2.position.set(x,0,z);G2.rotation.y=-g.a+Math.PI/2;s.add(G2);
       [-1,1].forEach(sd=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.1,10,12),wallM);t.position.set(sd*5.6,5,0);t.castShadow=true;G2.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(2.4,3,12),M(0x4a7ad8));r.position.set(sd*5.6,11.5,0);G2.add(r)});
       const lin=new THREE.Mesh(new THREE.BoxGeometry(13,1.6,2.2),wallM);lin.position.y=8.4;G2.add(lin);
@@ -2840,7 +2840,7 @@ function initPiazza(){
   const VIEWS={n:['🎥','Visuale normale'],z:['🔍','Zoom sul personaggio'],f:['👁️','Prima persona']};
   function setView(m){if(viewMode==='f'&&me){me.holder.visible=true;if(me.l&&me.l.d)me.l.d.style.visibility=''}if(viewMode!=='f')ui2.prevD=cam.dist;viewMode=m;if(m==='z'){cam.dist=Math.max(2.6,(W.camDist||8)*(window.rvCamK||1)*.42);cam.pitch=.22}else if(m==='n'){cam.dist=(W.camDist||8)*(window.rvCamK||1);cam.focus=null}if(m!=='f')cam.focus=null;if(viewBtn)viewBtn.textContent=VIEWS[m][0];toast(VIEWS[m][0]+' '+VIEWS[m][1],null,1200)}
   const ui2={prevD:8};
-  const mapOn=()=>{try{return localStorage.getItem('rv_map')==='1'}catch(e){return false}};
+  const mapOn=()=>{try{return localStorage.getItem('rv_map')!=='0'}catch(e){return true}};
   function toggleMap(){try{localStorage.setItem('rv_map',mapOn()?'0':'1')}catch(e){}toast(mapOn()?'🗺️ Mappa attivata (tasto M)':'🗺️ Mappa nascosta',null,1400)}
   window.rvToggleMap=toggleMap;window.rvMapOn=mapOn;
   addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M'){if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;toggleMap()}});
@@ -3054,7 +3054,7 @@ function initPiazza(){
       {t:'star'}]},
     {n:'Finale · La Corona d\'Aurora',steps:[
       {t:'go',at:()=>({x:6,z:14}),txt:'Torna dal Saggio Ermete in città'},
-      {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Sei frammenti… la Corona d\'Aurora è di nuovo intera! La città è salva grazie a te.','Ma il Re Nero è ancora nel suo trono, dentro il Castello delle Stelle. Quando sarai pronto, affrontalo lì.']},
+      {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Sei frammenti… la Corona d\'Aurora è di nuovo intera! La città è salva grazie a te.','Ma il Re Nero è ancora sul suo trono, nella sua Fortezza in fondo al Regno.','Fuori dalle mura i suoi Covi sono pieni di scagnozzi: liberali uno a uno, sali di grado, e la Fortezza si aprirà. La trovi segnata 🏯 sulla mappa del mondo.']},
       {t:'end'}]}];
   const SK=()=>'rv_story_'+(S.me&&S.me.id||'x');let ST=null;const stLoad=()=>{try{ST=JSON.parse(localStorage.getItem(SK())||'null')}catch(e){}if(!ST||ST.k!==SK())ST={k:SK(),ch:0,st:0,done:false}};const stSave=()=>{try{localStorage.setItem(SK(),JSON.stringify(ST))}catch(e){}};
   let SO={key:null,npc:null,beam:null,items:[],mon:null,q:null,bar:null,busy:false},stPill=null,stBtn=null;
@@ -3095,7 +3095,7 @@ function initPiazza(){
     else if(s.t==='riddle'){act('🧩 Rispondi all\'enigma',()=>{const R=RIDDLES[Math.floor(Math.random()*RIDDLES.length)];const ord=R[1].map((t,i)=>({t,i})).sort(()=>Math.random()-.5);
       dialog('Fungo Sapiente',[{t:R[0],c:ord.map(o=>({t:o.t,go:()=>{if(o.i===R[2]){toast('✅ Giusto!',null,1500);advance()}else toast('❌ Sbagliato… riprova!',null,1500)}}))}])})}
     else if(s.t==='star'){act(null);if(!SO.starShown){SO.starShown=1;setTimeout(()=>{SO.starShown=0;giveStar()},300)}}
-    else if(s.t==='end'){ST.done=true;stSave();sheet(`<h2 style="margin:0;text-align:center">👑 FINE DEL PRIMO ATTO</h2><p style="text-align:center">Hai ricomposto la Corona d'Aurora! Il Re Nero ti aspetta nel <b>Castello delle Stelle</b>.</p><button class="btn" id="enGo">🏰 Vai al Castello</button><button class="btn ghost" id="enX">Più tardi</button>`);$('#enGo').onclick=()=>{location.href='lyra.html#castello'};$('#enX').onclick=closeSheet;try{const o=inv();o.dragooro=o.dragooro||0}catch(e){}}}
+    else if(s.t==='end'){ST.done=true;stSave();sheet(`<h2 style="margin:0;text-align:center">👑 FINE DEL PRIMO ATTO</h2><p style="text-align:center">Hai ricomposto la Corona d'Aurora! Il Re Nero ti aspetta nella <b>Fortezza del Re Nero</b>. Libera i suoi 7 Covi nel mondo per aprirla.</p><button class="btn" id="enGo">💀 Vedi i Covi</button><button class="btn ghost" id="enX">Più tardi</button>`);$('#enGo').onclick=()=>{closeSheet();try{cvPanel()}catch(e){}};$('#enX').onclick=closeSheet;try{const o=inv();o.dragooro=o.dragooro||0}catch(e){}}}
   window._rvStory={get:()=>ST,set:(ch,st)=>{ST.ch=ch;ST.st=st;ST.done=false;stSave();SO.key=null},SCH};
 
   /* ===== Il tuo Regno: territorio nel mondo grande, clan con gradi, membri online e abitanti, ordini, vassallaggio ===== */
@@ -3561,7 +3561,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
       for(const sz of[-1.7,1.7]){const st=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.55,14),new THREE.MeshStandardMaterial({color:0xb87a4a,roughness:.8}));st.position.set(0,.28,sz);st.castShadow=true;g.add(st)}
       g.position.set(X,0,Z);W.scene.add(g);try{col(X,Z,1.3,W)}catch(_){}W.spots.push({x:X,z:Z+2.6,r:1.8,href:'scacchi.html',label:'♞ Gioca a scacchi'})}catch(e){console.warn(e)}}
       if(!(W.doors||[]).some(d=>d.href==='fazioni.html')){const t=(W.doors||[]).find(d=>d.href&&/\.html/.test(d.href));if(t){W.doors.push(Object.assign({},t,{x:-18,z:-40,label:'⚔️ Fazioni',href:'fazioni.html'}))}}
-      for(const d of W.doors||[]){if(!d.href||!/\.html/.test(d.href)||Math.hypot(d.x,d.z)>60)continue;if(/^lyra\.html$/.test(d.href))d.label='🏰 Regno del Re Nero';PGATES.list.push(buildGate(d.x,d.z,d.label||d.href,d.href))}
+      for(const d of W.doors||[]){if(!d.href||!/\.html/.test(d.href)||Math.hypot(d.x,d.z)>60)continue;if(/^lyra\.html$/.test(d.href))continue;PGATES.list.push(buildGate(d.x,d.z,d.label||d.href,d.href))}
       for(const s of W.spots||[])if(s.game==='mini'){s.x=16;s.z=-30}
       for(const s of W.spots||[])if(s.game==='mini')PGATES.list.push(buildGate(s.x,s.z,s.label||'Giochi di gruppo','mini'))}
     for(const G of PGATES.list){const d=Math.hypot(me.pos.x-G.x,me.pos.z-G.z);const tg=d<7?1:0;G.open+=(tg-G.open)*Math.min(1,dt*3);for(const L of G.leaves)L.piv.rotation.y=L.s*G.open*1.35;G.glow.material.opacity=G.open*.55}}
@@ -4054,7 +4054,7 @@ if(DRG.btn)DRG.btn.style.display='none';return}if(DRG.init!==W)drgInit();const t
   function openDiary(tab){tab=tab||'story';const st=window._rvStory?window._rvStory.get():null;const SCH=window._rvStory?window._rvStory.SCH:[];const stars=STARS();const frag=SCH.map((_,i)=>stars['ow_'+i]?1:0).reduce((a,b)=>a+b,0);const mgDone=MGS.filter(g=>stars['mg_'+g.id]).length;
     const tabs=`<div class="chips">${[['story','📖 Storia'],['side','📘 Secondarie'],['col','👑 Corona']].map(([k,n])=>`<button class="chip ${k===tab?'on':''}" data-dt="${k}">${n}</button>`).join('')}</div>`;let body='';
     if(tab==='story'){const cur=st?(st.done?SCH.length:st.ch):0;body=SCH.map((c,i)=>{const done=i<cur,now=i===cur;return`<div class="shopRow" style="opacity:${i>cur?.45:1}"><span class="ic">${done?'✅':now?'▶️':'🔒'}</span><b>${esc(c.n)}<small style="white-space:normal">${now?esc(CH_INFO[i]||''):done?'completato':'si sblocca dopo il capitolo prima'}</small></b></div>`}).join('')+
-      `<div class="shopRow"><span class="ic">${frag>=6&&mgDone>=5?'▶️':'🔒'}</span><b>Atto finale · Il Castello del Re Nero<small style="white-space:normal">Servono 6 frammenti e 5 stelle (ora ${frag}/6 · ${mgDone}/5)</small></b>${frag>=6&&mgDone>=5?'<button class="btn" id="dFin">🏰 Vai</button>':''}</div>`}
+      (()=>{const cl=(()=>{try{return JSON.parse(localStorage.getItem('rv_covi')||'[]')}catch(_){return[]}})();const n=cl.filter(x=>x!=='fortezza').length,fin=cl.includes('fortezza');return`<div class="shopRow"><span class="ic">${fin?'👑':st&&st.done?'▶️':'🔒'}</span><b>Atto finale · La Fortezza del Re Nero<small style="white-space:normal">${fin?'Hai sconfitto il Re Nero!':`Libera i Covi del Re Nero nel mondo (${n}/7), poi assalta la Fortezza 🏯`}</small></b><button class="btn" id="dFin">💀 Covi</button></div>`})()}
     else if(tab==='side'){if(!SD)sdLoad();body=`<p class="sub" style="white-space:normal;margin:2px 0 8px">Cerca i personaggi con il ❗ in piazza. Una missione alla volta.</p>`+SIDE.map(m=>{const done=SD.done[m.id],cur=SD.cur===m.id;return`<div class="shopRow"><span class="ic">${done?'✅':cur?'📘':'❗'}</span><b>${esc(m.n)}<small>${esc(m.who)} · 🪙 ${m.rw}${cur?' · in corso':''}</small></b>${cur?`<button class="btn ghost" data-sx="${m.id}">Annulla</button>`:''}</div>`}).join('')}
     else{body=`<p style="text-align:center;font-size:40px;margin:4px 0">👑</p><p class="sub" style="white-space:normal;text-align:center">Per aprire il Castello del Re Nero servono i <b>6 frammenti</b> della Corona e le <b>5 stelle</b> dei giochi.</p>
       <div class="lbl">FRAMMENTI ${frag}/6</div><div style="display:flex;gap:6px;justify-content:center;font-size:26px">${[1,2,3,4,5,6].map(i=>stars['ow_'+i]?'💎':'▫️').join('')}</div>
@@ -4064,7 +4064,7 @@ if(DRG.btn)DRG.btn.style.display='none';return}if(DRG.init!==W)drgInit();const t
     document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>openDiary(b.dataset.dt));$('#dX').onclick=closeSheet;
     document.querySelectorAll('[data-sx]').forEach(b=>b.onclick=()=>{SD.cur=null;SD.st=0;sdSave();sdClear();SX.key=null;openDiary('side')});
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{try{sessionStorage.setItem('rv_return','piazza')}catch(_){}location.href=b.dataset.go});
-    if($('#dFin'))$('#dFin').onclick=()=>{location.href='lyra.html#castello'}}
+    if($('#dFin'))$('#dFin').onclick=()=>{try{cvPanel()}catch(e){}}}
   window._rvDiary=openDiary;
   /* ---- schermate di inizio capitolo ---- */
   let lastCh=null;function chapterTick(){if(!W||W.id!=='piazza'||!window._rvStory)return;const st=window._rvStory.get();if(!st)return;const ch=st.done?99:st.ch;if(lastCh===null){lastCh=ch;const seen=localStorage.getItem('rv_ch_seen');if(seen===String(ch))return}
