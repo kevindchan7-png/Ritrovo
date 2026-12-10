@@ -1585,6 +1585,15 @@ function castleTick(dt,t){if(!G.castle)return;if(G.castle.hub){if(W.hubStar)W.hu
   for(const o of W.reds||[]){if(o.got)continue;o.rotation.y+=dt*3;if(P.pos.distanceTo(o.position)<1.6){o.got=1;LG.remove(o);G.castle.red++;SFX.coin();castleHudSet();msg('🔴 '+G.castle.red+'/8',1.2);if(G.castle.red>=8){const s=starMesh();s.userData.kind=1;s.position.copy(P.pos).add(V(0,3,-3));LG.add(s);W.cStars.push(s);msg('⭐ È apparsa una stella! Prendila!',3)}}}}
 function castleBtn(){const go=$('#go');if(!go||$('#castBtn'))return;const b=document.createElement('button');b.id='castBtn';b.className=go.className;b.style.cssText='margin-top:8px;background:linear-gradient(135deg,#ffd23f,#ff7a2a)';b.textContent='🏰 Castello delle Stelle · ⭐ '+starsN()+'/'+STAR_MAX;b.onclick=()=>castleHub();go.after(b)}
 setInterval(()=>{castleBtn();if(location.hash==='#castello'&&$('#go')&&!G.started&&!window.__castAuto){window.__castAuto=1;castleHub()}},800);
+/* ===== MONDI NEL REGNO: entri da un quadro nell'open world di Ritrovo e ci torni alla fine ===== */
+G.fromWorld=null;
+setInterval(()=>{const m=/^#mondo=(\d+)/.exec(location.hash);if(m&&$('#go')&&!G.started&&!window.__mondoAuto){window.__mondoAuto=1;G.fromWorld=+m[1];try{SFX.init()}catch(e){}playLevel(G.fromWorld,true)}},500);
+{const lc0=levelComplete;levelComplete=async function(){if(G.fromWorld==null)return lc0();G.busy=true;try{SFX.portal()}catch(e){}P.state='win';P.until=1e9;try{P.play('Cheer',{restart:true})}catch(e){}$('#ctrl').classList.add('hidden');
+  try{burst(P.pos.clone().add(V(0,2,0)),0x9fe8ff,30,6,.8)}catch(e){}
+  let first=false;try{const d=JSON.parse(localStorage.getItem('rv_mondi')||'[]');if(!d.includes(G.fromWorld)){d.push(G.fromWorld);localStorage.setItem('rv_mondi',JSON.stringify(d));first=true}
+    const coins=(G.coins||0)+(first?150:30);localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+coins));localStorage.setItem('rv_grado_xp',String((+localStorage.getItem('rv_grado_xp')||0)+(first?70+G.fromWorld*15:20)))}catch(e){}
+  title('Mondo completato!',first?'⭐ Nuovo quadro conquistato · torni nel Regno':'Torni nel Regno');setTimeout(()=>{location.href='index.html'},3200)}}
+
 
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),1/30),t=now();
   if(G.started){
