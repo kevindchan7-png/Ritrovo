@@ -638,8 +638,8 @@ const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64
 
 /* ---------- particelle ---------- */
 const PARTS=[];function spark(p,col,n,sp,life,size=.5,up=1,grow=0){for(let i=0;i<n;i++){if(PARTS.length>320)break;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:col,transparent:true,depthWrite:false,blending:THREE.NormalBlending}));s.position.copy(p);s.scale.setScalar(size);scene.add(s);PARTS.push({s,v:V(rnd(-1,1)*sp,rnd(-.2,1)*sp*up,rnd(-1,1)*sp),l:life,ml:life,sz:size,gr:grow})}}
-function ringFx(p,col,r){const m=new THREE.Mesh(new THREE.RingGeometry(.7,1,40),new THREE.MeshBasicMaterial({color:col,transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.position.copy(p);m.lookAt(camera.position);scene.add(m);PARTS.push({s:m,v:V(),l:.3,ml:.3,sz:.3,gr:r,ring:1})}
-function updParts(dt){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.l-=dt;if(!p.ring){p.v.y-=4*dt;p.s.position.addScaledVector(p.v,dt)}const k=1-p.l/p.ml;p.s.scale.setScalar(p.sz+k*p.gr);p.s.material.opacity=Math.max(0,p.l/p.ml);if(p.l<=0){scene.remove(p.s);p.s.material.dispose();PARTS.splice(i,1)}}}
+function ringFx(p,col,r){/* onda sul pavimento, non più un cerchio grande davanti alla telecamera */const m=new THREE.Mesh(new THREE.RingGeometry(.8,1,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));m.position.set(p.x,.06,p.z);m.rotation.x=-Math.PI/2;scene.add(m);PARTS.push({s:m,v:V(),l:.25,ml:.25,sz:.3,gr:Math.min(r,2.2),ring:1})}
+function updParts(dt){for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.l-=dt;if(!p.ring){p.v.y-=4*dt;p.s.position.addScaledVector(p.v,dt)}const k=1-p.l/p.ml;p.s.scale.setScalar(p.sz+k*p.gr);p.s.material.opacity=Math.max(0,p.l/p.ml)*(p.ring?.55:1);if(p.l<=0){scene.remove(p.s);p.s.material.dispose();PARTS.splice(i,1)}}}
 
 /* ---------- personaggi ---------- */
 const A={},CLIPS={};const loader=new THREE.GLTFLoader();
