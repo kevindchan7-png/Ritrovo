@@ -3578,7 +3578,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
       for(let i=0;i<9;i++){const sp=new THREE.Mesh(new THREE.CircleGeometry(.25+Math.random()*.25,10),new THREE.MeshBasicMaterial({color:cols[i%4]}));sp.rotation.x=-Math.PI/2;sp.position.set((Math.random()-.5)*5,.03,(Math.random()-.5)*5);g.add(sp)}
       g.position.set(X,0,Z);W.scene.add(g);W.spots.push({x:X,z:Z+2.8,r:1.9,href:'paintball.html',label:'🎯 Paintball Arena'})}catch(e){console.warn(e)}}
       if(!(W.doors||[]).some(d=>d.href==='fazioni.html')){const t=(W.doors||[]).find(d=>d.href&&/\.html/.test(d.href));if(t){W.doors.push(Object.assign({},t,{x:-18,z:-40,label:'⚔️ Fazioni',href:'fazioni.html'}))}}
-      for(const d of W.doors||[]){if(!d.href||!/\.html/.test(d.href)||Math.hypot(d.x,d.z)>60)continue;if(/^lyra\.html$/.test(d.href))continue;PGATES.list.push(buildGate(d.x,d.z,d.label||d.href,d.href))}
+      for(const d of W.doors||[]){if(!d.href||!/\.html/.test(d.href)||Math.hypot(d.x,d.z)>60)continue;if(/^(lyra|allenamento)\.html$/.test(d.href))continue;PGATES.list.push(buildGate(d.x,d.z,d.label||d.href,d.href))}
       for(const s of W.spots||[])if(s.game==='mini'){s.x=16;s.z=-30}
       for(const s of W.spots||[])if(s.game==='mini')PGATES.list.push(buildGate(s.x,s.z,s.label||'Giochi di gruppo','mini'))}
     for(const G of PGATES.list){const d=Math.hypot(me.pos.x-G.x,me.pos.z-G.z);const tg=d<7?1:0;G.open+=(tg-G.open)*Math.min(1,dt*3);for(const L of G.leaves)L.piv.rotation.y=L.s*G.open*1.35;G.glow.material.opacity=G.open*.55}}
