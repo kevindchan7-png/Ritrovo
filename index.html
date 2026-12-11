@@ -2133,7 +2133,7 @@ function initPiazza(){
     LIFE.upg=Object.assign({spd:0,en:0,cha:0,luck:0},LIFE.upg||{});LIFE.bag=LIFE.bag||{};LIFE.gift=LIFE.gift||{};LIFE.boost=LIFE.boost||{};LIFE.contacts=LIFE.contacts||[];if(!LIFE.migr){LIFE.migr=1;try{const R=JSON.parse(localStorage.getItem(VK())||'{}');for(const k in R)if(R[k]>=50&&!LIFE.contacts.includes(k))LIFE.contacts.push(k)}catch(e){}}}
   loadLife();
   const saveLife=()=>{try{localStorage.setItem(LK(),JSON.stringify(LIFE))}catch(e){}};
-  const enMax=()=>100+LIFE.upg.en*25;
+  const enMax=()=>100+LIFE.upg.en*25+15*(typeof crPow==='function'?crPow():0);
   const nowS=()=>Date.now()/1000;
   window.rvSpdK=()=>(1+LIFE.upg.spd*.08)*(LIFE.boost.spd>nowS()?1.4:1)*(LIFE.en<12?.85:1);
   const relK=()=>(1+LIFE.upg.cha*.15)*(LIFE.boost.love>nowS()?2:1);
@@ -3057,9 +3057,29 @@ function initPiazza(){
       {t:'talk',at:()=>off('drag',6,6),file:'Knight',who:'Domadraghi Kael',lines:['L\'ultimo frammento è nelle mani del Drago d\'Ombra, il servo più forte del Re Nero.','È il combattimento più duro: usa la schivata quando diventa rosso e carica lo speciale!']},
       {t:'fight',at:()=>off('drag',-20,22),hp:48,col:0x5a3aaa,who:'Drago d\'Ombra',txt:'Sconfiggi il Drago d\'Ombra'},
       {t:'star'}]},
+    {n:'Cap. 7 · La mossa del Saggio',steps:[
+      {t:'go',at:()=>({x:6,z:14}),txt:'Torna dal Saggio Ermete in città'},
+      {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Sei frammenti! La Corona è di nuovo intera… ma è spenta, guarda: non brilla più.','Per riaccenderla serve la forza degli Alleati di Ritrovo. Ognuno ti metterà alla prova, a modo suo.','La prima prova è la mia: la mente. Battimi a scacchi, al tavolo vicino al castello!']},
+      {t:'win',g:'scacchi',href:'scacchi.html',ico:'♞',txt:'Vinci una partita a scacchi (livello Medio o più)'},
+      {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Scacco matto… a me! Che mente brillante. La Corona ha già una piccola scintilla.','Ora vai da Rina, la meccanica dei kart: dice che solo un pilota coraggioso può portarle il suo motore magico.']},
+      {t:'star'}]},
+    {n:'Cap. 8 · Il Gran Premio',steps:[
+      {t:'talk',at:()=>({x:-14,z:20}),file:'Rogue',who:'Meccanica Rina',lines:['Ciao pilota! Il mio motore magico gira solo se vince una gara vera.','Prendi un kart e arriva primo in una gara del Gran Premio. Ti aspetto qui!']},
+      {t:'win',g:'kart',href:'kart.html',ico:'🏎️',txt:'Vinci una gara di kart'},
+      {t:'talk',at:()=>({x:-14,z:20}),file:'Rogue',who:'Meccanica Rina',lines:['Primo posto! Il motore magico ruggisce: eccolo per la Corona.','Sai chi ha bisogno di aiuto adesso? Bongo, il capo delle scimmie, sull\'isola nel lago.']},
+      {t:'star'}]},
+    {n:'Cap. 9 · Le scimmie birichine',steps:[
+      {t:'win',g:'isola',ico:'🐒',txt:'Vai all\'Isola delle Scimmie e acchiappa le 10 scimmie (parla con Bongo)'},
+      {t:'win',g:'calcio',href:'calcio.html',ico:'⚽',txt:'Ora batti le scimmie in una partita di calcio'},
+      {t:'star'}]},
+    {n:'Cap. 10 · Nascondino in piazza',steps:[
+      {t:'talk',at:()=>({x:-4,z:-6}),file:'Rogue_Hooded',who:'Bimba Lilla',lines:['Ehi! Io e i miei amici giochiamo a nascondino in città. Se ci trovi tutti e cinque ti diamo la nostra luce per la Corona!','Ti dico solo se sei vicino (🔥 caldo) o lontano (❄️ freddo). Pronto?']},
+      {t:'hide',at:()=>({x:-4,z:-6}),txt:'Trova i 5 bambini nascosti in città'},
+      {t:'talk',at:()=>({x:-4,z:-6}),file:'Rogue_Hooded',who:'Bimba Lilla',lines:['Ci hai trovati tutti! Sei bravissimo. Ecco la nostra luce: torna dal Saggio!']},
+      {t:'star'}]},
     {n:'Finale · La Corona d\'Aurora',steps:[
       {t:'go',at:()=>({x:6,z:14}),txt:'Torna dal Saggio Ermete in città'},
-      {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Sei frammenti… la Corona d\'Aurora è di nuovo intera! La città è salva grazie a te.','Ma il Re Nero è ancora sul suo trono, nella sua Fortezza in fondo al Regno.','Fuori dalle mura i suoi Covi sono pieni di scagnozzi: liberali uno a uno, sali di grado, e la Fortezza si aprirà. La trovi segnata 🏯 sulla mappa del mondo.']},
+      {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Mente, coraggio, amicizia e gioco: con la forza degli Alleati la Corona d\'Aurora brilla di nuovo! La città è salva.','Ma il Re Nero è ancora sul suo trono, nella sua Fortezza in fondo al Regno.','Fuori dalle mura i suoi Covi sono pieni di scagnozzi: liberali uno a uno, sali di grado, e la Fortezza si aprirà. Zia Quasar, nel laboratorio fuori città, ti darà armi incredibili. Vai, eroe!']},
       {t:'end'}]}];
   const SK=()=>'rv_story_'+(S.me&&S.me.id||'x');let ST=null;const stLoad=()=>{try{ST=JSON.parse(localStorage.getItem(SK())||'null')}catch(e){}if(!ST||ST.k!==SK())ST={k:SK(),ch:0,st:0,done:false}};const stSave=()=>{try{localStorage.setItem(SK(),JSON.stringify(ST))}catch(e){}};
   let SO={key:null,npc:null,beam:null,items:[],mon:null,q:null,bar:null,busy:false},stPill=null,stBtn=null;
@@ -3067,11 +3087,12 @@ function initPiazza(){
   function clearObjs(){if(SO.npc){W.scene.remove(SO.npc.a.holder);try{unlabel(SO.npc.l)}catch(e){}SO.npc=null}if(SO.beam){W.scene.remove(SO.beam);SO.beam=null}SO.items.forEach(o=>W.scene.remove(o));SO.items=[];if(SO.mon){W.scene.remove(SO.mon);SO.mon=null}if(SO.bar){SO.bar.remove();SO.bar=null}SO.q=null;window.rvFightQ=null;window.rvFighting=false}
   function advance(){clearObjs();ST.st++;if(ST.st>=SCH[ST.ch].steps.length){ST.ch++;ST.st=0;if(ST.ch>=SCH.length)ST.done=true}stSave();SO.key=null;beep()}
   function giveStar(){const s=(()=>{try{return JSON.parse(localStorage.getItem('lyra_stars')||'{}')}catch(e){return{}}})();s['ow_'+ST.ch]=1;try{localStorage.setItem('lyra_stars',JSON.stringify(s))}catch(e){}
-    addCoins(120,'frammento della Corona');try{addXP(200,'capitolo della storia')}catch(e){}try{_rvP.confetti(100)}catch(e){}
-    sheet(`<h2 style="margin:0;text-align:center">⭐ Frammento della Corona!</h2><p style="text-align:center;font-size:44px;margin:8px 0">👑✨</p><p style="text-align:center">${esc(SCH[ST.ch].n)} completato<br>+120 🪙 · +200 esperienza · una stella per il Castello</p><button class="btn" id="stOk">Avanti</button>`);$('#stOk').onclick=()=>{closeSheet();advance()};SO.busy=true;setTimeout(()=>SO.busy=false,500)}
-  function setup(s){clearObjs();SO.key=ST.ch+'_'+ST.st;if(!s)return;const P=s.at?s.at():null;if(P&&W.cols){const f=(typeof freeSpot==='function')?freeSpot(P.x,P.z,1.2):P;P.x=f.x;P.z=f.z}SO.goal=P;
+    addCoins(250,'frammento della Corona');try{addXP(200,'capitolo della storia')}catch(e){}try{_rvP.confetti(100)}catch(e){}
+    sheet(`<h2 style="margin:0;text-align:center">⭐ Frammento della Corona!</h2><p style="text-align:center;font-size:44px;margin:8px 0">👑✨</p><p style="text-align:center">${esc(SCH[ST.ch].n)} completato<br>+250 🪙 · +200 esperienza<br><b style="color:#ffd23f">⬆️ Potere della Corona: livello ${crPow()+1}</b><br><span style="font-size:13px">+15 energia massima e +10% di danni per sempre</span></p><button class="btn" id="stOk">Avanti</button>`);$('#stOk').onclick=()=>{closeSheet();advance()};SO.busy=true;setTimeout(()=>SO.busy=false,500)}
+  function setup(s){clearObjs();SO.key=ST.ch+'_'+ST.st;if(!s)return;const P=s.at?s.at():null;if(P&&W.cols){const f=(typeof freeSpot==='function')?freeSpot(P.x,P.z,1.2):P;P.x=f.x;P.z=f.z}SO.goal=P;SO.P=P;
     if(s.t==='talk'){SO.npc=npcAt(s.file,P.x,P.z,s.who);SO.npc.a.play('Idle');SO.beam=beacon(P.x,P.z,0xffd23f)}
     if(s.t==='go'){SO.beam=beacon(P.x,P.z,0x3fe0a0)}
+    if(s.t==='win'){const bk='rv_stbase_'+ST.ch+'_'+ST.st;if(localStorage.getItem(bk)==null)localStorage.setItem(bk,String(+localStorage.getItem('rv_wins_'+s.g)||0));SO.base=+localStorage.getItem(bk)||0}
     if(s.t==='collect'){SO.got=0;for(let i=0;i<s.n;i++){const a=i/s.n*Math.PI*2,r=5+Math.random()*9;const o=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex(s.ico),transparent:true,depthWrite:false}));o.scale.setScalar(1.1);o.position.set(P.x+Math.cos(a)*r,1,P.z+Math.sin(a)*r);W.scene.add(o);SO.items.push(o);const b=beacon(o.position.x,o.position.z,0xffd23f);b.scale.setScalar(.6);W.scene.add(b);SO.items.push(b)}}
     if(s.t==='fight'){const m=mkMonster();m.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0x7a4ab8)o.material.color.setHex(s.col)});m.scale.setScalar(1.1);m.position.set(P.x,0,P.z);W.scene.add(m);SO.mon=m;
       const bar=document.createElement('div');bar.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 86px);width:min(70vw,300px);z-index:6;text-align:center;font:800 12px Fredoka,system-ui;color:#fff;display:none';bar.innerHTML=`${esc(s.who)}<div style="height:12px;border-radius:7px;background:rgba(0,0,0,.4);border:2px solid #fff;overflow:hidden;margin-top:2px"><i style="display:block;height:100%;width:100%;background:linear-gradient(90deg,#b06aff,#ff4fa0)"></i></div>`;$('#v-piazza').appendChild(bar);SO.bar=bar;
@@ -3086,7 +3107,7 @@ function initPiazza(){
     const qOn=$('#qBox')&&$('#qBox').offsetParent;stPill.style.top=qOn?'calc(env(safe-area-inset-top) + 192px)':'calc(env(safe-area-inset-top) + 122px)';
     // obiettivo e freccia
     let g=SO.goal;if(s.t==='fight'&&SO.mon)g={x:SO.mon.position.x,z:SO.mon.position.z};if(s.t==='collect'){const it=SO.items.find(o=>o.isSprite&&o.visible);if(it)g={x:it.position.x,z:it.position.z}}
-    const txt=s.t==='talk'?'Parla con '+s.who:s.t==='star'?'Frammento trovato!':s.t==='end'?'':(s.txt||'')+(s.t==='collect'?' ('+SO.got+'/'+s.n+')':'');
+    const txt=s.t==='hide'&&HS.on?'🙈 Bambini trovati: '+HS.found+'/5':s.t==='talk'?'Parla con '+s.who:s.t==='star'?'Frammento trovato!':s.t==='end'?'':(s.txt||'')+(s.t==='collect'?' ('+SO.got+'/'+s.n+')':'');
     if(SO.lastTxt!==txt){SO.lastTxt=txt;if(txt)toast('📖 '+esc(txt),null,3000)}let full='📖 '+(txt||(SCH[ST.ch]?SCH[ST.ch].n:'')).slice(0,34);if(g&&s.t!=='meter'&&s.t!=='race'&&s.t!=='riddle'){const dx=g.x-me.pos.x,dz=g.z-me.pos.z,d=Math.hypot(dx,dz);const rel=Math.atan2(dx,dz)-(cam.yaw+Math.PI);full+=' · '+['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][((Math.round(-rel/(Math.PI/4))%8)+8)%8]+' '+Math.round(d)+' m'}
     stPill.style.display=$('#sheet').classList.contains('hidden')&&!window.rvFighting?'':'none';if(stPill.textContent!==full)stPill.textContent=full;
     if(SO.busy){act(null);return}
@@ -3097,6 +3118,10 @@ function initPiazza(){
       window.rvFighting=md<16;if(md<16&&!window.rvNoVeh){window.rvNoVeh=true;applyVeh(me,null)}fightTick(SO.q,m,md,dt,t)}
     else if(s.t==='meter'||s.t==='race'){const S2=SFIDE.find(x=>x.id===s.game);const d=S2?Math.hypot(me.pos.x-S2.x,me.pos.z-S2.z):999;SO.goal=S2?{x:S2.x,z:S2.z}:null;
       act(d<6?'⚔️ '+s.txt:null,()=>{act(null);const cb=win=>{if(win)advance();else toast('Riprova! Quando vuoi, torna qui.',null,2500)};if(s.t==='meter')_rvG.meterCb(s.game,s.host,cb);else _rvG.raceCb(s.game,s.host,cb)})}
+    else if(s.t==='win'){const wc=+localStorage.getItem('rv_wins_'+s.g)||0;if(wc>SO.base){act(null);toast('✅ '+s.txt.split('(')[0],null,2000);advance()}
+      else if(s.g==='isola'){let C=null;try{C=ismSpot()}catch(_){}SO.goal=C?{x:C.x,z:C.z}:null;const d=C?Math.hypot(me.pos.x-C.x,me.pos.z-C.z):999;act(d>80&&C?'📍 Portami all\'Isola delle Scimmie':null,()=>{act(null);try{travel(C.x+Math.cos(ISM.bA)*(LAKE_R+5),C.z+Math.sin(ISM.bA)*(LAKE_R+5))}catch(_){}})}
+      else{SO.goal=null;act((s.ico||'▶️')+' Gioca ora: '+s.txt.split('(')[0],()=>{act(null);try{localStorage.setItem('rv_return',JSON.stringify({x:me.pos.x,z:me.pos.z,t:Date.now()}))}catch(_){}location.href=s.href})}}
+    else if(s.t==='hide'){const P=SO.P||{x:-4,z:-6};SO.goal=HS.on?null:P;const d=Math.hypot(me.pos.x-P.x,me.pos.z-P.z);act(!HS.on&&d<6?'🙈 Inizia il nascondino':null,()=>{act(null);hsStart(ok=>{if(ok)advance();else toast('⏰ Tempo scaduto! Riprova da Lilla',null,2500)})})}
     else if(s.t==='riddle'){act('🧩 Rispondi all\'enigma',()=>{const R=RIDDLES[Math.floor(Math.random()*RIDDLES.length)];const ord=R[1].map((t,i)=>({t,i})).sort(()=>Math.random()-.5);
       dialog('Fungo Sapiente',[{t:R[0],c:ord.map(o=>({t:o.t,go:()=>{if(o.i===R[2]){toast('✅ Giusto!',null,1500);advance()}else toast('❌ Sbagliato… riprova!',null,1500)}}))}])})}
     else if(s.t==='star'){act(null);if(!SO.starShown){SO.starShown=1;setTimeout(()=>{SO.starShown=0;giveStar()},300)}}
@@ -4811,7 +4836,7 @@ if(DRG.btn)DRG.btn.style.display='none';return}if(DRG.init!==W)drgInit();const t
     const atto=(n,t,txt,a,b,ok)=>`<div style="text-align:left;margin:7px 0;padding:10px 12px;border-radius:14px;background:${ok?'rgba(63,209,106,.18)':'rgba(255,255,255,.08)'}"><b>${ok?'✅':n} ${t}</b><div style="font-size:13px;opacity:.85;margin-top:2px">${txt}</div>${b?bar(a,b)+`<div style="font-size:11px;opacity:.7;text-align:right">${a}/${b}</div>`:''}</div>`;
     sheet(`<h2 style="margin:0 0 4px">👑 La Sala della Corona</h2><p style="margin:0 0 8px;opacity:.85">Il Re Nero ha rubato la <b>Corona d'Aurora</b>, la luce che protegge Ritrovo, e l'ha spezzata. Da allora i suoi mostri invadono il Regno. Tu sei l'eroe che la riporterà a casa.</p>
       <div style="padding:10px 12px;border-radius:14px;background:linear-gradient(90deg,#7a5aff,#ff5ab0);margin-bottom:8px;text-align:left"><b>➡️ Cosa fare adesso</b><div style="margin-top:3px">${next}</div>${go?'<button class="btn" id="gdGo" style="margin-top:8px">📍 Portami lì</button>':''}</div>
-      ${atto('1️⃣','I frammenti della Corona','Il Saggio Ermete ti manda nei villaggi: in ognuno c\'è un frammento da conquistare.',Math.min(6,frag),6,frag>=6)}
+      ${atto('1️⃣','La Corona d\'Aurora','Il Saggio Ermete ti manda nei 6 villaggi a riprendere i frammenti, poi gli Alleati di Ritrovo (scacchi, kart, scimmie, calcio, nascondino) la riaccendono. Ogni capitolo = ⬆️ Potere della Corona (+15 energia, +10% danni).',Math.min(chDone,SC?SC.length:11),SC?SC.length:11,ST2&&ST2.done)}
       ${atto('2️⃣','L\'esercito del Re Nero','Libera i 💀 Covi, abbatti i giganti che marciano sul castello, respingi gli scagnozzi. Ogni vittoria ti fa salire di grado: '+GRADI[gi][2]+' '+GRADI[gi][1]+'.',nCov,7,nCov>=7)}
       ${atto('3️⃣','I Varchi tra le dimensioni','Il Re Nero ha scoperto i varchi. Zia Quasar ti dà la 🌀 Pistola dei Varchi: prendi i 🔷 cristalli prima di lui e costruisci gadget ('+gad+'/5).',Math.min(cristN(),14),14,cristN()>=14)}
       ${atto('4️⃣','La Fortezza del Re Nero','Quando i 7 covi sono liberi, la 🏯 Fortezza si apre. Dentro c\'è il Re Nero in persona.',fort?1:0,1,fort)}
@@ -4831,6 +4856,28 @@ if(DRG.btn)DRG.btn.style.display='none';return}if(DRG.init!==W)drgInit();const t
   function occClear(){for(const[m,orig]of OCC.on){m.material=orig}OCC.on.clear()}
   /* una sola nuvoletta di dialogo alla volta, e solo per chi è vicino */
   {const s0=vSay;vSay=function(v,txt){try{if(me&&v&&v.a&&v.a.holder&&Math.hypot(v.a.holder.position.x-me.pos.x,v.a.holder.position.z-me.pos.z)>14)return;const L=window.__lastSay;if(L&&L!==v&&L.bubT)L.bubT=0}catch(_){}window.__lastSay=v;return s0(v,txt)}}
+  /* ===== POTERE DELLA CORONA: ogni capitolo finito è un potenziamento vero (energia e danni) ===== */
+  function crPow(){try{const s=JSON.parse(localStorage.getItem('lyra_stars')||'{}');return Object.keys(s).filter(k=>/^ow_/.test(k)).length}catch(_){return 0}}
+
+  {const o1=ltOnHit;ltOnHit=function(q,dmg,player){if(player&&q&&q.hp>0){const p=crPow();if(p){const ex=Math.round(dmg*.1*p*10)/10;if(ex>0)q.hp-=ex}}return o1(q,dmg,player)}}
+  /* ===== NASCONDINO: 5 bambini nascosti in città, caldo/freddo ===== */
+  const HS={on:false,kids:[],found:0,t:0,cb:null,chip:null};
+  function hsStart(cb){if(HS.on)return;HS.on=true;HS.found=0;HS.t=120;HS.cb=cb;const files=['Rogue','Rogue_Hooded','Knight','Barbarian','Mage'];
+    for(let i=0;i<5;i++){let x=0,z=0;for(let k=0;k<40;k++){const a=Math.random()*Math.PI*2,r=18+Math.random()*48;x=Math.cos(a)*r;z=Math.sin(a)*r;try{const f=freeSpot(x,z,.8);x=f.x;z=f.z}catch(_){}if(Math.hypot(x-me.pos.x,z-me.pos.z)>15&&HS.kids.every(q=>Math.hypot(q.x-x,q.z-z)>12))break}
+      const a=makeActor(files[i],W.scene);a.holder.position.set(x,0,z);a.holder.scale.setScalar(.62);try{a.play('Idle')}catch(_){}HS.kids.push({a,x,z,got:false})}
+    if(!HS.chip){HS.chip=document.createElement('div');HS.chip.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 160px);z-index:8;font:900 18px Fredoka,system-ui;color:#fff;text-shadow:0 2px 6px #000;padding:6px 16px;border-radius:16px;pointer-events:none;white-space:nowrap';$('#v-piazza').appendChild(HS.chip)}
+    HS.chip.style.display='';ltBanner('🙈 NASCONDINO!','Trova i 5 bambini in 2 minuti: 🔥 caldo = vicino','#ffd23f');window.rvAbortFn=()=>hsEnd(false)}
+  function hsEnd(ok){HS.on=false;for(const k of HS.kids)W.scene.remove(k.a.holder);HS.kids=[];if(HS.chip)HS.chip.style.display='none';window.rvAbortFn=null;const cb=HS.cb;HS.cb=null;if(ok){try{_rvP.confetti()}catch(_){}addCoins(80,'nascondino')}if(cb)cb(ok)}
+  function hsTick(dt){if(!HS.on)return;if(!W||W.id!=='piazza'){hsEnd(false);return}HS.t-=dt;let nd=1e9;for(const k of HS.kids){k.a.mixer.update(dt);if(k.got)continue;const d=Math.hypot(me.pos.x-k.x,me.pos.z-k.z);nd=Math.min(nd,d);k.a.holder.rotation.y=Math.atan2(me.pos.x-k.x,me.pos.z-k.z);if(d<2.4){k.got=true;HS.found++;try{k.a.play('Cheer',false)}catch(_){}try{beep()}catch(_){}toast('🙈 Trovato! '+HS.found+'/5',null,1400);setTimeout(()=>{try{W.scene.remove(k.a.holder)}catch(_){}},1500)}}
+    if(HS.found>=5){hsEnd(true);return}if(HS.t<=0){hsEnd(false);return}
+    const hot=nd<8?['🔥🔥 BOLLENTE!','#ff3a1a']:nd<18?['🔥 Caldo','#ff7a2a']:nd<35?['🌤️ Tiepido','#c8a020']:['❄️ Freddo','#3a8aff'];HS.chip.style.background=hot[1];HS.chip.textContent=`${hot[0]} · ${HS.found}/5 · ${Math.ceil(HS.t)}s`}
+  /* chi aveva già finito la storia: continua con i nuovi capitoli */
+  setTimeout(function storyV2(){try{if(!window._rvStory||!S.me){setTimeout(storyV2,1500);return}const st=_rvStory.get();const k='rv_story_v2_'+S.me.id;if(st.done&&!localStorage.getItem(k)){localStorage.setItem(k,'1');_rvStory.set(7,0);setTimeout(()=>ltBanner('📖 LA STORIA CONTINUA!','4 nuovi capitoli: la Corona è spenta e gli Alleati ti mettono alla prova','#ffd23f'),2500)}else localStorage.setItem(k,'1')}catch(_){}},4000);
+
+  /* prima volta: come si gioca, in 3 righe */
+  setTimeout(function howTo(){try{if(!S.me||!window._rvStory){setTimeout(howTo,2000);return}const k='rv_howto_'+S.me.id;if(localStorage.getItem(k))return;const st=_rvStory.get();if(st.ch<1&&!st.done){setTimeout(howTo,3000);return}if(!$('#sheet').classList.contains('hidden')){setTimeout(howTo,2000);return}localStorage.setItem(k,'1');
+    sheet(`<h2 style="margin:0 0 8px">🗺️ Come si gioca</h2><div style="text-align:left;line-height:1.5"><p>📖 <b>La riga viola in alto</b> ti dice sempre cosa fare e dove andare (con la freccia e i metri).</p><p>👑 <b>Perso?</b> Apri il 📖 Diario → "Cosa fare adesso?" oppure entra nel castello in città.</p><p>⬆️ <b>Ogni capitolo finito</b> ti rende più forte per sempre: più energia e più danni.</p><p>💀 <b>Fuori dalle mura</b> ci sono mostri: più vai lontano, più sono forti.</p></div><button class="btn" id="htOk">Ho capito!</button>`);$('#htOk').onclick=closeSheet}catch(_){}},6000);
+  window._rvHS=()=>HS.kids.filter(k=>!k.got).map(k=>[k.x,k.z]);
 
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
@@ -4876,7 +4923,7 @@ if(DRG.btn)DRG.btn.style.display='none';return}if(DRG.init!==W)drgInit();const t
     // erba che ondeggia (leggera, ogni tanto)
     if(!GX.vig){GX.vig=document.createElement('div');GX.vig.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,40,.35) 100%)';const c=$('#v-piazza');c&&c.appendChild(GX.vig)}}
 
-  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>wildEvTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)],['stirpi',dt=>stirpiTick(dt)],['uscita',()=>rvThr('uscita',.2,exitTick)],['ritorno',()=>backTick()],['gadget',dt=>gadgetTick(dt)],['discofx',dt=>discoFxTick(dt)],['socvicino',()=>rvThr('socvicino',.4,socNearTick)],['boss',dt=>bossTick(dt)],['mosse',dt=>movesTick(dt)],['pulizia',()=>rvThr('pulizia',.4,declutterTick)],['mappaGad',()=>gadMapTick()],['drago',dt=>dragoTick(dt)],['sciarpa',dt=>scarfTick(dt)],['energia',dt=>enRegenTick(dt)],['avatar',()=>avSaveTick()],['testa',()=>headTick()],['premi',dt=>pendingTick(dt)],['interni',()=>indoorGlowTick()],['stile',dt=>styleFxTick(dt)],['giganti',dt=>giantTick(dt)],['diario',dt=>diarioTick(dt)],['lontani',dt=>cullTick(dt)],['tesori',dt=>poiTick(dt)],['lotta',dt=>{ltTick(dt);ltHudTick();freeTick(dt);ltWatch()}],['scagn',dt=>sgTick(dt)],['covi',dt=>cvTick(dt)],['mondi',dt=>{mqTick(dt);vSignTick()}],['scimmie',dt=>ismTick(dt)],['varchi',dt=>{vqTick(dt);occTick(dt)}],['skmon',dt=>skMonTick(dt)]];
+  const RV_T=[['social',dt=>socialTick(dt)],['prox',()=>proxTick()],['music',()=>musTick()],['quest',dt=>qTick(dt)],['map',()=>mapTick()],['villa',dt=>villaTick(dt)],['life',dt=>lifeTick(dt)],['ride',dt=>rideTick(dt)],['safe',()=>safeTick()],['plus',dt=>plusTick(dt)],['gfx',dt=>gfxTick(dt)],['wild',dt=>wildTick(dt)],['isle',dt=>isleTick(dt)],['love',dt=>loveTick(dt)],['lvOnline',dt=>rvLvTick(dt)],['ui2',()=>ui2Tick()],['sfide',dt=>sfTick(dt)],['locali',dt=>locTick(dt)],['spiaggia',dt=>bchTick(dt)],['storia',dt=>storyTick(dt)],['regno',dt=>realmTick(dt)],['cosm',dt=>cosmTick(dt)],['eventi',dt=>wildEvTick(dt)],['look',dt=>lookTick(dt)],['layout',()=>layoutTick()],['porte',dt=>doorsTick(dt)],['lumi',dt=>buddyTick(dt)],['stirpi',dt=>stirpiTick(dt)],['uscita',()=>rvThr('uscita',.2,exitTick)],['ritorno',()=>backTick()],['gadget',dt=>gadgetTick(dt)],['discofx',dt=>discoFxTick(dt)],['socvicino',()=>rvThr('socvicino',.4,socNearTick)],['boss',dt=>bossTick(dt)],['mosse',dt=>movesTick(dt)],['pulizia',()=>rvThr('pulizia',.4,declutterTick)],['mappaGad',()=>gadMapTick()],['drago',dt=>dragoTick(dt)],['sciarpa',dt=>scarfTick(dt)],['energia',dt=>enRegenTick(dt)],['avatar',()=>avSaveTick()],['testa',()=>headTick()],['premi',dt=>pendingTick(dt)],['interni',()=>indoorGlowTick()],['stile',dt=>styleFxTick(dt)],['giganti',dt=>giantTick(dt)],['diario',dt=>diarioTick(dt)],['lontani',dt=>cullTick(dt)],['tesori',dt=>poiTick(dt)],['lotta',dt=>{ltTick(dt);ltHudTick();freeTick(dt);ltWatch()}],['scagn',dt=>sgTick(dt)],['covi',dt=>cvTick(dt)],['mondi',dt=>{mqTick(dt);vSignTick()}],['scimmie',dt=>ismTick(dt)],['varchi',dt=>{vqTick(dt);occTick(dt);hsTick(dt)}],['skmon',dt=>skMonTick(dt)]];
   const RV_THR={};function rvThr(k,iv,fn){const n=performance.now();if(RV_THR[k]&&n-RV_THR[k]<iv*1000)return;RV_THR[k]=n;fn()}
   window.rvErrs=window.rvErrs||{};
   const PERF={t:{},last:performance.now(),frames:[],el:null,acc:0};
