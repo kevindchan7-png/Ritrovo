@@ -4650,6 +4650,10 @@ if(DRG.btn)DRG.btn.style.display='none';return}if(DRG.init!==W)drgInit();const t
       for(const fk of ISM.mk){if(!fk.m.visible)continue;if(Math.hypot(me.pos.x-fk.m.position.x,me.pos.z-fk.m.position.z)<2.6){lab='🐒 Parla in Scimmiesco';fn=()=>lingTalk('sc','🐒 Scimmietta');break}}
       if(!lab&&Math.hypot(me.pos.x-(C.x-14),me.pos.z-(C.z-12))<8){lab='🔮 Parla in Magichese coi maghetti';fn=()=>lingTalk('mg','🔮 I maghetti della torre')}
       if(lab){ISM.act=1;ISM.lingAct=1;qAct(lab,fn)}else if(ISM.lingAct){ISM.lingAct=0;ISM.act=0;qAct(null)}}catch(_){}}}
+  /* telefono in orizzontale: barra in basso sottile, tasti di lotta più piccoli, niente sovrapposizioni con la minimappa */
+  {const st=document.createElement('style');st.textContent=`@media (orientation:landscape) and (max-height:520px){#nav{padding-top:2px!important;padding-bottom:calc(env(safe-area-inset-bottom) + 2px)!important}#nav button{padding:2px 0!important;font-size:10px!important;flex-direction:row!important;gap:4px}#nav button b{font-size:16px!important}
+    #v-piazza [id^="fx"]{}#rvMiniMap{width:84px!important;height:84px!important}#freeSwo{bottom:calc(env(safe-area-inset-bottom) + 200px)!important}}`;document.head.appendChild(st);
+    const fit=()=>{try{const land=innerWidth>innerHeight&&innerHeight<520;if(FX.ui){FX.ui.style.transformOrigin='100% 100%';FX.ui.style.transform=land?'scale(.66)':'';FX.ui.style.bottom=land?'calc(env(safe-area-inset-bottom) + 52px)':'calc(env(safe-area-inset-bottom) + 96px)'}if(LTH.el)LTH.el.style.bottom=land?'calc(env(safe-area-inset-bottom) + 46px)':'calc(env(safe-area-inset-bottom) + 300px)'}catch(_){}};addEventListener('resize',fit);setInterval(fit,1000)}
 
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
