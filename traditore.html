@@ -333,7 +333,7 @@ function tap(e){if(!G.pickable)return;ptr.set(e.clientX/innerWidth*2-1,-(e.clien
 function makeLabel(c){const d=document.createElement('div');d.className='label';
   d.innerHTML=`<div class="bubble"></div><div class="tag"><span class="nm"><span class="dot" style="background:${c.ui}"></span>${esc(c.name)}</span><span class="ic">${traitIcons(c)}</span><span class="fit"></span></div>`;
   d.querySelector('.tag').addEventListener('click',()=>{if(G.pickable&&G.pickable.includes(c.id))G.onPick(c.id)});$('#labels').appendChild(d);c.label=d}
-function speak(c,text){c.label.querySelector('.bubble').textContent=text;c.label.classList.add('talk');c.talkUntil=performance.now()+3200;say(text,c)}
+function speak(c,text){toTalk(c,text);c.label.querySelector('.bubble').textContent=text;c.label.classList.add('talk');c.talkUntil=performance.now()+3200;say(text,c)}
 
 /* ===== ciclo ===== */
 const NIGHTC=new THREE.Color(0x5070c0),DAYC=new THREE.Color(0xffd8a8);const clock=new THREE.Clock();const vtmp=new THREE.Vector3();camera.position.set(0,6,11);
@@ -387,13 +387,13 @@ function choose(ids,{title,text,label,extra=''}){return new Promise(res=>{G.pick
 function cont(text='Continua',title='',body=''){return new Promise(r=>{showSheet(`${title?`<h4>${title}</h4>`:''}${body}<button class="btn" id="cont">${text}</button>`);$('#cont').onclick=()=>r()})}
 
 /* ===== fasi ===== */
-function newGame(){
+function newGame(){toAssign();
   for(const c of G.chars){if(c.props)scene.remove(c.props);if(c.label)c.label.remove()}
   Object.assign(G,{clues:[],pending:[],day:0,night:false,pickable:null,sel:null,decoyUsed:false,botDecoy:Math.random()<.75});
   const seen=new Set();const mk=()=>{let t,k;do{t=rollTraits();k=JSON.stringify(t)}while(seen.has(k));seen.add(k);return t};
   G.chars.filter(c=>!c.isPlayer).forEach(c=>{c.alive=true;c.dying=false;c.heat=0;c.t=mk();c.root.visible=true;c.root.position.set(c.seat.x,0,c.seat.z);c.root.rotation.y=c.seat.ry;c.mixer.stopAllAction();c.cur=null;c.play('Sit_Chair_Idle',{fade:0});placeTraitProps(c,c.seat);makeLabel(c)});
   const pl=G.player;pl.alive=true;pl.heat=0;pl.t=mk();placeTraitProps(pl,PSEAT);
-  G.mole=Math.random()<.25?pl:pick(G.chars.filter(c=>!c.isPlayer));G.chars.forEach(c=>c.role=c===G.mole?'talpa':'agente');
+  G.mole=Math.random()<.25?pl:pick(G.chars.filter(c=>!c.isPlayer));G.chars.forEach(c=>c.role=c===G.mole?'talpa':'agente');toRoles();
   $('#clues').innerHTML='';$('#tally').innerHTML='';$('#day').classList.add('hidden');showFit(false);focus(null);user.yaw=0;user.pitch=.36;user.zoom=camera.aspect<1?.8:.9;userCam();
   const isM=G.mole===pl;
   overlay(`<div class="sub">IL TUO RUOLO</div><div class="big ${isM?'mole':'agent'}">${isM?'SEI IL TRADITORE':'SEI UN AVVENTURIERO'}</div>
@@ -412,7 +412,7 @@ async function dayPhase(){
   const fresh=shuffle([pickTrueClue(),...G.pending]);G.pending=[];fresh.forEach(c=>{c.day=G.day;G.clues.push(c)});
   hideSheet();await flash(`Giorno ${G.day}`,fresh.length>1?'Il corvo ha portato due messaggi.':'Il corvo ha portato un messaggio.',null,1500);
   SFX.raven();SFX.paper();renderClues(fresh);await wait(1300);
-  const bots=shuffle(alive().filter(c=>!c.isPlayer));G.intent={};
+  const bots=shuffle(alive().filter(c=>!c.isPlayer&&!c.human));G.intent={};const hv=toVotes(alive().filter(c=>c.human));toState('Discussione: si cercano indizi');
   showSheet(`<h4>Discussione</h4><p id="talk">Gli altri prendono la parola…</p><button class="btn ghost" id="skp">Salta discussione</button>`);$('#skp').onclick=skipAll;
   for(const b of bots){const t=botTarget(b);G.intent[b.id]=t;const line=lineFor(b,t);focus(b);await wait(500);speak(b,line);
     const tk=$('#talk');if(tk)tk.innerHTML=`<b style="color:${b.ui}">${esc(b.name)}:</b> ${esc(line)}`;await wait(2600)}
@@ -420,7 +420,7 @@ async function dayPhase(){
   let pv=null;
   if(G.player.alive){showFit(true);const cand=alive().filter(c=>!c.isPlayer);
     pv=await choose(cand.map(c=>c.id),{title:'Il tuo voto',text:'Tocca un personaggio (o il suo nome). I pallini ● dicono quanti messaggi combaciano. Trascina per girare, pizzica per lo zoom.',label:'Vota {X}'});showFit(false)}
-  const votes=bots.map(b=>({from:b,to:G.intent[b.id]}));if(pv)votes.push({from:G.player,to:pv});
+  toState('Si contano i voti…');const votes=bots.map(b=>({from:b,to:G.intent[b.id]})).concat(await hv);if(pv)votes.push({from:G.player,to:pv});
   await countVotes(votes);
 }
 async function countVotes(votes){
@@ -453,7 +453,8 @@ async function nightPhase(){
       const tg=await Promise.race([p,new Promise(r=>$('#nod').onclick=()=>{G.pickable=null;G.sel=null;focus(null);r(null)})]);
       if(tg){const f=fakeClueFor(tg);if(f){G.pending.push(f);G.decoyUsed=true}}}
     showFit(false)}
-  else{showSheet(`<h4>Notte</h4><p>Qualcuno si muove nel buio…</p>`);await wait(1800);
+  else if(G.mole.human){showSheet(`<h4>Notte</h4><p>Qualcuno si muove nel buio…</p>`);toState('Notte: il traditore sceglie…');victim=await toNight(agents)}
+  else{showSheet(`<h4>Notte</h4><p>Qualcuno si muove nel buio…</p>`);toState('Notte: il traditore sceglie…');await wait(1800);
     const low=Math.min(...agents.map(suspicion));victim=pick(agents.filter(c=>suspicion(c)<=low+1&&!(c.isPlayer&&G.day<2)))||pick(agents);
     if(G.botDecoy&&!G.decoyUsed){const o=agents.filter(c=>c!==victim);if(o.length){const top=Math.max(...o.map(suspicion));const sc=pick(o.filter(c=>suspicion(c)===top));const f=sc&&fakeClueFor(sc);if(f){G.pending.push(f);G.decoyUsed=true}}}}
   hideSheet();if(!victim.isPlayer){focus(victim,3);await wait(500)}
@@ -461,7 +462,7 @@ async function nightPhase(){
   await flash(victim.isPlayer?'Ti hanno eliminato':victim.name,victim.isPlayer?'Il traditore ti ha tolto di mezzo. Guarda come finisce.':'All\'alba lo trovano a terra.','#ff8a7a',2000);
   focus(null);if(!checkWin())await cont('Inizia il giorno','All\'alba',`<p><b>${esc(nm(victim))}</b> è stato eliminato nella notte. Era innocente.</p>`);
 }
-async function endGame(w){
+async function endGame(w){toEnd(w);
   G.night=false;hideSheet();$('#day').classList.add('hidden');
   const won=(w==='agenti')!==(G.mole===G.player);if(won&&window.RVS)RVS.win('traditore');won?SFX.win():SFX.lose();
   const winners=alive().filter(c=>w==='agenti'?c!==G.mole:c===G.mole).filter(c=>!c.isPlayer);
@@ -481,7 +482,7 @@ function intro(){overlay(`<h1>IL TRADITORE</h1><div class="sub">LA LOCANDA DEL C
   <li>Di notte il traditore elimina qualcuno e può mandare <b>un messaggio falso</b>.</li>
   <li>Trascina per girare la visuale, pizzica per lo zoom.</li></ul>
   <p style="color:var(--mute);font-size:12px">A volte il traditore sei tu. Alza il volume: ci sono voci e musica.</p>
-  <button class="btn" id="start">Nuova partita</button><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);$('#start').onclick=()=>{SFX.unlock();hideOverlay();newGame()}}
+  <button class="btn" id="start">Nuova partita</button><button class="btn" id="onl" style="margin-top:10px;background:#3a7ad8">👥 Gioca online con gli amici</button><a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="./" onclick="location.href=this.href;return false">↩ Torna a Ritrovo</a>`);$('#start').onclick=()=>{SFX.unlock();hideOverlay();newGame()};$('#onl').onclick=()=>{SFX.unlock();toLobbyMenu()}}
 
 /* ===== avvio ===== */
 (async function(){
@@ -497,6 +498,74 @@ function intro(){overlay(`<h1>IL TRADITORE</h1><div class="sub">LA LOCANDA DEL C
     intro();
   }catch(e){console.error(e);overlay(`<h1>IL TRADITORE</h1><p style="text-align:center">Errore nel caricamento: ${esc(e&&e.message||e)}</p><button class="btn" onclick="location.reload()">Riprova</button>`)}
 })();
+</script>
+
+<script src="lib/54aa9c3d83f6.js"></script>
+<script>
+/* ===== IL TRADITORE ONLINE: chi crea la stanza tiene il tavolo; gli amici (fino a 5) prendono il posto degli avventurieri ===== */
+const TO={on:false,host:false,ch:null,code:'',id:Math.random().toString(36).slice(2,9),peers:{},me:null,mole:false,running:false,wait:{},talk:'',phase:''};
+let TO_NAME='Giocatore';try{const u=JSON.parse(localStorage.getItem('rv_user')||'null');if(u&&u.name)TO_NAME=u.name}catch(e){}try{const n=localStorage.getItem('rv_name');if(n)TO_NAME=n}catch(e){}TO_NAME=String(TO_NAME).split(' ')[0].slice(0,12);
+const TO_URL='https://zpsgrerlehpqzcqecbvx.supabase.co',TO_KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';
+function toSend(p){try{if(TO.ch){p.from=TO.id;TO.ch.send({type:'broadcast',event:'e',payload:p})}}catch(e){}}
+function toOpen(code,host){try{if(TO.ch)TO.ch.unsubscribe()}catch(e){}TO.code=code;TO.host=host;TO.peers={};if(!window.supabase){alert('Online non disponibile');return}
+ const sb=supabase.createClient(TO_URL,TO_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ TO.ch=sb.channel('traditore-'+code,{config:{broadcast:{self:false}}}).on('broadcast',{event:'e'},({payload})=>{try{toNet(payload)}catch(e){console.error(e)}}).subscribe(st=>{if(st==='SUBSCRIBED'){TO.on=true;toSend({t:'hi',n:TO_NAME,host})}});
+ clearInterval(TO.hb);TO.hb=setInterval(()=>{toSend({t:'ping',n:TO_NAME,host:TO.host});const now=Date.now();let ch=false;for(const k in TO.peers)if(now-TO.peers[k].t>15000){delete TO.peers[k];ch=true}if(ch)toLobbyUI();if(TO.host&&TO.running)toState()},2500)}
+function toNet(d){if(!d||d.from===TO.id)return;
+ if(d.t==='hi'||d.t==='ping'||d.t==='hi2'){if(d.host&&TO.host)return;const isNew=!TO.peers[d.from];TO.peers[d.from]={n:String(d.n||'Amico').slice(0,12),t:Date.now(),host:!!d.host};if(isNew){if(d.t==='hi')toSend({t:'hi2',n:TO_NAME,host:TO.host});toLobbyUI()}return}
+ if(d.t==='bye'){delete TO.peers[d.from];toLobbyUI();return}
+ if(TO.host){/* risposte degli amici */if((d.t==='vote'||d.t==='night')&&TO.wait[d.t+d.from]){const r=TO.wait[d.t+d.from];delete TO.wait[d.t+d.from];r(d.id)}
+   if(d.t==='say'){const c=G.chars.find(x=>x.human===d.from);const tg=G.chars[d.to];if(c&&c.alive&&tg){speak(c,d.to===c.id?'Non sono io, ve lo giuro!':pick(['Io accuso '+nm(tg)+'!','Guardate '+nm(tg)+'…','Per me è '+nm(tg)+'.']))}}return}
+ /* ospite */
+ if(d.t==='role'&&d.to===TO.id){TO.me=d.me;TO.mole=d.mole;TO.running=true;TO.ask=null;TO.talk='';TO.st=null;hideOverlay();toPanel();toRoleCard();return}
+ if(d.t==='st'){TO.st=d;toPanel();return}
+ if(d.t==='talk'){TO.talk=d;toPanel();return}
+ if(d.t==='ask'&&d.to===TO.id){TO.ask=d;toPanel();return}
+ if(d.t==='end'){TO.running=false;TO.ask=null;const won=(d.w==='agenti')!==(d.moleId===TO.me);try{won&&window.RVS&&RVS.win('traditore');localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+(won?40:10)))}catch(e){}
+   toPanel(`<div class="tbig" style="color:${won?'#e6b45a':'#ff6a5a'}">${won?'VITTORIA':'SCONFITTA'}</div><p>${d.w==='agenti'?'Il traditore è stato smascherato.':'Ha vinto il traditore.'}</p><p>Il traditore era <b>${esc(d.moleId===TO.me?'TU':d.moleName)}</b>.</p><p>+${won?40:10} 🪙 per Ritrovo</p><p style="opacity:.7">Se l'host avvia un'altra partita, riparte da sola.</p>`)}}
+/* --- host: assegna i posti agli amici --- */
+function toAssign(){const bots=G.chars.filter(c=>!c.isPlayer);bots.forEach(c=>{if(c.bn===undefined)c.bn=c.name;c.name=c.bn;c.human=null});if(!TO.on||!TO.host)return;
+ const ids=Object.keys(TO.peers).filter(k=>!TO.peers[k].host).slice(0,bots.length);ids.forEach((pid,i)=>{const c=bots[i];c.human=pid;c.name=TO.peers[pid].n});TO.running=true}
+function toRoles(){if(!TO.on||!TO.host)return;G.chars.filter(c=>c.human).forEach(c=>toSend({t:'role',to:c.human,me:c.id,mole:c===G.mole}));toState('La partita comincia')}
+function toState(ph){if(!TO.on||!TO.host||!TO.running)return;if(ph)TO.phase=ph;const sus=c=>G.clues.filter(k=>fits(c,k)).length;
+ toSend({t:'st',day:G.day,night:G.night,phase:TO.phase,chars:G.chars.map(c=>({id:c.id,n:c.isPlayer?TO_NAME:c.name,ui:c.ui,alive:c.alive,ic:c.t?traitIcons(c):'',fit:c.t?sus(c):0,human:!!c.human||c.isPlayer})),clues:G.clues.map(c=>({d:c.day,x:clueText(c)}))})}
+function toTalk(c,text){if(TO.on&&TO.host)toSend({t:'talk',n:c.isPlayer?TO_NAME:c.name,ui:c.ui,x:text})}
+function toAskOne(kind,c,cands,title){return new Promise(r=>{TO.wait[kind+c.human]=id=>r(G.chars[id]&&cands.includes(G.chars[id])?G.chars[id]:null);toSend({t:'ask',to:c.human,kind,title,cands:cands.map(x=>x.id)});setTimeout(()=>{if(TO.wait[kind+c.human]){delete TO.wait[kind+c.human];r(null)}},kind==='night'?40000:45000)})}
+async function toVotes(hums){if(!TO.on||!hums.length)return[];const res=await Promise.all(hums.map(c=>toAskOne('vote',c,alive().filter(x=>x!==c),'Chi è il traditore? Vota')));return hums.map((c,i)=>({from:c,to:res[i]||botTarget(c)}))}
+async function toNight(agents){const c=G.mole;const v=await toAskOne('night',c,agents,'Chi elimini stanotte?');return v||pick(agents)}
+function toEnd(w){if(!TO.on||!TO.host)return;TO.running=false;toSend({t:'end',w,moleId:G.mole.id,moleName:G.mole.isPlayer?TO_NAME:G.mole.name})}
+/* --- stanza --- */
+function toCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function toLobbyMenu(){overlay(`<h1 style="font-size:26px">👥 ONLINE</h1><p>Giocate in 2–6 sullo stesso tavolo, ognuno dal suo telefono. I posti vuoti li prendono gli avventurieri robot.</p>
+  <button class="btn" id="tNew">Crea una stanza</button><p style="margin:14px 0 6px">Oppure entra con il codice:</p><div style="display:flex;gap:8px"><input id="tCode" maxlength="5" placeholder="CODICE" style="flex:1;font:800 20px system-ui;text-transform:uppercase;text-align:center;border-radius:12px;border:0;padding:10px"><button class="btn" id="tJoin" style="width:auto;padding:0 18px">Entra</button></div>
+  <button class="btn ghost" id="tBack" style="margin-top:12px">Indietro</button>`);
+ $('#tNew').onclick=()=>{toOpen(toCode(),true);toLobby()};$('#tJoin').onclick=()=>{const c=($('#tCode').value||'').trim().toUpperCase();if(c.length<4)return;toOpen(c,false);toLobby()};$('#tBack').onclick=()=>intro()}
+function toLobby(){TO.inLobby=true;toLobbyUI()}
+function toLobbyUI(){if(!TO.inLobby||TO.running)return;const P=Object.values(TO.peers);const link=location.origin+location.pathname+'?stanza='+TO.code;
+ if(TO.host){overlay(`<h1 style="font-size:24px">Stanza</h1><div style="text-align:center;font:900 40px Georgia;letter-spacing:.15em;color:#e6b45a">${TO.code}</div>
+  <button class="btn" id="tShare">📨 Manda l'invito</button><p>Al tavolo: <b>${esc(TO_NAME)}</b> (tu)${P.filter(p=>!p.host).map(p=>', <b>'+esc(p.n)+'</b>').join('')}</p><p style="opacity:.7">${Math.max(0,5-P.length)} posti per gli avventurieri robot.</p>
+  <button class="btn" id="tGo" ${P.length?'':'disabled'}>${P.length?'▶ Inizia la partita':'Aspetto gli amici…'}</button><button class="btn ghost" id="tLeave" style="margin-top:8px">Esci</button>`);
+  $('#tShare').onclick=()=>{const txt=`Giochiamo a Il Traditore su Ritrovo! Codice ${TO.code}: ${link}`;if(navigator.share)navigator.share({text:txt}).catch(()=>{});else{try{navigator.clipboard.writeText(txt)}catch(e){}$('#tShare').textContent='✅ Copiato'}};
+  $('#tGo').onclick=()=>{if(!Object.keys(TO.peers).length)return;TO.inLobby=false;hideOverlay();newGame()}}
+ else overlay(`<h1 style="font-size:24px">Stanza ${esc(TO.code)}</h1><p>${P.some(p=>p.host)?'✅ Sei dentro! Al tavolo: '+P.map(p=>'<b>'+esc(p.n)+'</b>').join(', ')+'.<br>Aspetta che l\'host inizi la partita…':'⏳ Mi collego… Se non succede niente, controlla il codice.'}</p><button class="btn ghost" id="tLeave">Esci</button>`);
+ const l=$('#tLeave');if(l)l.onclick=()=>{toSend({t:'bye'});try{TO.ch.unsubscribe()}catch(e){}TO.ch=null;TO.on=false;TO.inLobby=false;intro()}}
+/* --- schermo dell'amico (2D, semplice) --- */
+(function(){const st=document.createElement('style');st.textContent=`#toP{position:fixed;inset:0;z-index:60;background:linear-gradient(#1c1420,#0e0a12);color:#f4e9d3;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 12px) 12px 30px;font:15px system-ui}#toP h3{margin:6px 0;font-size:18px}#toP .row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px;margin:6px 0}#toP .row.dead{opacity:.35;text-decoration:line-through}#toP .dot{width:12px;height:12px;border-radius:50%;flex:none}#toP .cl{background:#f4e9d3;color:#2a1a10;border-radius:10px;padding:8px 10px;margin:5px 0;font-size:14px}#toP .tb{border:0;border-radius:10px;padding:8px 10px;font:700 14px system-ui;background:#e6b45a;color:#2a1a10}#toP .tb.g{background:rgba(255,255,255,.12);color:#fff}#toP .tbig{font:900 30px Georgia;text-align:center;margin:10px 0}#toP .role{border-radius:14px;padding:10px;text-align:center;font-weight:800;margin:6px 0}#toP .sq{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle}`;document.head.appendChild(st)})();
+function toRoleCard(){const m=TO.mole;toPanel()}
+function toPanel(extra){let P=document.getElementById('toP');if(!P){P=document.createElement('div');P.id='toP';document.body.appendChild(P)}const S=TO.st||{chars:[],clues:[],day:0};const A=TO.ask;
+ P.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>🕯️ Il Traditore · ${S.night?'🌙 Notte':'☀️ Giorno'} ${S.day||''}</b><button class="tb g" id="toX">Esci</button></div>
+ <div class="role" style="background:${TO.mole?'#5a1a1a':'#1a3a5a'}">${TO.mole?'🗡️ SEI IL TRADITORE: non farti scoprire. Di notte scegli chi eliminare.':'🛡️ SEI UN AVVENTURIERO: leggi i messaggi del corvo e vota il traditore.'}</div>
+ ${extra||''}${A?`<div class="role" style="background:#4a3a10"><div style="margin-bottom:6px">${esc(A.title)}</div>${A.cands.map(id=>{const c=S.chars.find(x=>x.id===id);return c?`<button class="tb" data-a="${id}" style="margin:3px">${esc(c.n)}</button>`:''}).join('')}</div>`:''}
+ <p style="opacity:.8;margin:6px 0">${esc(S.phase||'')}</p>${TO.talk?`<p>💬 <b style="color:${TO.talk.ui}">${esc(TO.talk.n)}:</b> ${esc(TO.talk.x)}</p>`:''}
+ <h3>Al tavolo</h3>${S.chars.map(c=>`<div class="row ${c.alive?'':'dead'}"><span class="dot" style="background:${c.ui}"></span><b style="flex:1">${esc(c.n)}${c.id===TO.me?' (tu)':''}${c.human&&c.id!==TO.me?' 👤':''}</b><span>${c.ic}</span><span title="messaggi che combaciano">${'●'.repeat(c.fit)}</span>${c.alive&&TO.running&&c.id!==TO.me?`<button class="tb g" data-s="${c.id}">📣</button>`:''}</div>`).join('')}
+ <h3>Messaggi del corvo</h3>${S.clues.length?S.clues.map(k=>`<div class="cl"><small>Giorno ${k.d}</small><br>${esc(k.x)}</div>`).join(''):'<p style="opacity:.6">Ancora nessuno.</p>'}
+ <p style="opacity:.6;font-size:12px">📣 = accusa quella persona al tavolo. I pallini ● dicono quanti messaggi combaciano con lei.</p>`;
+ P.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{toSend({t:A.kind,id:+b.dataset.a});TO.ask=null;toPanel()});
+ P.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{toSend({t:'say',to:+b.dataset.s});b.disabled=true});
+ $('#toX').onclick=()=>{toSend({t:'bye'});location.href='index.html'}}
+/* link d'invito: traditore.html?stanza=CODICE */
+(function(){const q=new URLSearchParams(location.search);const c=(q.get('stanza')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(!c)return;history.replaceState(null,'',location.pathname);const t=setInterval(()=>{if(document.getElementById('start')){clearInterval(t);toOpen(c,false);toLobby()}},400)})();
+addEventListener('pagehide',()=>{try{toSend({t:'bye'})}catch(e){}});
 </script>
 <script src="storia.js" data-prova="traditore"></script>
 </body>

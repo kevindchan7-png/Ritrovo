@@ -55,6 +55,7 @@ body.big{--f:1.3}
 </style></head><body>
 <div id="app"></div>
 <script src="storia.js"></script>
+<script src="lib/54aa9c3d83f6.js"></script>
 <script>
 const $=s=>document.querySelector(s);const app=$('#app');
 const LS={g:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -63,6 +64,7 @@ const SEMI=['denari','coppe','spade','bastoni'];
 const NOMI={1:'Asso',2:'Due',3:'Tre',4:'Quattro',5:'Cinque',6:'Sei',7:'Sette',8:'Fante',9:'Cavallo',10:'Re'};
 const SIG={1:'A',8:'F',9:'C',10:'R'};
 const COL={denari:'#c8901a',coppe:'#c03030',spade:'#2a5aa8',bastoni:'#2a7a3a'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* simboli dei semi disegnati qui (design originale semplice) */
 function suitSVG(s){const c=COL[s];
  if(s==='denari')return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffd23f" stroke="${c}" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="20" cy="20" r="2.5" fill="${c}"/></svg>`;
@@ -75,37 +77,107 @@ const deck=()=>{const d=[];for(const s of SEMI)for(let v=1;v<=10;v++)d.push({s,v
 const name=c=>NOMI[c.v]+' di '+c.s;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let LEVEL=LS.g('rv_carte_lv','normale');
-function reward(game,won,extra){try{sfx(won?'win':'lose')}catch(e){}let coins=won?(LEVEL==='difficile'?40:LEVEL==='facile'?12:25):3;try{localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+coins));localStorage.setItem('rv_grado_xp',String((+localStorage.getItem('rv_grado_xp')||0)+(won?20:3)));if(won&&window.RVS)RVS.win(game)}catch(e){}return coins}
-function overlay(html,btns){return new Promise(r=>{const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="box">${html}<div id="ovb"></div></div>`;app.appendChild(o);const b=o.querySelector('#ovb');(btns||[['Ok','ok']]).forEach(([t,c],i)=>{const x=document.createElement('button');x.className=c||'ok';x.textContent=t;x.onclick=()=>{o.remove();r(i)};b.appendChild(x)})})}
-
 
 /* ===== musichetta originale (stile osteria/mandolino, scritta qui) + suoni delle carte ===== */
 const MU={ac:null,on:LS.g('rv_carte_music','1')==='1',t:null,step:0,master:null};
 function muInit(){if(MU.ac)return;try{MU.ac=new (window.AudioContext||window.webkitAudioContext)();MU.master=MU.ac.createGain();MU.master.gain.value=.5;MU.master.connect(MU.ac.destination)}catch(e){}}
 function pluck(f,at,d,v,type){const a=MU.ac;if(!a)return;const o=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter();o.type=type||'triangle';o.frequency.value=f;fl.type='lowpass';fl.frequency.value=2600;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.008);g.gain.exponentialRampToValueAtTime(.0008,at+d);o.connect(fl).connect(g).connect(MU.master);o.start(at);o.stop(at+d+.05)}
 const NT=n=>440*Math.pow(2,(n-69)/12);
-/* due frasi in La minore / Do maggiore, ritmo in 6/8; melodia originale */
 const MEL=[76,74,72,74,76,76, 77,76,74,72,71,72, 74,72,71,69,71,72, 71,69,68,69,-1,-1, 72,74,76,77,79,77, 76,74,72,74,76,72, 74,72,71,72,74,71, 69,-1,64,69,-1,-1];
 const BAS=[45,45,48,48,50,50,52,40, 45,45,41,43,48,50,52,45];
-function muTick(){if(!MU.on||!MU.ac)return;const a=MU.ac,t0=a.currentTime+.05,dur=.19;for(let k=0;k<6;k++){const i=MU.step%MEL.length,at=t0+k*dur;const n=MEL[i];if(n>0){pluck(NT(n),at,.22,.11,'triangle');pluck(NT(n)*2.005,at,.12,.025,'sine')}if(MU.step%3===0){const b=BAS[Math.floor(MU.step/3)%BAS.length];pluck(NT(b),at,.35,.12,'sine');pluck(NT(b+(MU.step%6===0?7:12)),at+dur*1.5,.18,.04,'triangle')}if(MU.step%6===3)pluck(NT(b2()),at,.08,.03,'square');MU.step++}}
-function b2(){return 69+[0,3,7][MU.step%3]}
+function muTick(){if(!MU.on||!MU.ac)return;const t0=MU.ac.currentTime+.05,dur=.19;for(let k=0;k<6;k++){const i=MU.step%MEL.length,at=t0+k*dur;const n=MEL[i];if(n>0){pluck(NT(n),at,.22,.11,'triangle');pluck(NT(n)*2.005,at,.12,.025,'sine')}if(MU.step%3===0){const b=BAS[Math.floor(MU.step/3)%BAS.length];pluck(NT(b),at,.35,.12,'sine');pluck(NT(b+(MU.step%6===0?7:12)),at+dur*1.5,.18,.04,'triangle')}if(MU.step%6===3)pluck(NT(69+[0,3,7][MU.step%3]),at,.08,.03,'square');MU.step++}}
 function muStart(){muInit();if(!MU.ac)return;if(MU.ac.state==='suspended')MU.ac.resume();if(!MU.t)MU.t=setInterval(muTick,6*190)}
 function muStop(){if(MU.t){clearInterval(MU.t);MU.t=null}}
-function sfx(k){if(!MU.ac)return;const at=MU.ac.currentTime;if(k==='card'){pluck(1400,at,.05,.06,'square');pluck(900,at+.02,.05,.04,'triangle')}else if(k==='take'){pluck(NT(76),at,.12,.08);pluck(NT(81),at+.08,.15,.08)}else if(k==='win'){[72,76,79,84].forEach((n,i)=>pluck(NT(n),at+i*.12,.35,.12))}else if(k==='lose'){[69,65,62].forEach((n,i)=>pluck(NT(n),at+i*.15,.35,.1))}}
-document.addEventListener('pointerdown',()=>{muInit();if(MU.ac&&MU.ac.state==='suspended')MU.ac.resume();if(MU.on)muStart()},{once:false});
+function sfx(k){if(!MU.ac)return;const at=MU.ac.currentTime;if(k==='card'){pluck(1400,at,.05,.06,'square');pluck(900,at+.02,.05,.04,'triangle')}else if(k==='take'){pluck(NT(76),at,.12,.08);pluck(NT(81),at+.08,.15,.08)}else if(k==='win'){[72,76,79,84].forEach((n,i)=>pluck(NT(n),at+i*.12,.35,.12))}else if(k==='lose'){[69,65,62].forEach((n,i)=>pluck(NT(n),at+i*.15,.35,.1))}else if(k==='ding'){pluck(NT(84),at,.3,.1);pluck(NT(88),at+.1,.3,.08)}}
+document.addEventListener('pointerdown',()=>{muInit();if(MU.ac&&MU.ac.state==='suspended')MU.ac.resume();if(MU.on)muStart()});
 document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.card.play');if(c)sfx('card')});
 function muBtn(){return `<button class="tb" id="muT">${MU.on?'🔊':'🔇'}</button>`}
 function muBind(){const b=$('#muT');if(b)b.onclick=e=>{e.stopPropagation();MU.on=!MU.on;LS.s('rv_carte_music',MU.on?'1':'0');b.textContent=MU.on?'🔊':'🔇';if(MU.on)muStart();else muStop()}}
+
+function reward(game,won){try{sfx(won?'win':'lose')}catch(e){}let coins=won?(NET.on?35:LEVEL==='difficile'?40:LEVEL==='facile'?12:25):(NET.on?8:3);try{localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+coins));localStorage.setItem('rv_grado_xp',String((+localStorage.getItem('rv_grado_xp')||0)+(won?20:3)));if(won&&window.RVS)RVS.win(game)}catch(e){}return coins}
+function overlay(html,btns){return new Promise(r=>{document.querySelectorAll('.ov.kill').forEach(o=>o.remove());const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="box">${html}<div id="ovb"></div></div>`;app.appendChild(o);const b=o.querySelector('#ovb');(btns||[['Ok','ok']]).forEach(([t,c],i)=>{const x=document.createElement('button');x.className=c||'ok';x.textContent=t;x.onclick=()=>{o.remove();r(i)};b.appendChild(x)});o._close=v=>{o.remove();r(v)};OVS.push(o)})}
+const OVS=[];function closeOverlays(v){while(OVS.length){const o=OVS.pop();if(o.isConnected)o._close(v)}}
+
+/* ================= ONLINE: stanza con codice, due giocatori ================= */
+const SB_URL='https://zpsgrerlehpqzcqecbvx.supabase.co',SB_KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';
+let MYNAME='Giocatore';try{const u=JSON.parse(localStorage.getItem('rv_user')||'null');if(u&&u.name)MYNAME=u.name}catch(e){}try{const n=localStorage.getItem('rv_name');if(n)MYNAME=n}catch(e){}
+MYNAME=String(MYNAME).split(' ')[0].slice(0,14);
+const NET={on:false,host:false,ch:null,code:'',id:Math.random().toString(36).slice(2,9),peer:null,wait:null,game:null,seen:0,hb:null,playing:false,dup:{}};
+const GNAMES={briscola:'🃏 Briscola',scopa:'🧹 Scopa',tressette:'🎴 Tressette',rubamazzo:'🐟 Rubamazzo',settemezzo:'7️⃣½ Sette e mezzo'};
+const PN=()=>NET.peer?NET.peer.n:'l\'amico';
+const OPPN=()=>NET.on?PN():'il computer';const OPPS=()=>NET.on?PN():'PC';
+function netSend(p){try{if(NET.ch){p.from=NET.id;NET.ch.send({type:'broadcast',event:'e',payload:p})}}catch(e){}}
+function netOpen(code,host){netClose();NET.code=code;NET.host=host;NET.peer=null;NET.on=false;
+ if(!window.supabase){overlay('<h2>Online non disponibile</h2><p>Controlla la connessione e riprova.</p>');return false}
+ const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});NET.sb=sb;
+ NET.ch=sb.channel('carte-'+code,{config:{broadcast:{self:false}}}).on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}}).subscribe(st=>{if(st==='SUBSCRIBED'){netSend({t:'hi',n:MYNAME,host})}});
+ clearInterval(NET.hb);NET.hb=setInterval(()=>{netSend({t:'ping'});if(NET.peer&&Date.now()-NET.seen>15000){const was=NET.peer;NET.peer=null;NET.on=false;peerGone(was)}},3000);return true}
+function netClose(){try{if(NET.ch){netSend({t:'bye'});NET.ch.unsubscribe()}}catch(e){}NET.ch=null;NET.on=false;NET.peer=null;clearInterval(NET.hb);if(NET.wait){const w=NET.wait;NET.wait=null;w.r(-1)}}
+function peerGone(p){if(NET.wait){const w=NET.wait;NET.wait=null;w.r(-1)}if(NET.playing||document.getElementById('lobby')){NET.playing=false;closeOverlays(1);overlay(`<h2>📴 ${esc(p?p.n:'L\'amico')} è uscito</h2><p>La partita online è finita.</p>`,[['Torna al menu','ok']]).then(()=>{netClose();menu()})}}
+function onNet(d){if(!d||d.from===NET.id)return;NET.seen=Date.now();
+ if(d.t==='hi'){if(d.host===NET.host)return;/* due host o due ospiti: ignora */if(!NET.peer){NET.peer={id:d.from,n:String(d.n||'Amico').slice(0,14)};NET.on=true;sfx('ding')}netSend({t:'hi2',n:MYNAME,host:NET.host,game:NET.game});lobbyUI();return}
+ if(d.t==='hi2'){if(d.host===NET.host)return;if(!NET.peer){NET.peer={id:d.from,n:String(d.n||'Amico').slice(0,14)};NET.on=true;sfx('ding')}if(d.game&&!NET.host)NET.game=d.game;lobbyUI();return}
+ if(d.t==='ping')return;
+ if(d.t==='bye'){const p=NET.peer;NET.peer=null;NET.on=false;peerGone(p);return}
+ if(d.k){if(NET.dup[d.k])return;NET.dup[d.k]=1}
+ if(NET.host){if((d.t==='play'||d.t==='ans'||d.t==='sm')&&NET.wait&&NET.wait.type===d.t){const w=NET.wait;NET.wait=null;w.r(d.t==='sm'?d.v:d.i)}else if(d.t==='sm'){NET.smOther=d.v}return}
+ /* ospite */
+ if(d.t==='start'){NET.playing=true;closeOverlays(9);if(d.g==='settemezzo'){settemezzo(d.seed);return}guestScreen(d.g);return}
+ if(d.t==='view'){guestRender(d.v);return}
+ if(d.t==='ask'){overlay(`<h2>${esc(d.title)}</h2>`,d.opts.map(o=>[o,'ghost'])).then(k=>netSend({t:'ans',i:k,k:'a'+Date.now()+Math.random()}));return}
+ if(d.t==='info'){closeOverlays(0);overlay(d.html,[['Ok','ok']]);return}
+ if(d.t==='end'){NET.playing=false;closeOverlays(0);const coins=reward(d.g,d.won);overlay(d.html+`<p>+${coins} 🪙 per Ritrovo</p><p class="hint">Se ${esc(PN())} sceglie di rigiocare, la partita riparte da sola.</p>`,[['Resta nella stanza','ok'],['Esci','ghost']]).then(k=>{if(k===1){netClose();menu()}else lobby()});return}
+ if(d.t==='sm'){NET.smOther=d.v}}
+/* l'ospite aspetta la mossa: l'host chiede all'amico l'indice della carta */
+function oppPick(local){if(!NET.on)return Promise.resolve(local());return new Promise(r=>{NET.wait={type:'play',r}})}
+function oppAsk(title,opts){if(!NET.on)return Promise.resolve(0);netSend({t:'ask',title,opts});return new Promise(r=>{NET.wait={type:'ans',r}})}
+function sendView(v){if(NET.on&&NET.host)netSend({t:'view',v})}
+async function endBoth(g,hostWon,hostHtml,guestHtml,guestWon,again){NET.playing=false;if(NET.on)netSend({t:'end',g,html:guestHtml,won:guestWon});const coins=reward(g,hostWon);
+ const k=await overlay(hostHtml+`<p>+${coins} 🪙 per Ritrovo</p>`,[[NET.on?'Rigioca con '+PN():'Rigioca','ok'],['Menu','ghost']]);if(k===0&&(NET.on||!NET.ch))again();else{if(NET.ch)netClose();menu()}}
+function startOnline(g){NET.game=g;NET.playing=true;netSend({t:'start',g,seed:Math.random()})}
+
+/* --- lobby --- */
+function rndCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function lobbyMenu(){app.innerHTML=`<div class="top"><button class="tb" id="back">← Menu</button><div class="ttl">👥 Gioca con un amico</div>${muBtn()}</div>
+ <div class="menu"><h1>👥 Online</h1><p>Gioca a carte con un amico, ognuno dal suo telefono.</p>
+ <p style="margin:8px 0 0"><b>1. Crea una stanza</b> e scegli il gioco:</p>
+ ${Object.keys(GNAMES).map(g=>`<button class="big-btn" data-c="${g}"><span class="e">${GNAMES[g].split(' ')[0]}</span><span>${GNAMES[g].slice(GNAMES[g].indexOf(' ')+1)}<small>Crea la stanza e manda il codice</small></span></button>`).join('')}
+ <p style="margin:14px 0 0"><b>2. Oppure entra</b> con il codice che ti ha dato l'amico:</p>
+ <div class="row"><input id="codeIn" maxlength="5" placeholder="CODICE" style="font:800 calc(22px*var(--f)) inherit;text-transform:uppercase;width:150px;text-align:center;border-radius:14px;border:0;padding:10px"><button class="ok" id="join">Entra</button></div></div>`;
+ muBind();$('#back').onclick=()=>{netClose();menu()};
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{NET.game=b.dataset.c;if(netOpen(rndCode(),true))lobby()});
+ $('#join').onclick=()=>{const c=($('#codeIn').value||'').trim().toUpperCase();if(c.length<4){$('#codeIn').focus();return}NET.game=null;if(netOpen(c,false))lobby()}}
+function lobby(){app.innerHTML=`<div class="top"><button class="tb" id="back">← Esci</button><div class="ttl">👥 Stanza</div>${muBtn()}</div><div class="menu" id="lobby"></div>`;muBind();$('#back').onclick=()=>{netClose();menu()};lobbyUI()}
+function lobbyUI(){const L=document.getElementById('lobby');if(!L)return;const link=location.origin+location.pathname+'?stanza='+NET.code;
+ if(NET.host){L.innerHTML=`<h1>${GNAMES[NET.game]||''}</h1><p>Codice della stanza:</p><div style="text-align:center;font:900 calc(44px*var(--f)) Georgia;letter-spacing:.15em;color:var(--gold)">${NET.code}</div>
+  <button class="big-btn" id="share"><span class="e">📨</span><span>Manda l'invito<small>WhatsApp, messaggi…</small></span></button>
+  <p>${NET.peer?`✅ <b>${esc(NET.peer.n)}</b> è entrato!`:'⏳ Aspetto che il tuo amico entri…'}</p>
+  ${NET.peer?'<button class="ok" id="go">▶ Inizia la partita</button>':''}<p class="hint">Il tuo amico apre Carte italiane → 👥 Gioca con un amico → scrive il codice.</p>`;
+  $('#share').onclick=()=>{const txt=`Giochiamo a ${(GNAMES[NET.game]||'carte').replace(/^\S+\s/,'')} su Ritrovo! Codice ${NET.code}: ${link}`;if(navigator.share)navigator.share({text:txt}).catch(()=>{});else{try{navigator.clipboard.writeText(txt)}catch(e){}overlay('<h2>Copiato!</h2><p>Incolla il messaggio al tuo amico.</p>')}};
+  const go=$('#go');if(go)go.onclick=()=>{startOnline(NET.game);({briscola,scopa,tressette,rubamazzo,settemezzo})[NET.game]()}}
+ else L.innerHTML=`<h1>Stanza ${NET.code}</h1><p>${NET.peer?`✅ Sei dentro con <b>${esc(NET.peer.n)}</b>.<br>${GNAMES[NET.game]?'Gioco: <b>'+GNAMES[NET.game]+'</b><br>':''}Aspetta che inizi la partita…`:'⏳ Mi collego… Se non succede niente, controlla che il codice sia giusto.'}</p>`}
+
+/* --- schermo dell'ospite: mostra quello che manda l'host --- */
+let GV=null;
+function guestScreen(g){const S=shell(GNAMES[g],g,true);GV={g,S}}
+function guestRender(v){if(!GV||!document.getElementById('me'))guestScreen(NET.game||'briscola');$('#sc').innerHTML=v.sc;
+ const c=$('#cpu');c.innerHTML='';c.classList.toggle('ovl',v.oppN>5);for(let i=0;i<v.oppN;i++)c.appendChild(cardEl(null,{back:1,sm:1}));if(v.oppPile!==undefined)c.appendChild(pileEl(v.oppPile,v.oppPileN,PN()));
+ const dk=$('#dk');dk.innerHTML='';if(v.deckN){dk.appendChild(cardEl(null,{back:1,sm:1}));const t=document.createElement('div');t.textContent=v.deckN+(v.deckN>9?' carte':'');dk.appendChild(t);if(v.brisc){const b=cardEl(v.brisc,{sm:1});b.classList.add('brisc');dk.appendChild(b)}}
+ const tb=$('#tb');tb.innerHTML='';(v.table||[]).forEach(([w,cc])=>{const e=cardEl(cc,{sm:(v.table.length>6)});if(w==='opp')e.style.transform='translateY(-10px) rotate(-4deg)';else if(w==='me')e.style.transform='translateY(10px) rotate(4deg)';tb.appendChild(e)});
+ const m=$('#me');m.innerHTML='';m.classList.toggle('wrap',v.hand.length>5);v.hand.forEach((cc,i)=>{const e=cardEl(cc,{sm:v.hand.length>5});const ok=v.turn&&(!v.ok||v.ok[i]);e.classList.add(ok?'play':(v.turn?'dim':'x'));e.onclick=()=>{if(!ok)return;v.turn=false;netSend({t:'play',i,k:'p'+Date.now()+Math.random()});e.style.transform='translateY(-20px)';m.querySelectorAll('.card').forEach(x=>x.classList.remove('play'))};m.appendChild(e)});if(v.myPile!==undefined)m.appendChild(pileEl(v.myPile,v.myPileN,'Tuo'));
+ $('#msg').innerHTML=v.msg||''}
+function pileEl(top,n,who){const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;font:700 calc(12px*var(--f)) inherit';if(top){w.appendChild(cardEl(top,{sm:1}))}else{const e=document.createElement('div');e.className='card sm';e.style.opacity=.25;w.appendChild(e)}const t=document.createElement('div');t.textContent=esc(who)+': '+n;w.appendChild(t);return w}
 
 /* ================= MENU ================= */
 const REGOLE={
  briscola:`<h2>🃏 Briscola</h2><p><b>Scopo:</b> fare più di <b>60 punti</b> (su 120).</p><p>Hai sempre 3 carte. A turno ognuno gioca una carta: chi vince la mano prende le due carte.</p><p><b>La briscola</b> è il seme della carta girata sotto il mazzo: batte tutti gli altri semi.</p><p><b>Chi vince la mano?</b> Se le carte sono dello stesso seme vince la più forte. Se sono di semi diversi vince la prima giocata, a meno che l'altra sia briscola.</p><p><b>Ordine di forza:</b> Asso, Tre, Re, Cavallo, Fante, 7, 6, 5, 4, 2.</p><p><b>Punti:</b> Asso 11 · Tre 10 · Re 4 · Cavallo 3 · Fante 2 · le altre 0.</p>`,
  scopa:`<h2>🧹 Scopa</h2><p><b>Scopo:</b> arrivare a <b>11 punti</b>, partita dopo partita.</p><p>Giochi una carta: se sul tavolo c'è una carta <b>dello stesso valore</b> la prendi. Altrimenti puoi prendere <b>più carte che sommate fanno lo stesso valore</b>. Se non prendi niente, la carta resta sul tavolo.</p><p>Se prendi tutte le carte del tavolo fai <b>SCOPA</b>: +1 punto.</p><p><b>Valori:</b> Asso 1 … Sette 7, Fante 8, Cavallo 9, Re 10.</p><p><b>A fine giro:</b> +1 a chi ha più carte, +1 a chi ha più denari, +1 per il <b>Settebello</b> (7 di denari), +1 per la <b>Primiera</b> (i migliori 7, 6 e Assi), +1 per ogni scopa.</p><p class="hint">Tocca una carta per giocarla. Se ci sono più prese possibili, ti faccio scegliere.</p>`,
  rubamazzo:`<h2>🐟 Rubamazzo</h2><p>Il gioco più semplice: perfetto per iniziare.</p><p>Hai 3 carte, sul tavolo ce ne sono 4. Giochi una carta:</p><p>• se sul tavolo c'è una carta <b>dello stesso numero</b>, la prendi e la metti sul tuo mazzetto;<br>• se la carta in cima al <b>mazzetto dell'avversario</b> ha lo stesso numero, gli <b>rubi tutto il mazzetto</b>!<br>• altrimenti la carta resta sul tavolo.</p><p><b>Vince chi alla fine ha più carte.</b></p>`,
- settemezzo:`<h2>7️⃣½ Sette e mezzo</h2><p><b>Scopo:</b> arrivare il più vicino possibile a <b>7 e mezzo</b>, senza superarlo.</p><p>Le carte dall'Asso al 7 valgono il loro numero. <b>Fante, Cavallo e Re valgono mezzo punto.</b> Il <b>Re di denari</b> è la "matta": vale quello che ti conviene.</p><p>Punti qualche gettone, poi chiedi carte (<b>Carta</b>) o ti fermi (<b>Sto</b>). Se superi 7 e mezzo hai sballato. Poi gioca il banco (il computer).</p><p>Parti con 10 gettoni, si giocano 8 mani. Vinci se finisci con più di 10 gettoni.</p>`,
+ settemezzo:`<h2>7️⃣½ Sette e mezzo</h2><p><b>Scopo:</b> arrivare il più vicino possibile a <b>7 e mezzo</b>, senza superarlo.</p><p>Le carte dall'Asso al 7 valgono il loro numero. <b>Fante, Cavallo e Re valgono mezzo punto.</b> Il <b>Re di denari</b> è la "matta": vale quello che ti conviene.</p><p>Punti qualche gettone, poi chiedi carte (<b>Carta</b>) o ti fermi (<b>Sto</b>). Se superi 7 e mezzo hai sballato. Poi gioca il banco (il computer).</p><p>Parti con 10 gettoni, si giocano 8 mani. Vinci se finisci con più di 10 gettoni.</p><p><b>Online:</b> tu e il tuo amico giocate contro lo stesso banco; vince chi finisce con più gettoni.</p>`,
  tressette:`<h2>🎴 Tressette (in due)</h2><p><b>Scopo:</b> arrivare a <b>21 punti</b>.</p><p>Hai 10 carte. Chi inizia gioca una carta; l'altro <b>deve rispondere con lo stesso seme</b> se ce l'ha. Vince la carta più forte del seme giocato (non ci sono briscole).</p><p>Dopo ogni mano tutti e due pescano una carta dal mazzo, finché c'è.</p><p><b>Ordine di forza:</b> Tre, Due, Asso, Re, Cavallo, Fante, 7, 6, 5, 4.</p><p><b>Punti:</b> Asso 1 punto · Tre, Due, Re, Cavallo, Fante valgono 1/3 di punto ciascuno · l'ultima mano vale 1 punto in più.</p>`};
-function menu(){app.innerHTML=`<div class="top"><button class="tb" id="home">⌂ Ritrovo</button><div class="ttl"></div><span style="display:flex;gap:6px">${muBtn()}<button class="tb" id="bigT">${document.body.classList.contains('big')?'A− Scritte normali':'A+ Scritte grandi'}</button></span></div>
- <div class="menu"><h1>🃏 Carte italiane</h1><p>Scegli un gioco. Giochi contro il computer.</p>
+function menu(){NET.playing=false;app.innerHTML=`<div class="top"><button class="tb" id="home">⌂ Ritrovo</button><div class="ttl"></div><span style="display:flex;gap:6px">${muBtn()}<button class="tb" id="bigT">${document.body.classList.contains('big')?'A− Scritte normali':'A+ Scritte grandi'}</button></span></div>
+ <div class="menu"><h1>🃏 Carte italiane</h1><p>Scegli un gioco: contro il computer o con un amico online.</p>
+ <button class="big-btn" id="online" style="background:linear-gradient(#d8f5ff,#8fd8ff);box-shadow:0 5px 0 #3a8ab0"><span class="e">👥</span><span>Gioca con un amico<small>Online, ognuno dal suo telefono</small></span></button>
  <button class="big-btn" data-g="rubamazzo"><span class="e">🐟</span><span>Rubamazzo<small>Il più facile · ruba il mazzetto!</small></span></button>
  <button class="big-btn" data-g="briscola"><span class="e">🃏</span><span>Briscola<small>Facile da imparare · 3 carte in mano</small></span></button>
  <button class="big-btn" data-g="scopa"><span class="e">🧹</span><span>Scopa<small>Prendi le carte dal tavolo · si gioca a 11</small></span></button>
@@ -113,136 +185,145 @@ function menu(){app.innerHTML=`<div class="top"><button class="tb" id="home">⌂
  <button class="big-btn" data-g="settemezzo"><span class="e">7️⃣</span><span>Sette e mezzo<small>Fortuna e coraggio · contro il banco</small></span></button>
  <p style="margin-top:8px">Difficoltà del computer</p><div class="row">${['facile','normale','difficile'].map(l=>`<button class="chip ${l===LEVEL?'on':''}" data-l="${l}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div>
  <p class="hint">Vincendo guadagni monete per il gioco di Ritrovo.</p></div>`;
- $('#home').onclick=()=>{location.href='index.html'};muBind();
+ $('#home').onclick=()=>{location.href='index.html'};muBind();$('#online').onclick=()=>lobbyMenu();
  $('#bigT').onclick=()=>{document.body.classList.toggle('big');LS.s('rv_big',document.body.classList.contains('big')?'1':'0');menu()};
  app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{LEVEL=b.dataset.l;LS.s('rv_carte_lv',LEVEL);menu()});
- app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const g=b.dataset.g;if(LS.g('rv_regole_'+g,'0')!=='1'){await overlay(REGOLE[g],[['Ho capito, giochiamo!','ok']]);LS.s('rv_regole_'+g,'1')}({briscola,scopa,tressette,rubamazzo,settemezzo})[g]()})}
-function shell(title,rulesKey){app.innerHTML=`<div class="top"><button class="tb" id="back">← Menu</button><div class="ttl">${title}</div><span style="display:flex;gap:6px">${muBtn()}<button class="tb" id="rules">❓ Regole</button></span></div>
+ app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const g=b.dataset.g;await showRules(g);({briscola,scopa,tressette,rubamazzo,settemezzo})[g]()})}
+async function showRules(g){if(LS.g('rv_regole_'+g,'0')!=='1'){await overlay(REGOLE[g],[['Ho capito, giochiamo!','ok']]);LS.s('rv_regole_'+g,'1')}}
+function shell(title,rulesKey,guest){app.innerHTML=`<div class="top"><button class="tb" id="back">← ${NET.on?'Esci':'Menu'}</button><div class="ttl">${title}</div><span style="display:flex;gap:6px">${muBtn()}<button class="tb" id="rules">❓ Regole</button></span></div>
  <div class="game"><div class="score" id="sc"></div><div class="hand cpu" id="cpu"></div><div class="mid"><div class="deck" id="dk"></div><div class="table" id="tb"></div><div class="msg" id="msg"></div></div><div class="hand" id="me"></div></div>`;
- let quit=false;$('#back').onclick=async()=>{if(await overlay('<h2>Vuoi lasciare la partita?</h2>',[['Sì, torna al menu','ok'],['No, continuo','ghost']])===0){quit=true;menu()}};$('#rules').onclick=()=>overlay(REGOLE[rulesKey]);muBind();
- return{msg:t=>{$('#msg').innerHTML=t},quit:()=>quit}}
+ let quit=false;$('#back').onclick=async()=>{if(await overlay('<h2>Vuoi lasciare la partita?</h2>'+(NET.on?'<p>Il tuo amico vedrà che sei uscito.</p>':''),[['Sì, esci','ok'],['No, continuo','ghost']])===0){quit=true;if(NET.ch)netClose();menu()}};$('#rules').onclick=()=>overlay(REGOLE[rulesKey]);muBind();
+ if(guest&&LS.g('rv_regole_'+rulesKey,'0')!=='1'){LS.s('rv_regole_'+rulesKey,'1');overlay(REGOLE[rulesKey],[['Ho capito','ok']])}
+ return{msg:(t,g)=>{$('#msg').innerHTML=t;NET.gmsg=g===undefined?t:g},quit:()=>quit||(NET.ch&&!NET.on&&NET.playing===false&&NET.wasOnline)}}
 
 /* ================= BRISCOLA ================= */
 const BR_FORZA={1:10,3:9,10:8,9:7,8:6,7:5,6:4,5:3,4:2,2:1},BR_PUNTI={1:11,3:10,10:4,9:3,8:2};
 const bp=c=>BR_PUNTI[c.v]||0;
-async function briscola(){const S=shell('🃏 Briscola','briscola');const D=deck();const me=[],cpu=[];for(let i=0;i<3;i++){me.push(D.pop());cpu.push(D.pop())}const br=D.shift();D.push(br);/* la briscola è l'ultima carta del mazzo */
- const bs=br.s;let pm=0,pc=0,first=Math.random()<.5?'me':'cpu',table=[];
- const draw=()=>{$('#sc').innerHTML=`<span>Tu: ${pm} punti</span><span>Briscola: ${bs} ${({denari:'🟡',coppe:'🍷',spade:'⚔️',bastoni:'🪵'})[bs]}</span><span>PC: ${pc}</span>`;
+async function briscola(){if(NET.on)startOnline('briscola');const S=shell('🃏 Briscola','briscola');const D=deck();const me=[],cpu=[];for(let i=0;i<3;i++){me.push(D.pop());cpu.push(D.pop())}const br=D.shift();D.push(br);
+ const bs=br.s;let pm=0,pc=0,first=Math.random()<.5?'me':'cpu',table=[],gturn=false;const ICO={denari:'🟡',coppe:'🍷',spade:'⚔️',bastoni:'🪵'};
+ const draw=()=>{$('#sc').innerHTML=`<span>Tu: ${pm} punti</span><span>Briscola: ${bs} ${ICO[bs]}</span><span>${esc(OPPS())}: ${pc}</span>`;
   const c=$('#cpu');c.innerHTML='';cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));
   const dk=$('#dk');dk.innerHTML='';if(D.length){dk.appendChild(cardEl(null,{back:1,sm:1}));const t=document.createElement('div');t.textContent=D.length+' carte';dk.appendChild(t);const b=cardEl(D[D.length-1],{sm:1});b.classList.add('brisc');dk.appendChild(b)}
   const tb=$('#tb');tb.innerHTML='';table.forEach(([w,c])=>{const e=cardEl(c);if(w==='cpu')e.style.transform='translateY(-10px) rotate(-4deg)';else e.style.transform='translateY(10px) rotate(4deg)';tb.appendChild(e)});
-  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');e.onclick=()=>pick(i);m.appendChild(e)})};
+  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');e.onclick=()=>pick(i);m.appendChild(e)});
+  sendView({sc:`<span>Tu: ${pc} punti</span><span>Briscola: ${bs} ${ICO[bs]}</span><span>${esc(MYNAME)}: ${pm}</span>`,oppN:me.length,deckN:D.length,brisc:D.length?D[D.length-1]:null,table:table.map(([w,c])=>[w==='cpu'?'me':'opp',c]),hand:cpu,turn:gturn,msg:NET.gmsg})};
  let pickR=null;const pick=i=>{if(pickR){const r=pickR;pickR=null;r(i)}};
- const beats=(a,b)=>{/* b batte a? a giocata per prima */if(b.s===a.s)return BR_FORZA[b.v]>BR_FORZA[a.v];return b.s===bs};
+ const beats=(a,b)=>{if(b.s===a.s)return BR_FORZA[b.v]>BR_FORZA[a.v];return b.s===bs};
  const cpuPlay=lead=>{const lv=LEVEL;if(lv==='facile'||Math.random()<(lv==='normale'?.15:0))return Math.floor(Math.random()*cpu.length);
   const val=c=>bp(c)+(c.s===bs?8:0)+BR_FORZA[c.v]*.1;let idx=cpu.map((c,i)=>i);
   if(!lead){return idx.sort((a,b)=>val(cpu[a])-val(cpu[b]))[0]}
   const pts=bp(lead);const win=idx.filter(i=>beats(lead,cpu[i]));
   if(win.length){const nonB=win.filter(i=>cpu[i].s!==bs);if(nonB.length)return nonB.sort((a,b)=>bp(cpu[b])-bp(cpu[a]))[0];if(pts>=4||(lv==='difficile'&&pts>=2)){return win.sort((a,b)=>val(cpu[a])-val(cpu[b]))[0]}}
   return idx.sort((a,b)=>val(cpu[a])-val(cpu[b]))[0]};
+ const opp=async lead=>{gturn=true;draw();let i=await oppPick(()=>cpuPlay(lead));gturn=false;if(i<0)return -1;if(!(i>=0&&i<cpu.length))i=0;return i};
  draw();
  while(me.length||cpu.length){if(S.quit())return;table=[];let lead,second;
-  if(first==='me'){S.msg('Tocca a te: gioca una carta');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return;lead=me.splice(i,1)[0];table.push(['me',lead]);draw();S.msg('Il computer pensa…');await wait(700);second=cpu.splice(cpuPlay(lead),1)[0];table.push(['cpu',second]);}
-  else{S.msg('Gioca il computer…');await wait(600);lead=cpu.splice(cpuPlay(null),1)[0];table.push(['cpu',lead]);draw();S.msg('Tocca a te: rispondi');const i=await new Promise(r=>pickR=r);if(S.quit())return;second=me.splice(i,1)[0];table.push(['me',second])}
-  draw();const w=beats(lead,second)?(first==='me'?'cpu':'me'):first;const p=bp(lead)+bp(second);if(w==='me')pm+=p;else pc+=p;
-  if(w==='me')sfx('take');S.msg(w==='me'?`✅ Prendi tu${p?' (+'+p+')':''}`:`❌ Prende il computer${p?' (+'+p+')':''}`);await wait(1300);first=w;table=[];
+  if(first==='me'){S.msg('Tocca a te: gioca una carta','Tocca a '+esc(MYNAME)+'…');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return;lead=me.splice(i,1)[0];table.push(['me',lead]);S.msg(NET.on?'Aspetto '+esc(PN())+'…':'Il computer pensa…','Tocca a te: rispondi');draw();if(!NET.on)await wait(700);const ci=await opp(lead);if(ci<0)return;second=cpu.splice(ci,1)[0];table.push(['cpu',second]);}
+  else{S.msg(NET.on?'Tocca a '+esc(PN())+'…':'Gioca il computer…','Tocca a te: gioca una carta');draw();if(!NET.on)await wait(600);const ci=await opp(null);if(ci<0)return;lead=cpu.splice(ci,1)[0];table.push(['cpu',lead]);S.msg('Tocca a te: rispondi','Risponde '+esc(MYNAME)+'…');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return;second=me.splice(i,1)[0];table.push(['me',second])}
+  const w=beats(lead,second)?(first==='me'?'cpu':'me'):first;const p=bp(lead)+bp(second);if(w==='me')pm+=p;else pc+=p;if(w==='me')sfx('take');
+  S.msg(w==='me'?`✅ Prendi tu${p?' (+'+p+')':''}`:`❌ Prende ${esc(OPPN())}${p?' (+'+p+')':''}`,w==='cpu'?`✅ Prendi tu${p?' (+'+p+')':''}`:`❌ Prende ${esc(MYNAME)}${p?' (+'+p+')':''}`);draw();await wait(1300);first=w;table=[];
   if(D.length){const a=D.pop(),b=D.pop();if(w==='me'){me.push(a);if(b)cpu.push(b)}else{cpu.push(a);if(b)me.push(b)}}draw()}
- const won=pm>pc,tie=pm===pc;const coins=reward('briscola',won);
- if(await overlay(`<h2>${won?'🏆 Hai vinto!':tie?'🤝 Pareggio! 60 a 60':'😅 Ha vinto il computer'}</h2><p>Tu <b>${pm}</b> · Computer <b>${pc}</b></p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)briscola();else menu()}
+ const won=pm>pc,tie=pm===pc;
+ endBoth('briscola',won,`<h2>${won?'🏆 Hai vinto!':tie?'🤝 Pareggio! 60 a 60':'😅 Ha vinto '+esc(OPPN())}</h2><p>Tu <b>${pm}</b> · ${esc(OPPS())} <b>${pc}</b></p>`,`<h2>${pc>pm?'🏆 Hai vinto!':tie?'🤝 Pareggio! 60 a 60':'😅 Ha vinto '+esc(MYNAME)}</h2><p>Tu <b>${pc}</b> · ${esc(MYNAME)} <b>${pm}</b></p>`,pc>pm,briscola)}
 
 /* ================= SCOPA ================= */
 const PRIM={7:21,6:18,1:16,5:15,4:14,3:13,2:12,8:10,9:10,10:10};
-function captures(card,table){const out=[];const same=table.map((c,i)=>i).filter(i=>table[i].v===card.v);if(same.length){same.forEach(i=>out.push([i]));return out}/* regola: se c'è la carta uguale devi prendere quella */
+function captures(card,table){const out=[];const same=table.map((c,i)=>i).filter(i=>table[i].v===card.v);if(same.length){same.forEach(i=>out.push([i]));return out}
  const n=table.length;for(let m=1;m<(1<<n);m++){let s=0;const ids=[];for(let i=0;i<n;i++)if(m&(1<<i)){s+=table[i].v;ids.push(i)}if(s===card.v&&ids.length>1)out.push(ids)}return out}
 function primiera(cards){let tot=0;for(const s of SEMI){const b=Math.max(0,...cards.filter(c=>c.s===s).map(c=>PRIM[c.v]));if(!b)return 0;tot+=b}return tot}
-async function scopa(){const S=shell('🧹 Scopa','scopa');let tm=0,tc=0,dealer=Math.random()<.5?'me':'cpu';
+async function scopa(){if(NET.on)startOnline('scopa');const S=shell('🧹 Scopa','scopa');let tm=0,tc=0,dealer=Math.random()<.5?'me':'cpu';
  while(tm<11&&tc<11){if(S.quit())return;const r=await scopaRound(S,dealer,tm,tc);if(!r)return;tm+=r.m;tc+=r.c;dealer=dealer==='me'?'cpu':'me';
-  if(tm<11&&tc<11||tm===tc){await overlay(`<h2>Fine del giro</h2>${r.txt}<p><b>Totale:</b> Tu ${tm} · Computer ${tc}<br><span class="hint">Si gioca fino a 11</span></p>`,[['Avanti','ok']]);if(tm===tc&&tm>=11){tm=tc=10}}else{const won=tm>tc;const coins=reward('scopa',won);
-  if(await overlay(`<h2>${won?'🏆 Hai vinto la partita!':'😅 Ha vinto il computer'}</h2>${r.txt}<p><b>Finale:</b> Tu ${tm} · Computer ${tc}</p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)scopa();else menu();return}}}
+  if(tm<11&&tc<11||tm===tc){if(NET.on)netSend({t:'info',html:`<h2>Fine del giro</h2>${r.gtxt}<p><b>Totale:</b> Tu ${tc} · ${esc(MYNAME)} ${tm}<br><span class="hint">Si gioca fino a 11</span></p>`});await overlay(`<h2>Fine del giro</h2>${r.txt}<p><b>Totale:</b> Tu ${tm} · ${esc(OPPS())} ${tc}<br><span class="hint">Si gioca fino a 11</span></p>`,[['Avanti','ok']]);if(tm===tc&&tm>=11){tm=tc=10}}
+  else{const won=tm>tc;endBoth('scopa',won,`<h2>${won?'🏆 Hai vinto la partita!':'😅 Ha vinto '+esc(OPPN())}</h2>${r.txt}<p><b>Finale:</b> Tu ${tm} · ${esc(OPPS())} ${tc}</p>`,`<h2>${!won?'🏆 Hai vinto la partita!':'😅 Ha vinto '+esc(MYNAME)}</h2>${r.gtxt}<p><b>Finale:</b> Tu ${tc} · ${esc(MYNAME)} ${tm}</p>`,!won,scopa);return}}}
 async function scopaRound(S,dealer,tm,tc){const D=deck();let table=D.splice(0,4);while(table.filter(c=>c.v===10).length>=3){D.push(...table);table=D.splice(0,4)}
- const me=[],cpu=[],pm=[],pc=[];let sm=0,scc=0,last=null,turn=dealer==='me'?'cpu':'me';let sel=null;
+ const me=[],cpu=[],pm=[],pc=[];let sm=0,scc=0,last=null,turn=dealer==='me'?'cpu':'me';let sel=null,gturn=false;
  const deal=()=>{for(let i=0;i<3;i++){me.push(D.pop());cpu.push(D.pop())}};deal();
- const draw=(hl)=>{$('#sc').innerHTML=`<span>Tu: ${tm} pt · ${pm.length} carte · ${sm} scope</span><span>PC: ${tc} pt · ${pc.length} carte</span>`;
+ const draw=(hl)=>{$('#sc').innerHTML=`<span>Tu: ${tm} pt · ${pm.length} carte · ${sm} scope</span><span>${esc(OPPS())}: ${tc} pt · ${pc.length} carte</span>`;
   const c=$('#cpu');c.innerHTML='';cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));
   const dk=$('#dk');dk.innerHTML='';if(D.length){dk.appendChild(cardEl(null,{back:1,sm:1}));const t=document.createElement('div');t.textContent=D.length;dk.appendChild(t)}
   const tb=$('#tb');tb.innerHTML='';table.forEach((c,i)=>{const e=cardEl(c,{sm:table.length>6});if(hl&&hl.includes(i))e.classList.add('can');tb.appendChild(e)});
-  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');if(sel===i)e.classList.add('sel');e.onclick=()=>pickR&&pickR(i);m.appendChild(e)})};
+  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');if(sel===i)e.classList.add('sel');e.onclick=()=>pickR&&pickR(i);m.appendChild(e)});
+  sendView({sc:`<span>Tu: ${tc} pt · ${pc.length} carte · ${scc} scope</span><span>${esc(MYNAME)}: ${tm} pt · ${pm.length} carte</span>`,oppN:me.length,deckN:D.length,table:table.map(c=>[null,c]),hand:cpu,turn:gturn,msg:NET.gmsg})};
  let pickR=null;
- const doPlay=async(who,card,cap)=>{const hand=who==='me'?pm:pc;if(cap){const taken=cap.map(i=>table[i]);table=table.filter((_,i)=>!cap.includes(i));hand.push(card,...taken);last=who;
+ const doPlay=async(who,card,cap)=>{const hand=who==='me'?pm:pc;const W=who==='me'?'Tu':OPPN(),WG=who==='me'?MYNAME:'Tu';if(cap){const taken=cap.map(i=>table[i]);table=table.filter((_,i)=>!cap.includes(i));hand.push(card,...taken);last=who;sfx('take');
    const isScopa=table.length===0&&(D.length||me.length||cpu.length);if(isScopa){if(who==='me')sm++;else scc++}
-   S.msg((who==='me'?'✅ Prendi ':'🤖 Il computer prende ')+taken.map(name).join(' + ')+(isScopa?' — <b>SCOPA!</b> 🧹':''))}
-  else{table.push(card);S.msg(who==='me'?'Hai lasciato '+name(card)+' sul tavolo':'🤖 Il computer lascia '+name(card))}};
+   const tx=taken.map(name).join(' + ')+(isScopa?' — <b>SCOPA!</b> 🧹':'');S.msg((who==='me'?'✅ Prendi ':'🤖 '+esc(OPPN())+' prende ')+tx,(who==='cpu'?'✅ Prendi ':'👤 '+esc(MYNAME)+' prende ')+tx)}
+  else{table.push(card);S.msg(who==='me'?'Hai lasciato '+name(card)+' sul tavolo':esc(OPPN())+' lascia '+name(card),who==='cpu'?'Hai lasciato '+name(card)+' sul tavolo':esc(MYNAME)+' lascia '+name(card))}};
  const cpuMove=()=>{let best=null,bv=-1e9;cpu.forEach((card,hi)=>{const caps=captures(card,table);const opts=caps.length?caps:[null];for(const cap of opts){let v=0;if(cap){const taken=cap.map(i=>table[i]).concat(card);v+=taken.length*1+taken.filter(c=>c.s==='denari').length*1.5+(taken.some(c=>c.s==='denari'&&c.v===7)?8:0)+taken.filter(c=>c.v===7).length*2+taken.filter(c=>c.v===6).length*.8+(cap.length===table.length&&(D.length||cpu.length>1||me.length)?10:0)}else{v-=(card.v===7?6:0)+(card.s==='denari'?2:0);const rest=table.reduce((a,c)=>a+c.v,0)+card.v;if(rest<=10&&LEVEL!=='facile')v-=5;v-=(10-card.v)*.1}
    if(LEVEL==='facile')v+=Math.random()*8;else if(LEVEL==='normale')v+=Math.random()*2;if(v>bv){bv=v;best=[hi,cap]}}});return best};
  while(me.length||cpu.length||D.length){if(S.quit())return null;if(!me.length&&!cpu.length){deal();S.msg('Nuove carte!');draw();await wait(700)}
-  if(turn==='me'){sel=null;S.msg('Tocca a te: gioca una carta');draw();let done=false;while(!done){const i=await new Promise(r=>pickR=r);pickR=null;if(S.quit())return null;const card=me[i];const caps=captures(card,table);
+  if(turn==='me'){sel=null;S.msg('Tocca a te: gioca una carta','Tocca a '+esc(MYNAME)+'…');draw();let done=false;while(!done){const i=await new Promise(r=>pickR=r);pickR=null;if(S.quit())return null;const card=me[i];const caps=captures(card,table);
     if(caps.length<=1){me.splice(i,1);await doPlay('me',card,caps[0]||null);done=true}
     else{sel=i;draw();const ch=await overlay(`<h2>Cosa prendi con ${name(card)}?</h2>`,caps.map(cp=>[cp.map(j=>name(table[j])).join(' + '),'ghost']).concat([['Annulla','ok']]));if(ch<caps.length){me.splice(i,1);await doPlay('me',card,caps[ch]);done=true}else{sel=null;draw()}}}
    draw();await wait(900);turn='cpu'}
-  else{S.msg('Gioca il computer…');draw();await wait(800);const [hi,cap]=cpuMove();const card=cpu.splice(hi,1)[0];draw(cap);await wait(500);await doPlay('cpu',card,cap);draw();await wait(1100);turn='me'}}
- if(table.length&&last){(last==='me'?pm:pc).push(...table);S.msg('Le carte rimaste vanno a '+(last==='me'?'te':'al computer'));table=[];draw();await wait(1000)}
- let m=sm,c=scc;const L=[];const cmp=(a,b,t)=>{if(a>b){m++;L.push('✅ '+t+': tu')}else if(b>a){c++;L.push('🤖 '+t+': computer')}else L.push('🤝 '+t+': pari')};
- cmp(pm.length,pc.length,'Carte ('+pm.length+'–'+pc.length+')');cmp(pm.filter(x=>x.s==='denari').length,pc.filter(x=>x.s==='denari').length,'Denari');
- if(pm.some(x=>x.s==='denari'&&x.v===7)){m++;L.push('✅ Settebello: tu')}else{c++;L.push('🤖 Settebello: computer')}
- cmp(primiera(pm),primiera(pc),'Primiera');if(sm)L.push('🧹 Le tue scope: '+sm);if(scc)L.push('🧹 Scope del computer: '+scc);
- return{m,c,txt:`<p>${L.join('<br>')}</p><p>In questo giro: Tu <b>+${m}</b> · Computer <b>+${c}</b></p>`}}
+  else{let hi,cap;if(NET.on){S.msg('Tocca a '+esc(PN())+'…','Tocca a te: gioca una carta');gturn=true;draw();hi=await oppPick(()=>0);gturn=false;if(hi<0)return null;if(!(hi>=0&&hi<cpu.length))hi=0;const card=cpu[hi];const caps=captures(card,table);cap=caps[0]||null;if(caps.length>1){const k=await oppAsk('Cosa prendi con '+name(card)+'?',caps.map(cp=>cp.map(j=>name(table[j])).join(' + ')));if(k<0)return null;cap=caps[Math.max(0,Math.min(caps.length-1,k))]}}
+   else{S.msg('Gioca il computer…');draw();await wait(800);[hi,cap]=cpuMove()}
+   const card=cpu.splice(hi,1)[0];draw(cap);await wait(500);await doPlay('cpu',card,cap);draw();await wait(1100);turn='me'}}
+ if(table.length&&last){(last==='me'?pm:pc).push(...table);S.msg('Le carte rimaste vanno a '+(last==='me'?'te':esc(OPPN())),'Le carte rimaste vanno a '+(last==='cpu'?'te':esc(MYNAME)));table=[];draw();await wait(1000)}
+ let m=sm,c=scc;const L=[],G=[];const cmp=(a,b,t)=>{if(a>b){m++;L.push('✅ '+t+': tu');G.push('👤 '+t+': '+esc(MYNAME))}else if(b>a){c++;L.push('👤 '+t+': '+esc(OPPS()));G.push('✅ '+t+': tu')}else{L.push('🤝 '+t+': pari');G.push('🤝 '+t+': pari')}};
+ cmp(pm.length,pc.length,'Carte');cmp(pm.filter(x=>x.s==='denari').length,pc.filter(x=>x.s==='denari').length,'Denari');
+ if(pm.some(x=>x.s==='denari'&&x.v===7)){m++;L.push('✅ Settebello: tu');G.push('👤 Settebello: '+esc(MYNAME))}else{c++;L.push('👤 Settebello: '+esc(OPPS()));G.push('✅ Settebello: tu')}
+ cmp(primiera(pm),primiera(pc),'Primiera');if(sm){L.push('🧹 Le tue scope: '+sm);G.push('🧹 Scope di '+esc(MYNAME)+': '+sm)}if(scc){L.push('🧹 Scope di '+esc(OPPS())+': '+scc);G.push('🧹 Le tue scope: '+scc)}
+ return{m,c,txt:`<p>${L.join('<br>')}</p><p>In questo giro: Tu <b>+${m}</b> · ${esc(OPPS())} <b>+${c}</b></p>`,gtxt:`<p>${G.join('<br>')}</p><p>In questo giro: Tu <b>+${c}</b> · ${esc(MYNAME)} <b>+${m}</b></p>`}}
 
 /* ================= TRESSETTE (a due) ================= */
 const TR_F={3:10,2:9,1:8,10:7,9:6,8:5,7:4,6:3,5:2,4:1};const trP=c=>c.v===1?3:([2,3,8,9,10].includes(c.v)?1:0);/* in terzi */
-async function tressette(){const S=shell('🎴 Tressette','tressette');let tm=0,tc=0,first=Math.random()<.5?'me':'cpu';
+async function tressette(){if(NET.on)startOnline('tressette');const S=shell('🎴 Tressette','tressette');let tm=0,tc=0,first=Math.random()<.5?'me':'cpu';
  while(tm<21&&tc<21){if(S.quit())return;const r=await trRound(S,first,tm,tc);if(!r)return;tm+=r.m;tc+=r.c;first=first==='me'?'cpu':'me';
-  if(tm>=21||tc>=21){if(tm===tc){tm=tc=20;continue}const won=tm>tc;const coins=reward('tressette',won);if(await overlay(`<h2>${won?'🏆 Hai vinto!':'😅 Ha vinto il computer'}</h2><p>Finale: Tu <b>${tm}</b> · Computer <b>${tc}</b></p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)tressette();else menu();return}
-  await overlay(`<h2>Fine della mano</h2><p>In questa mano: Tu <b>${r.m}</b> · Computer <b>${r.c}</b></p><p>Totale: Tu ${tm} · Computer ${tc}<br><span class="hint">Si gioca fino a 21</span></p>`,[['Avanti','ok']])}}
-async function trRound(S,first,tm,tc){const D=deck();const me=D.splice(0,10),cpu=D.splice(0,10);let pm=0,pc=0,table=[],turn=first;let pickR=null;
- const sortH=h=>h.sort((a,b)=>SEMI.indexOf(a.s)-SEMI.indexOf(b.s)||TR_F[b.v]-TR_F[a.v]);sortH(me);
- const draw=(lead)=>{$('#sc').innerHTML=`<span>Tu: ${tm} (+${Math.floor(pm/3)})</span><span>Mazzo: ${D.length}</span><span>PC: ${tc} (+${Math.floor(pc/3)})</span>`;
+  if(tm>=21||tc>=21){if(tm===tc){tm=tc=20;continue}const won=tm>tc;endBoth('tressette',won,`<h2>${won?'🏆 Hai vinto!':'😅 Ha vinto '+esc(OPPN())}</h2><p>Finale: Tu <b>${tm}</b> · ${esc(OPPS())} <b>${tc}</b></p>`,`<h2>${!won?'🏆 Hai vinto!':'😅 Ha vinto '+esc(MYNAME)}</h2><p>Finale: Tu <b>${tc}</b> · ${esc(MYNAME)} <b>${tm}</b></p>`,!won,tressette);return}
+  if(NET.on)netSend({t:'info',html:`<h2>Fine della mano</h2><p>In questa mano: Tu <b>${r.c}</b> · ${esc(MYNAME)} <b>${r.m}</b></p><p>Totale: Tu ${tc} · ${esc(MYNAME)} ${tm}</p>`});
+  await overlay(`<h2>Fine della mano</h2><p>In questa mano: Tu <b>${r.m}</b> · ${esc(OPPS())} <b>${r.c}</b></p><p>Totale: Tu ${tm} · ${esc(OPPS())} ${tc}<br><span class="hint">Si gioca fino a 21</span></p>`,[['Avanti','ok']])}}
+async function trRound(S,first,tm,tc){const D=deck();const me=D.splice(0,10),cpu=D.splice(0,10);let pm=0,pc=0,table=[],turn=first;let pickR=null,gturn=false,glead=null;
+ const sortH=h=>h.sort((a,b)=>SEMI.indexOf(a.s)-SEMI.indexOf(b.s)||TR_F[b.v]-TR_F[a.v]);sortH(me);sortH(cpu);
+ const draw=(lead)=>{$('#sc').innerHTML=`<span>Tu: ${tm} (+${Math.floor(pm/3)})</span><span>Mazzo: ${D.length}</span><span>${esc(OPPS())}: ${tc} (+${Math.floor(pc/3)})</span>`;
   const c=$('#cpu');c.innerHTML='';c.classList.toggle('ovl',cpu.length>5);cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));$('#dk').innerHTML='';
   const tb=$('#tb');tb.innerHTML='';table.forEach(([w,c])=>{const e=cardEl(c);e.style.transform=w==='cpu'?'translateY(-10px) rotate(-4deg)':'translateY(10px) rotate(4deg)';tb.appendChild(e)});
-  const m=$('#me');m.innerHTML='';m.classList.toggle('wrap',me.length>5);const has=lead&&me.some(x=>x.s===lead.s);me.forEach((c,i)=>{const e=cardEl(c,{sm:me.length>5});const ok=!lead||!has||c.s===lead.s;e.classList.add(ok?'play':'dim');e.onclick=()=>{if(ok&&pickR){const r=pickR;pickR=null;r(i)}};m.appendChild(e)})};
+  const m=$('#me');m.innerHTML='';m.classList.toggle('wrap',me.length>5);const has=lead&&me.some(x=>x.s===lead.s);me.forEach((c,i)=>{const e=cardEl(c,{sm:me.length>5});const ok=!lead||!has||c.s===lead.s;e.classList.add(ok?'play':'dim');e.onclick=()=>{if(ok&&pickR){const r=pickR;pickR=null;r(i)}};m.appendChild(e)});
+  const gh=glead&&cpu.some(x=>x.s===glead.s);sendView({sc:`<span>Tu: ${tc} (+${Math.floor(pc/3)})</span><span>Mazzo: ${D.length}</span><span>${esc(MYNAME)}: ${tm} (+${Math.floor(pm/3)})</span>`,oppN:me.length,table:table.map(([w,c])=>[w==='cpu'?'me':'opp',c]),hand:cpu,ok:cpu.map(x=>!glead||!gh||x.s===glead.s),turn:gturn,msg:NET.gmsg})};
  const cpuPlay=lead=>{let idx=cpu.map((c,i)=>i);if(lead&&cpu.some(c=>c.s===lead.s))idx=idx.filter(i=>cpu[i].s===lead.s);if(LEVEL==='facile')return idx[Math.floor(Math.random()*idx.length)];
-  if(!lead){/* attacca dal seme più lungo, col Tre se ce l'ha, altrimenti una carta bassa */const cnt=s=>cpu.filter(c=>c.s===s).length;const s=SEMI.slice().sort((a,b)=>cnt(b)-cnt(a))[0];const ins=idx.filter(i=>cpu[i].s===s);const tre=ins.find(i=>cpu[i].v===3);if(tre!==undefined)return tre;return ins.sort((a,b)=>trP(cpu[a])-trP(cpu[b])||TR_F[cpu[a].v]-TR_F[cpu[b].v])[0]}
+  if(!lead){const cnt=s=>cpu.filter(c=>c.s===s).length;const s=SEMI.slice().sort((a,b)=>cnt(b)-cnt(a))[0];const ins=idx.filter(i=>cpu[i].s===s);const tre=ins.find(i=>cpu[i].v===3);if(tre!==undefined)return tre;return ins.sort((a,b)=>trP(cpu[a])-trP(cpu[b])||TR_F[cpu[a].v]-TR_F[cpu[b].v])[0]}
   const follow=idx.filter(i=>cpu[i].s===lead.s);if(follow.length){const win=follow.filter(i=>TR_F[cpu[i].v]>TR_F[lead.v]);if(win.length&&(trP(lead)>0||LEVEL==='difficile'||win.some(i=>trP(cpu[i])>0)))return win.sort((a,b)=>TR_F[cpu[a].v]-TR_F[cpu[b].v])[0];return follow.sort((a,b)=>trP(cpu[a])-trP(cpu[b])||TR_F[cpu[a].v]-TR_F[cpu[b].v])[0]}
   return idx.sort((a,b)=>trP(cpu[a])-trP(cpu[b])||TR_F[cpu[a].v]-TR_F[cpu[b].v])[0]};
+ const opp=async lead=>{glead=lead;gturn=true;draw();let i=await oppPick(()=>cpuPlay(lead));gturn=false;glead=null;if(i<0)return -1;if(!(i>=0&&i<cpu.length))i=cpuPlay(lead);if(lead&&cpu.some(c=>c.s===lead.s)&&cpu[i].s!==lead.s)i=cpuPlay(lead);return i};
  let lastW=null;draw();
  while(me.length){if(S.quit())return null;table=[];let lead,sec;
-  if(turn==='me'){S.msg('Tocca a te: gioca una carta');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return null;lead=me.splice(i,1)[0];table.push(['me',lead]);draw();await wait(600);sec=cpu.splice(cpuPlay(lead),1)[0];table.push(['cpu',sec])}
-  else{S.msg('Gioca il computer…');draw();await wait(700);lead=cpu.splice(cpuPlay(null),1)[0];table.push(['cpu',lead]);S.msg(me.some(c=>c.s===lead.s)?'Rispondi a '+lead.s+' (carte accese)':'Non hai '+lead.s+': gioca quella che vuoi');draw(lead);const i=await new Promise(r=>pickR=r);if(S.quit())return null;sec=me.splice(i,1)[0];table.push(['me',sec])}
-  draw();const w=(sec.s===lead.s&&TR_F[sec.v]>TR_F[lead.v])?(turn==='me'?'cpu':'me'):turn;const p=trP(lead)+trP(sec);if(w==='me')pm+=p;else pc+=p;lastW=w;
-  S.msg(w==='me'?'✅ Prendi tu':'❌ Prende il computer');await wait(1200);
-  if(D.length){const a=D.shift(),b=D.shift();const show=[];if(w==='me'){me.push(a);cpu.push(b);show.push('Tu peschi '+name(a))}else{cpu.push(a);me.push(b);show.push('Tu peschi '+name(b))}sortH(me);S.msg(show.join(''));draw();await wait(900)}
+  if(turn==='me'){S.msg('Tocca a te: gioca una carta','Tocca a '+esc(MYNAME)+'…');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return null;lead=me.splice(i,1)[0];table.push(['me',lead]);S.msg(NET.on?'Aspetto '+esc(PN())+'…':'',cpu.some(c=>c.s===lead.s)?'Rispondi a '+lead.s+' (carte accese)':'Non hai '+lead.s+': gioca quella che vuoi');draw();if(!NET.on)await wait(600);const ci=await opp(lead);if(ci<0)return null;sec=cpu.splice(ci,1)[0];table.push(['cpu',sec])}
+  else{S.msg(NET.on?'Tocca a '+esc(PN())+'…':'Gioca il computer…','Tocca a te: gioca una carta');draw();if(!NET.on)await wait(700);const ci=await opp(null);if(ci<0)return null;lead=cpu.splice(ci,1)[0];table.push(['cpu',lead]);S.msg(me.some(c=>c.s===lead.s)?'Rispondi a '+lead.s+' (carte accese)':'Non hai '+lead.s+': gioca quella che vuoi','Risponde '+esc(MYNAME)+'…');draw(lead);const i=await new Promise(r=>pickR=r);if(S.quit())return null;sec=me.splice(i,1)[0];table.push(['me',sec])}
+  const w=(sec.s===lead.s&&TR_F[sec.v]>TR_F[lead.v])?(turn==='me'?'cpu':'me'):turn;const p=trP(lead)+trP(sec);if(w==='me')pm+=p;else pc+=p;lastW=w;if(w==='me')sfx('take');
+  S.msg(w==='me'?'✅ Prendi tu':'❌ Prende '+esc(OPPN()),w==='cpu'?'✅ Prendi tu':'❌ Prende '+esc(MYNAME));draw();await wait(1200);
+  if(D.length){const a=D.shift(),b=D.shift();let mine,his;if(w==='me'){me.push(a);cpu.push(b);mine=a;his=b}else{cpu.push(a);me.push(b);mine=b;his=a}sortH(me);sortH(cpu);S.msg('Tu peschi '+name(mine)+' · '+esc(OPPS())+' pesca '+name(his),'Tu peschi '+name(his)+' · '+esc(MYNAME)+' pesca '+name(mine));draw();await wait(1100)}
   turn=w}
  if(lastW==='me')pm+=3;else pc+=3;return{m:Math.floor(pm/3),c:Math.floor(pc/3)}}
 
-
 /* ================= RUBAMAZZO ================= */
-async function rubamazzo(){const S=shell('🐟 Rubamazzo','rubamazzo');const D=deck();let table=D.splice(0,4);const me=[],cpu=[];let pm=[],pc=[];let turn=Math.random()<.5?'me':'cpu';let pickR=null;
+async function rubamazzo(){if(NET.on)startOnline('rubamazzo');const S=shell('🐟 Rubamazzo','rubamazzo');const D=deck();let table=D.splice(0,4);const me=[],cpu=[];let pm=[],pc=[];let turn=Math.random()<.5?'me':'cpu';let pickR=null,gturn=false;
  const deal=()=>{for(let i=0;i<3&&D.length;i++){me.push(D.pop());cpu.push(D.pop())}};deal();
- const pileEl=(p,who)=>{const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;font:700 calc(12px*var(--f)) inherit';if(p.length){w.appendChild(cardEl(p[p.length-1],{sm:1}))}else{const e=document.createElement('div');e.className='card sm';e.style.opacity=.25;w.appendChild(e)}const t=document.createElement('div');t.textContent=(who==='me'?'Tuo':'PC')+': '+p.length;w.appendChild(t);return w};
- const draw=()=>{$('#sc').innerHTML=`<span>Tue carte: ${pm.length}</span><span>Mazzo: ${D.length}</span><span>PC: ${pc.length}</span>`;
-  const c=$('#cpu');c.innerHTML='';cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));c.appendChild(pileEl(pc,'cpu'));
+ const draw=()=>{$('#sc').innerHTML=`<span>Tue carte: ${pm.length}</span><span>Mazzo: ${D.length}</span><span>${esc(OPPS())}: ${pc.length}</span>`;
+  const c=$('#cpu');c.innerHTML='';cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));c.appendChild(pileEl(pc[pc.length-1],pc.length,OPPS()));
   $('#dk').innerHTML='';const tb=$('#tb');tb.innerHTML='';table.forEach(c=>tb.appendChild(cardEl(c,{sm:table.length>6})));
-  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');e.onclick=()=>{if(pickR){const r=pickR;pickR=null;r(i)}};m.appendChild(e)});m.appendChild(pileEl(pm,'me'))};
- const play=(who,card)=>{const mine=who==='me'?pm:pc,opp=who==='me'?pc:pm;const top=opp[opp.length-1];
-  if(top&&top.v===card.v){const n=opp.length;mine.push(...opp.splice(0),card);return (who==='me'?'🎉 Hai rubato il mazzetto del computer! (+'+(n+1)+' carte)':'😱 Il computer ti ha rubato il mazzetto! ('+n+' carte)')}
-  const i=table.findIndex(c=>c.v===card.v);if(i>=0){mine.push(table.splice(i,1)[0],card);return who==='me'?'✅ Prendi '+name(mine[mine.length-2]):'🤖 Il computer prende '+name(mine[mine.length-2])}
-  table.push(card);return who==='me'?'Lasci '+name(card)+' sul tavolo':'🤖 Il computer lascia '+name(card)};
+  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');e.onclick=()=>{if(pickR){const r=pickR;pickR=null;r(i)}};m.appendChild(e)});m.appendChild(pileEl(pm[pm.length-1],pm.length,'Tuo'));
+  sendView({sc:`<span>Tue carte: ${pc.length}</span><span>Mazzo: ${D.length}</span><span>${esc(MYNAME)}: ${pm.length}</span>`,oppN:me.length,oppPile:pm[pm.length-1]||null,oppPileN:pm.length,myPile:pc[pc.length-1]||null,myPileN:pc.length,table:table.map(c=>[null,c]),hand:cpu,turn:gturn,msg:NET.gmsg})};
+ const play=(who,card)=>{const mine=who==='me'?pm:pc,opp=who==='me'?pc:pm;const top=opp[opp.length-1];const A=who==='me'?'Tu':OPPN(),B=who==='me'?MYNAME:'Tu';
+  if(top&&top.v===card.v){const n=opp.length;mine.push(...opp.splice(0),card);sfx('take');return who==='me'?['🎉 Hai rubato il mazzetto di '+esc(OPPN())+'! (+'+(n+1)+' carte)','😱 '+esc(MYNAME)+' ti ha rubato il mazzetto! ('+n+' carte)']:['😱 '+esc(OPPN())+' ti ha rubato il mazzetto! ('+n+' carte)','🎉 Hai rubato il mazzetto di '+esc(MYNAME)+'! (+'+(n+1)+' carte)']}
+  const i=table.findIndex(c=>c.v===card.v);if(i>=0){const t=table.splice(i,1)[0];mine.push(t,card);if(who==='me')sfx('take');return who==='me'?['✅ Prendi '+name(t),esc(MYNAME)+' prende '+name(t)]:[esc(OPPN())+' prende '+name(t),'✅ Prendi '+name(t)]}
+  table.push(card);return who==='me'?['Lasci '+name(card)+' sul tavolo',esc(MYNAME)+' lascia '+name(card)]:[esc(OPPN())+' lascia '+name(card),'Lasci '+name(card)+' sul tavolo']};
  const cpuPick=()=>{if(LEVEL==='facile')return Math.floor(Math.random()*cpu.length);let b=0,bv=-1;cpu.forEach((c,i)=>{const top=pm[pm.length-1];let v=top&&top.v===c.v?100+pm.length:table.some(t=>t.v===c.v)?10:0;if(LEVEL==='normale')v+=Math.random()*3;if(v>bv){bv=v;b=i}});return b};
  draw();
- while(me.length||cpu.length||D.length){if(S.quit())return;if(!me.length&&!cpu.length){deal();draw();S.msg('Nuove carte!');await wait(600)}
-  if(turn==='me'){S.msg('Tocca a te: gioca una carta');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return;S.msg(play('me',me.splice(i,1)[0]));draw();await wait(1100);turn='cpu'}
-  else{S.msg('Gioca il computer…');await wait(700);S.msg(play('cpu',cpu.splice(cpuPick(),1)[0]));draw();await wait(1300);turn='me'}}
- const won=pm.length>pc.length;const coins=reward('rubamazzo',won);
- if(await overlay(`<h2>${won?'🏆 Hai vinto!':pm.length===pc.length?'🤝 Pareggio!':'😅 Ha vinto il computer'}</h2><p>Le tue carte: <b>${pm.length}</b> · Computer: <b>${pc.length}</b></p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)rubamazzo();else menu()}
+ while(me.length||cpu.length||D.length){if(S.quit())return;if(!me.length&&!cpu.length){deal();S.msg('Nuove carte!');draw();await wait(600)}
+  if(turn==='me'){S.msg('Tocca a te: gioca una carta','Tocca a '+esc(MYNAME)+'…');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return;S.msg(...play('me',me.splice(i,1)[0]));draw();await wait(1100);turn='cpu'}
+  else{S.msg(NET.on?'Tocca a '+esc(PN())+'…':'Gioca il computer…','Tocca a te: gioca una carta');gturn=true;draw();if(!NET.on)await wait(700);let ci=await oppPick(cpuPick);gturn=false;if(ci<0)return;if(!(ci>=0&&ci<cpu.length))ci=0;S.msg(...play('cpu',cpu.splice(ci,1)[0]));draw();await wait(1300);turn='me'}}
+ const won=pm.length>pc.length,tie=pm.length===pc.length;
+ endBoth('rubamazzo',won,`<h2>${won?'🏆 Hai vinto!':tie?'🤝 Pareggio!':'😅 Ha vinto '+esc(OPPN())}</h2><p>Le tue carte: <b>${pm.length}</b> · ${esc(OPPS())}: <b>${pc.length}</b></p>`,`<h2>${pc.length>pm.length?'🏆 Hai vinto!':tie?'🤝 Pareggio!':'😅 Ha vinto '+esc(MYNAME)}</h2><p>Le tue carte: <b>${pc.length}</b> · ${esc(MYNAME)}: <b>${pm.length}</b></p>`,pc.length>pm.length,rubamazzo)}
 
-/* ================= SETTE E MEZZO ================= */
+/* ================= SETTE E MEZZO (online: stessa sfida contro il banco, vince chi ha più gettoni) ================= */
 const smV=c=>c.v<=7?c.v:.5;const isMatta=c=>c.s==='denari'&&c.v===10;
 const smTot=h=>{const base=h.filter(c=>!isMatta(c)).reduce((a,c)=>a+smV(c),0);if(!h.some(isMatta))return base;let best=base+.5;for(const v of [1,2,3,4,5,6,7,.5]){const t=base+v;if(t<=7.5&&t>best)best=t}return best};
 const fmt=t=>(t%1?Math.floor(t)+' e mezzo':String(t)).replace(/^0 e mezzo$/,'mezzo');
-async function settemezzo(){const S=shell('7️⃣½ Sette e mezzo','settemezzo');let chips=10;
+async function settemezzo(){const duel=NET.on;if(duel&&NET.host)startOnline('settemezzo');NET.smOther=null;NET.playing=duel;const S=shell('7️⃣½ Sette e mezzo','settemezzo',duel&&!NET.host);let chips=10;
  for(let round=1;round<=8&&chips>0;round++){if(S.quit())return;const D=deck();const me=[D.pop()],bk=[D.pop()];let bet=0;
-  const draw=(showBk)=>{$('#sc').innerHTML=`<span>🪙 Gettoni: ${chips}</span><span>Mano ${round}/8</span><span>Puntata: ${bet||'-'}</span>`;
+  const draw=(showBk)=>{$('#sc').innerHTML=`<span>🪙 Gettoni: ${chips}</span><span>Mano ${round}/8</span><span>${duel?esc(PN())+(NET.smOther!=null?': '+NET.smOther:' gioca…'):'Puntata: '+(bet||'-')}</span>`;
    const c=$('#cpu');c.innerHTML='';bk.forEach((x,i)=>c.appendChild(cardEl(x,{back:!showBk&&i===0,sm:1})));$('#dk').innerHTML='';
-   $('#tb').innerHTML=`<div class="hint" style="font-size:calc(15px*var(--f))">Banco: ${showBk?fmt(smTot(bk)):'?'} · Tu: <b>${fmt(smTot(me))}</b></div>`;
+   $('#tb').innerHTML=`<div class="hint" style="font-size:calc(15px*var(--f))">Banco: ${showBk?fmt(smTot(bk)):'?'} · Tu: <b>${fmt(smTot(me))}</b>${bet?' · puntata '+bet:''}</div>`;
    const m=$('#me');m.innerHTML='';me.forEach(x=>m.appendChild(cardEl(x)))};
   draw(false);S.msg('Quanti gettoni punti?');
   bet=await new Promise(r=>{const b=$('#tb');const row=document.createElement('div');row.className='row';row.style.marginTop='8px';[1,2,3].filter(n=>n<=chips).forEach(n=>{const x=document.createElement('button');x.className='ok';x.style.padding='10px 18px';x.textContent='Punta '+n;x.onclick=()=>r(n);row.appendChild(x)});b.appendChild(row)});
@@ -255,11 +336,20 @@ async function settemezzo(){const S=shell('7️⃣½ Sette e mezzo','settemezzo'
    while(smTot(bk)<7.5&&(smTot(bk)<stopAt||(LEVEL!=='facile'&&smTot(bk)<target))){bk.push(D.pop());draw(true);await wait(700)}
    const b=smTot(bk);if(b>7.5){res=1;S.msg('💥 Il banco sballa con '+fmt(b)+': vinci tu!')}else if(target>b){res=1;S.msg('✅ Vinci: '+fmt(target)+' contro '+fmt(b))}else{res=-1;S.msg('❌ Vince il banco: '+fmt(b)+(b===target?' (in pareggio vince il banco)':' contro '+fmt(target)))}}
   if(res>0&&smTot(me)===7.5&&me.length===2){chips+=bet*2;S.msg('🌟 Sette e mezzo reale! Vinci il doppio')}else chips+=res*bet;
-  draw(true);await wait(2000)}
+  if(duel)netSend({t:'sm',v:chips,live:1});draw(true);await wait(2000)}
+ if(duel){netSend({t:'sm',v:chips,fin:1,k:'s'+Date.now()});S.msg('Aspetto che '+esc(PN())+' finisca…');const t0=Date.now();while(NET.on&&!(NET.smFin)&&Date.now()-t0<180000){await wait(500)}
+  const o=NET.smOther;NET.smFin=false;NET.playing=false;const won=o==null||chips>o;const tie=o===chips;const coins=reward('settemezzo',won&&!tie);
+  const k=await overlay(`<h2>${tie?'🤝 Pareggio!':won?'🏆 Hai battuto '+esc(PN())+'!':'😅 Ha vinto '+esc(PN())}</h2><p>Tu: <b>${chips}</b> gettoni · ${esc(PN())}: <b>${o==null?'?':o}</b></p><p>+${coins} 🪙 per Ritrovo</p>`,[[NET.host?'Rigioca con '+PN():'Resta nella stanza','ok'],['Menu','ghost']]);
+  if(k===0){if(NET.host)settemezzo();else lobby()}else{netClose();menu()}return}
  const won=chips>10;const coins=reward('settemezzo',won);
  if(await overlay(`<h2>${won?'🏆 Hai battuto il banco!':chips===10?'🤝 Pari: 10 gettoni':'😅 Il banco ha vinto'}</h2><p>Hai finito con <b>${chips}</b> gettoni (eri partito con 10).</p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)settemezzo();else menu()}
+/* i gettoni dell'amico arrivano anche all'host e all'ospite */
+const _onNet=onNet;onNet=function(d){if(d&&d.from!==NET.id&&d.t==='sm'){NET.seen=Date.now();NET.smOther=d.v;if(d.fin)NET.smFin=true;return}_onNet(d)};
 
-/* avvio diretto: carte.html#scopa */
-const h=(location.hash||'').slice(1);menu();if(['briscola','scopa','tressette','rubamazzo','settemezzo'].includes(h))setTimeout(()=>document.querySelector(`[data-g="${h}"]`).click(),50);
+/* avvio: carte.html#scopa oppure carte.html?stanza=CODICE */
+const q=new URLSearchParams(location.search);const h=(location.hash||'').slice(1);menu();
+if(q.get('stanza')){const c=q.get('stanza').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);history.replaceState(null,'',location.pathname);if(netOpen(c,false))lobby()}
+else if(GNAMES[h])setTimeout(()=>{const b=document.querySelector(`[data-g="${h}"]`);b&&b.click()},50);
+addEventListener('pagehide',()=>{try{if(NET.ch)netSend({t:'bye'})}catch(e){}});
 </script>
 </body></html>
