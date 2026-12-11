@@ -28,7 +28,7 @@
   function intro(id,force){const P=PROVE[id];if(!P)return Promise.resolve();const seen=get('rv_prove_viste');if(seen[id]&&!force)return Promise.resolve();seen[id]=1;try{localStorage.setItem('rv_prove_viste',JSON.stringify(seen))}catch(e){}
     const done=get('lyra_stars')['mg_'+id];
     return card(`<div class="k">PROVA DI RITROVO</div><h2>${P.t}</h2><div class="w">${P.who}</div><p>${P.txt}</p><div class="g">${done?'⭐ Stella già riportata al castello':'🎯 '+P.goal+' → ⭐ una stella per il castello'}</div>`)}
-  function win(id){const P=PROVE[id];if(!P)return;const s=get('lyra_stars');if(s['mg_'+id])return;s['mg_'+id]=1;try{localStorage.setItem('lyra_stars',JSON.stringify(s));localStorage.setItem('rv_xp_bonus',String((+localStorage.getItem('rv_xp_bonus')||0)+100))}catch(e){}
+  function win(id){try{localStorage.setItem('rv_wins_'+id,String((+localStorage.getItem('rv_wins_'+id)||0)+1))}catch(e){}const P=PROVE[id];if(!P)return;const s=get('lyra_stars');if(s['mg_'+id])return;s['mg_'+id]=1;try{localStorage.setItem('lyra_stars',JSON.stringify(s));localStorage.setItem('rv_xp_bonus',String((+localStorage.getItem('rv_xp_bonus')||0)+100))}catch(e){}
     setTimeout(()=>card(`<div class="k">PROVA SUPERATA</div><div class="big">⭐</div><h2>Stella recuperata!</h2><div class="w">${P.who}</div><p style="text-align:center">«Ce l'hai fatta! Riportala al Castello delle Stelle.»</p><div class="g">⭐ Ora hai ${nStars()} ${nStars()===1?'stella':'stelle'} · +100 esperienza</div>`),1200)}
   window.RVS={PROVE,intro,win,card};
   const id=document.currentScript&&document.currentScript.dataset.prova;
