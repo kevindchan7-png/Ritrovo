@@ -4,7 +4,7 @@
 (function(){
   const PROVE={
     kart:{who:'🔧 Gina la Meccanica',t:'Il Gran Premio di Ritrovo',goal:'Arriva 1° in una gara',
-      txt:'Quando la Corona si è spezzata, una stella del castello è caduta proprio sul traguardo! Adesso è il trofeo del Gran Premio. Arriva primo e riportala al castello.'},
+      txt:'Quando la Corona si è spezzata, una stella della Corona è caduta proprio sul traguardo! Adesso è il trofeo del Gran Premio. Arriva primo e conquistala per la Corona.'},
     scimmie:{who:'🐵 Bubu, guardiano del parco',t:'Le scimmie in fuga',goal:'Completa un mondo battendo il capo delle scimmie',
       txt:'La magia del Re Nero ha fatto impazzire le mie scimmie: sono scappate in mondi lontani e il loro capo si è portato via una stella! Catturale tutte e acchiappa il capo.'},
     calcio:{who:'🦜 Capo Tucano',t:'La Coppa della Giungla',goal:'Vinci una partita',
@@ -27,9 +27,9 @@
     return new Promise(r=>{const close=()=>{d.remove();r()};d.querySelector('button').onclick=close;d.onclick=e=>{if(e.target===d)close()}})}
   function intro(id,force){const P=PROVE[id];if(!P)return Promise.resolve();const seen=get('rv_prove_viste');if(seen[id]&&!force)return Promise.resolve();seen[id]=1;try{localStorage.setItem('rv_prove_viste',JSON.stringify(seen))}catch(e){}
     const done=get('lyra_stars')['mg_'+id];
-    return card(`<div class="k">PROVA DI RITROVO</div><h2>${P.t}</h2><div class="w">${P.who}</div><p>${P.txt}</p><div class="g">${done?'⭐ Stella già riportata al castello':'🎯 '+P.goal+' → ⭐ una stella per il castello'}</div>`)}
+    return card(`<div class="k">PROVA DI RITROVO</div><h2>${P.t}</h2><div class="w">${P.who}</div><p>${P.txt}</p><div class="g">${done?'⭐ Stella già conquistata':'🎯 '+P.goal+' → ⭐ una stella per la Corona'}</div>`)}
   function win(id){try{localStorage.setItem('rv_wins_'+id,String((+localStorage.getItem('rv_wins_'+id)||0)+1))}catch(e){}const P=PROVE[id];if(!P)return;const s=get('lyra_stars');if(s['mg_'+id])return;s['mg_'+id]=1;try{localStorage.setItem('lyra_stars',JSON.stringify(s));localStorage.setItem('rv_xp_bonus',String((+localStorage.getItem('rv_xp_bonus')||0)+100))}catch(e){}
-    setTimeout(()=>card(`<div class="k">PROVA SUPERATA</div><div class="big">⭐</div><h2>Stella recuperata!</h2><div class="w">${P.who}</div><p style="text-align:center">«Ce l'hai fatta! Riportala al Castello delle Stelle.»</p><div class="g">⭐ Ora hai ${nStars()} ${nStars()===1?'stella':'stelle'} · +100 esperienza</div>`),1200)}
+    setTimeout(()=>card(`<div class="k">PROVA SUPERATA</div><div class="big">⭐</div><h2>Stella recuperata!</h2><div class="w">${P.who}</div><p style="text-align:center">«Ce l'hai fatta! Ora la Corona d\'Aurora è più forte.»</p><div class="g">⭐ Ora hai ${nStars()} ${nStars()===1?'stella':'stelle'} · +100 esperienza</div>`),1200)}
   window.RVS={PROVE,intro,win,card};
   const id=document.currentScript&&document.currentScript.dataset.prova;
   if(id){const go=()=>setTimeout(()=>intro(id),1800);if(document.readyState==='complete')go();else addEventListener('load',go)}
