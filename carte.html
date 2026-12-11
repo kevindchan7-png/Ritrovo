@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="it"><head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Carte italiane · Ritrovo</title>
+<style>
+:root{--f:1;--felt:#1f6a3e;--felt2:#14512e;--gold:#ffd23f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 40%,var(--felt),var(--felt2));color:#fff;font-family:Fredoka,system-ui,sans-serif;overflow:hidden;user-select:none}
+body.big{--f:1.3}
+#app{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}
+.top{display:flex;align-items:center;gap:8px}
+.tb{border:0;border-radius:999px;background:rgba(0,0,0,.3);color:#fff;font:700 calc(14px*var(--f)) inherit;padding:8px 12px}
+.ttl{flex:1;text-align:center;font:800 calc(17px*var(--f)) inherit}
+.menu{flex:1;display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;padding:8px 2px 20px;gap:12px;max-width:440px;width:100%;margin:0 auto}
+.menu h1{text-align:center;font-size:calc(28px*var(--f));margin:0 0 6px}
+.menu p{text-align:center;opacity:.85;margin:0 0 8px;font-size:calc(15px*var(--f))}
+.big-btn{border:0;border-radius:18px;padding:12px 16px;flex:none;font:800 calc(20px*var(--f)) inherit;color:#2a1a10;background:linear-gradient(#fff6d8,#ffd98a);box-shadow:0 5px 0 #b08030;display:flex;align-items:center;gap:12px;text-align:left}
+.big-btn small{display:block;font:500 calc(13px*var(--f)) inherit;color:#6a4a20}
+.big-btn .e{font-size:calc(34px*var(--f))}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chip{border:2px solid rgba(255,255,255,.5);border-radius:999px;background:transparent;color:#fff;font:700 calc(14px*var(--f)) inherit;padding:8px 14px}
+.chip.on{background:#fff;color:#14512e}
+/* tavolo */
+.game{flex:1;display:flex;flex-direction:column;min-height:0}
+.score{display:flex;justify-content:space-between;font:700 calc(14px*var(--f)) inherit;background:rgba(0,0,0,.25);border-radius:12px;padding:6px 10px;margin:6px 0}
+.hand{display:flex;justify-content:center;gap:6px;min-height:calc(112px*var(--f));align-items:flex-end}
+.hand.cpu{min-height:calc(74px*var(--f));align-items:flex-start}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;position:relative}
+.table{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}
+.msg{min-height:calc(24px*var(--f));text-align:center;font:700 calc(16px*var(--f)) inherit;color:var(--gold);text-shadow:0 2px 3px rgba(0,0,0,.5);padding:0 6px}
+.card{width:calc(66px*var(--f));height:calc(100px*var(--f));border-radius:9px;background:#fffdf4;color:#222;position:relative;box-shadow:0 3px 6px rgba(0,0,0,.35);border:2px solid #e8dcc0;transition:transform .18s;flex:none}
+.card.sm{width:calc(48px*var(--f));height:calc(72px*var(--f))}
+.card .v{position:absolute;left:5px;top:3px;font:900 calc(16px*var(--f)) Georgia,serif}
+.card .v2{position:absolute;right:5px;bottom:3px;font:900 calc(16px*var(--f)) Georgia,serif;transform:rotate(180deg)}
+.card .n{position:absolute;left:0;right:0;bottom:calc(5px*var(--f));text-align:center;font:700 calc(9px*var(--f)) system-ui;color:#7a5a30}
+.card svg{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:58%;height:auto}
+.card.back{background:repeating-linear-gradient(45deg,#8a1e2e 0 6px,#a8283a 6px 12px);border-color:#fff}
+.card.back::after{content:'R';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 calc(24px*var(--f)) Georgia;color:#ffd23f}
+.card.play{cursor:pointer}
+.card.play:active{transform:translateY(-8px)}
+.card.sel{transform:translateY(-14px);border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.card.can{box-shadow:0 0 0 3px #7dffb0,0 3px 6px rgba(0,0,0,.35)}
+.card.dim{opacity:.45}
+.hand.wrap{flex-wrap:wrap;gap:4px;align-content:flex-end}
+.hand.ovl .card{margin-left:calc(-30px*var(--f))}.hand.ovl .card:first-child{margin-left:0}
+.card.sm .n{display:none}.card.sm svg{top:55%}
+.deck{position:absolute;left:4px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font:700 calc(12px*var(--f)) inherit}
+.deck .brisc{transform:rotate(90deg);margin-top:-18px}
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.box{background:#fffaf0;color:#2a1a10;border-radius:20px;padding:18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;font-size:calc(15px*var(--f));line-height:1.45}
+.box h2{margin:0 0 8px;font-size:calc(21px*var(--f))}
+.box button{margin-top:10px;width:100%}
+.ok{border:0;border-radius:14px;padding:13px;font:800 calc(17px*var(--f)) inherit;background:#2a9a5a;color:#fff}
+.ghost{border:0;border-radius:14px;padding:11px;font:700 calc(15px*var(--f)) inherit;background:#eee3c8;color:#4a3410}
+.hint{font-size:calc(13px*var(--f));opacity:.8;text-align:center}
+</style></head><body>
+<div id="app"></div>
+<script src="storia.js"></script>
+<script>
+const $=s=>document.querySelector(s);const app=$('#app');
+const LS={g:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+if(LS.g('rv_big','0')==='1')document.body.classList.add('big');
+const SEMI=['denari','coppe','spade','bastoni'];
+const NOMI={1:'Asso',2:'Due',3:'Tre',4:'Quattro',5:'Cinque',6:'Sei',7:'Sette',8:'Fante',9:'Cavallo',10:'Re'};
+const SIG={1:'A',8:'F',9:'C',10:'R'};
+const COL={denari:'#c8901a',coppe:'#c03030',spade:'#2a5aa8',bastoni:'#2a7a3a'};
+/* simboli dei semi disegnati qui (design originale semplice) */
+function suitSVG(s){const c=COL[s];
+ if(s==='denari')return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#ffd23f" stroke="${c}" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="20" cy="20" r="2.5" fill="${c}"/></svg>`;
+ if(s==='coppe')return `<svg viewBox="0 0 40 40"><path d="M8 7h24c0 11-5 17-12 17S8 18 8 7z" fill="#ffb0a0" stroke="${c}" stroke-width="2.5"/><rect x="18" y="24" width="4" height="8" fill="${c}"/><ellipse cx="20" cy="34" rx="9" ry="3" fill="${c}"/></svg>`;
+ if(s==='spade')return `<svg viewBox="0 0 40 40"><path d="M20 2l5 6v20h-10V8z" fill="#cfe0ff" stroke="${c}" stroke-width="2"/><rect x="10" y="27" width="20" height="4" rx="2" fill="${c}"/><rect x="18" y="31" width="4" height="7" fill="#8a5a20"/></svg>`;
+ return `<svg viewBox="0 0 40 40"><path d="M16 38l2-30c0-4 4-6 6-3l-1 33z" fill="#b07a3a" stroke="${c}" stroke-width="2.5"/><circle cx="21" cy="14" r="2" fill="${c}"/><circle cx="20" cy="24" r="2" fill="${c}"/></svg>`}
+function cardEl(c,opt={}){const d=document.createElement('div');if(!c||opt.back){d.className='card back'+(opt.sm?' sm':'');return d}
+ d.className='card'+(opt.sm?' sm':'');const v=SIG[c.v]||c.v;d.innerHTML=`<span class="v" style="color:${COL[c.s]}">${v}</span>${suitSVG(c.s)}<span class="n">${NOMI[c.v]} di ${c.s}</span>`;return d}
+const deck=()=>{const d=[];for(const s of SEMI)for(let v=1;v<=10;v++)d.push({s,v});for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d};
+const name=c=>NOMI[c.v]+' di '+c.s;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let LEVEL=LS.g('rv_carte_lv','normale');
+function reward(game,won,extra){let coins=won?(LEVEL==='difficile'?40:LEVEL==='facile'?12:25):3;try{localStorage.setItem('rv_pending_coins',String((+localStorage.getItem('rv_pending_coins')||0)+coins));localStorage.setItem('rv_grado_xp',String((+localStorage.getItem('rv_grado_xp')||0)+(won?20:3)));if(won&&window.RVS)RVS.win(game)}catch(e){}return coins}
+function overlay(html,btns){return new Promise(r=>{const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="box">${html}<div id="ovb"></div></div>`;app.appendChild(o);const b=o.querySelector('#ovb');(btns||[['Ok','ok']]).forEach(([t,c],i)=>{const x=document.createElement('button');x.className=c||'ok';x.textContent=t;x.onclick=()=>{o.remove();r(i)};b.appendChild(x)})})}
+
+/* ================= MENU ================= */
+const REGOLE={
+ briscola:`<h2>🃏 Briscola</h2><p><b>Scopo:</b> fare più di <b>60 punti</b> (su 120).</p><p>Hai sempre 3 carte. A turno ognuno gioca una carta: chi vince la mano prende le due carte.</p><p><b>La briscola</b> è il seme della carta girata sotto il mazzo: batte tutti gli altri semi.</p><p><b>Chi vince la mano?</b> Se le carte sono dello stesso seme vince la più forte. Se sono di semi diversi vince la prima giocata, a meno che l'altra sia briscola.</p><p><b>Ordine di forza:</b> Asso, Tre, Re, Cavallo, Fante, 7, 6, 5, 4, 2.</p><p><b>Punti:</b> Asso 11 · Tre 10 · Re 4 · Cavallo 3 · Fante 2 · le altre 0.</p>`,
+ scopa:`<h2>🧹 Scopa</h2><p><b>Scopo:</b> arrivare a <b>11 punti</b>, partita dopo partita.</p><p>Giochi una carta: se sul tavolo c'è una carta <b>dello stesso valore</b> la prendi. Altrimenti puoi prendere <b>più carte che sommate fanno lo stesso valore</b>. Se non prendi niente, la carta resta sul tavolo.</p><p>Se prendi tutte le carte del tavolo fai <b>SCOPA</b>: +1 punto.</p><p><b>Valori:</b> Asso 1 … Sette 7, Fante 8, Cavallo 9, Re 10.</p><p><b>A fine giro:</b> +1 a chi ha più carte, +1 a chi ha più denari, +1 per il <b>Settebello</b> (7 di denari), +1 per la <b>Primiera</b> (i migliori 7, 6 e Assi), +1 per ogni scopa.</p><p class="hint">Tocca una carta per giocarla. Se ci sono più prese possibili, ti faccio scegliere.</p>`,
+ rubamazzo:`<h2>🐟 Rubamazzo</h2><p>Il gioco più semplice: perfetto per iniziare.</p><p>Hai 3 carte, sul tavolo ce ne sono 4. Giochi una carta:</p><p>• se sul tavolo c'è una carta <b>dello stesso numero</b>, la prendi e la metti sul tuo mazzetto;<br>• se la carta in cima al <b>mazzetto dell'avversario</b> ha lo stesso numero, gli <b>rubi tutto il mazzetto</b>!<br>• altrimenti la carta resta sul tavolo.</p><p><b>Vince chi alla fine ha più carte.</b></p>`,
+ settemezzo:`<h2>7️⃣½ Sette e mezzo</h2><p><b>Scopo:</b> arrivare il più vicino possibile a <b>7 e mezzo</b>, senza superarlo.</p><p>Le carte dall'Asso al 7 valgono il loro numero. <b>Fante, Cavallo e Re valgono mezzo punto.</b> Il <b>Re di denari</b> è la "matta": vale quello che ti conviene.</p><p>Punti qualche gettone, poi chiedi carte (<b>Carta</b>) o ti fermi (<b>Sto</b>). Se superi 7 e mezzo hai sballato. Poi gioca il banco (il computer).</p><p>Parti con 10 gettoni, si giocano 8 mani. Vinci se finisci con più di 10 gettoni.</p>`,
+ tressette:`<h2>🎴 Tressette (in due)</h2><p><b>Scopo:</b> arrivare a <b>21 punti</b>.</p><p>Hai 10 carte. Chi inizia gioca una carta; l'altro <b>deve rispondere con lo stesso seme</b> se ce l'ha. Vince la carta più forte del seme giocato (non ci sono briscole).</p><p>Dopo ogni mano tutti e due pescano una carta dal mazzo, finché c'è.</p><p><b>Ordine di forza:</b> Tre, Due, Asso, Re, Cavallo, Fante, 7, 6, 5, 4.</p><p><b>Punti:</b> Asso 1 punto · Tre, Due, Re, Cavallo, Fante valgono 1/3 di punto ciascuno · l'ultima mano vale 1 punto in più.</p>`};
+function menu(){app.innerHTML=`<div class="top"><button class="tb" id="home">⌂ Ritrovo</button><div class="ttl"></div><button class="tb" id="bigT">${document.body.classList.contains('big')?'A− Scritte normali':'A+ Scritte grandi'}</button></div>
+ <div class="menu"><h1>🃏 Carte italiane</h1><p>Scegli un gioco. Giochi contro il computer.</p>
+ <button class="big-btn" data-g="rubamazzo"><span class="e">🐟</span><span>Rubamazzo<small>Il più facile · ruba il mazzetto!</small></span></button>
+ <button class="big-btn" data-g="briscola"><span class="e">🃏</span><span>Briscola<small>Facile da imparare · 3 carte in mano</small></span></button>
+ <button class="big-btn" data-g="scopa"><span class="e">🧹</span><span>Scopa<small>Prendi le carte dal tavolo · si gioca a 11</small></span></button>
+ <button class="big-btn" data-g="tressette"><span class="e">🎴</span><span>Tressette<small>Per esperti · rispondi al seme</small></span></button>
+ <button class="big-btn" data-g="settemezzo"><span class="e">7️⃣</span><span>Sette e mezzo<small>Fortuna e coraggio · contro il banco</small></span></button>
+ <p style="margin-top:8px">Difficoltà del computer</p><div class="row">${['facile','normale','difficile'].map(l=>`<button class="chip ${l===LEVEL?'on':''}" data-l="${l}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div>
+ <p class="hint">Vincendo guadagni monete per il gioco di Ritrovo.</p></div>`;
+ $('#home').onclick=()=>{location.href='index.html'};
+ $('#bigT').onclick=()=>{document.body.classList.toggle('big');LS.s('rv_big',document.body.classList.contains('big')?'1':'0');menu()};
+ app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{LEVEL=b.dataset.l;LS.s('rv_carte_lv',LEVEL);menu()});
+ app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const g=b.dataset.g;if(LS.g('rv_regole_'+g,'0')!=='1'){await overlay(REGOLE[g],[['Ho capito, giochiamo!','ok']]);LS.s('rv_regole_'+g,'1')}({briscola,scopa,tressette,rubamazzo,settemezzo})[g]()})}
+function shell(title,rulesKey){app.innerHTML=`<div class="top"><button class="tb" id="back">← Menu</button><div class="ttl">${title}</div><button class="tb" id="rules">❓ Regole</button></div>
+ <div class="game"><div class="score" id="sc"></div><div class="hand cpu" id="cpu"></div><div class="mid"><div class="deck" id="dk"></div><div class="table" id="tb"></div><div class="msg" id="msg"></div></div><div class="hand" id="me"></div></div>`;
+ let quit=false;$('#back').onclick=async()=>{if(await overlay('<h2>Vuoi lasciare la partita?</h2>',[['Sì, torna al menu','ok'],['No, continuo','ghost']])===0){quit=true;menu()}};$('#rules').onclick=()=>overlay(REGOLE[rulesKey]);
+ return{msg:t=>{$('#msg').innerHTML=t},quit:()=>quit}}
+
+/* ================= BRISCOLA ================= */
+const BR_FORZA={1:10,3:9,10:8,9:7,8:6,7:5,6:4,5:3,4:2,2:1},BR_PUNTI={1:11,3:10,10:4,9:3,8:2};
+const bp=c=>BR_PUNTI[c.v]||0;
+async function briscola(){const S=shell('🃏 Briscola','briscola');const D=deck();const me=[],cpu=[];for(let i=0;i<3;i++){me.push(D.pop());cpu.push(D.pop())}const br=D.shift();D.push(br);/* la briscola è l'ultima carta del mazzo */
+ const bs=br.s;let pm=0,pc=0,first=Math.random()<.5?'me':'cpu',table=[];
+ const draw=()=>{$('#sc').innerHTML=`<span>Tu: ${pm} punti</span><span>Briscola: ${bs} ${({denari:'🟡',coppe:'🍷',spade:'⚔️',bastoni:'🪵'})[bs]}</span><span>PC: ${pc}</span>`;
+  const c=$('#cpu');c.innerHTML='';cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));
+  const dk=$('#dk');dk.innerHTML='';if(D.length){dk.appendChild(cardEl(null,{back:1,sm:1}));const t=document.createElement('div');t.textContent=D.length+' carte';dk.appendChild(t);const b=cardEl(D[D.length-1],{sm:1});b.classList.add('brisc');dk.appendChild(b)}
+  const tb=$('#tb');tb.innerHTML='';table.forEach(([w,c])=>{const e=cardEl(c);if(w==='cpu')e.style.transform='translateY(-10px) rotate(-4deg)';else e.style.transform='translateY(10px) rotate(4deg)';tb.appendChild(e)});
+  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');e.onclick=()=>pick(i);m.appendChild(e)})};
+ let pickR=null;const pick=i=>{if(pickR){const r=pickR;pickR=null;r(i)}};
+ const beats=(a,b)=>{/* b batte a? a giocata per prima */if(b.s===a.s)return BR_FORZA[b.v]>BR_FORZA[a.v];return b.s===bs};
+ const cpuPlay=lead=>{const lv=LEVEL;if(lv==='facile'||Math.random()<(lv==='normale'?.15:0))return Math.floor(Math.random()*cpu.length);
+  const val=c=>bp(c)+(c.s===bs?8:0)+BR_FORZA[c.v]*.1;let idx=cpu.map((c,i)=>i);
+  if(!lead){return idx.sort((a,b)=>val(cpu[a])-val(cpu[b]))[0]}
+  const pts=bp(lead);const win=idx.filter(i=>beats(lead,cpu[i]));
+  if(win.length){const nonB=win.filter(i=>cpu[i].s!==bs);if(nonB.length)return nonB.sort((a,b)=>bp(cpu[b])-bp(cpu[a]))[0];if(pts>=4||(lv==='difficile'&&pts>=2)){return win.sort((a,b)=>val(cpu[a])-val(cpu[b]))[0]}}
+  return idx.sort((a,b)=>val(cpu[a])-val(cpu[b]))[0]};
+ draw();
+ while(me.length||cpu.length){if(S.quit())return;table=[];let lead,second;
+  if(first==='me'){S.msg('Tocca a te: gioca una carta');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return;lead=me.splice(i,1)[0];table.push(['me',lead]);draw();S.msg('Il computer pensa…');await wait(700);second=cpu.splice(cpuPlay(lead),1)[0];table.push(['cpu',second]);}
+  else{S.msg('Gioca il computer…');await wait(600);lead=cpu.splice(cpuPlay(null),1)[0];table.push(['cpu',lead]);draw();S.msg('Tocca a te: rispondi');const i=await new Promise(r=>pickR=r);if(S.quit())return;second=me.splice(i,1)[0];table.push(['me',second])}
+  draw();const w=beats(lead,second)?(first==='me'?'cpu':'me'):first;const p=bp(lead)+bp(second);if(w==='me')pm+=p;else pc+=p;
+  S.msg(w==='me'?`✅ Prendi tu${p?' (+'+p+')':''}`:`❌ Prende il computer${p?' (+'+p+')':''}`);await wait(1300);first=w;table=[];
+  if(D.length){const a=D.pop(),b=D.pop();if(w==='me'){me.push(a);if(b)cpu.push(b)}else{cpu.push(a);if(b)me.push(b)}}draw()}
+ const won=pm>pc,tie=pm===pc;const coins=reward('briscola',won);
+ if(await overlay(`<h2>${won?'🏆 Hai vinto!':tie?'🤝 Pareggio! 60 a 60':'😅 Ha vinto il computer'}</h2><p>Tu <b>${pm}</b> · Computer <b>${pc}</b></p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)briscola();else menu()}
+
+/* ================= SCOPA ================= */
+const PRIM={7:21,6:18,1:16,5:15,4:14,3:13,2:12,8:10,9:10,10:10};
+function captures(card,table){const out=[];const same=table.map((c,i)=>i).filter(i=>table[i].v===card.v);if(same.length){same.forEach(i=>out.push([i]));return out}/* regola: se c'è la carta uguale devi prendere quella */
+ const n=table.length;for(let m=1;m<(1<<n);m++){let s=0;const ids=[];for(let i=0;i<n;i++)if(m&(1<<i)){s+=table[i].v;ids.push(i)}if(s===card.v&&ids.length>1)out.push(ids)}return out}
+function primiera(cards){let tot=0;for(const s of SEMI){const b=Math.max(0,...cards.filter(c=>c.s===s).map(c=>PRIM[c.v]));if(!b)return 0;tot+=b}return tot}
+async function scopa(){const S=shell('🧹 Scopa','scopa');let tm=0,tc=0,dealer=Math.random()<.5?'me':'cpu';
+ while(tm<11&&tc<11){if(S.quit())return;const r=await scopaRound(S,dealer,tm,tc);if(!r)return;tm+=r.m;tc+=r.c;dealer=dealer==='me'?'cpu':'me';
+  if(tm<11&&tc<11||tm===tc){await overlay(`<h2>Fine del giro</h2>${r.txt}<p><b>Totale:</b> Tu ${tm} · Computer ${tc}<br><span class="hint">Si gioca fino a 11</span></p>`,[['Avanti','ok']]);if(tm===tc&&tm>=11){tm=tc=10}}else{const won=tm>tc;const coins=reward('scopa',won);
+  if(await overlay(`<h2>${won?'🏆 Hai vinto la partita!':'😅 Ha vinto il computer'}</h2>${r.txt}<p><b>Finale:</b> Tu ${tm} · Computer ${tc}</p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)scopa();else menu();return}}}
+async function scopaRound(S,dealer,tm,tc){const D=deck();let table=D.splice(0,4);while(table.filter(c=>c.v===10).length>=3){D.push(...table);table=D.splice(0,4)}
+ const me=[],cpu=[],pm=[],pc=[];let sm=0,scc=0,last=null,turn=dealer==='me'?'cpu':'me';let sel=null;
+ const deal=()=>{for(let i=0;i<3;i++){me.push(D.pop());cpu.push(D.pop())}};deal();
+ const draw=(hl)=>{$('#sc').innerHTML=`<span>Tu: ${tm} pt · ${pm.length} carte · ${sm} scope</span><span>PC: ${tc} pt · ${pc.length} carte</span>`;
+  const c=$('#cpu');c.innerHTML='';cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));
+  const dk=$('#dk');dk.innerHTML='';if(D.length){dk.appendChild(cardEl(null,{back:1,sm:1}));const t=document.createElement('div');t.textContent=D.length;dk.appendChild(t)}
+  const tb=$('#tb');tb.innerHTML='';table.forEach((c,i)=>{const e=cardEl(c,{sm:table.length>6});if(hl&&hl.includes(i))e.classList.add('can');tb.appendChild(e)});
+  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');if(sel===i)e.classList.add('sel');e.onclick=()=>pickR&&pickR(i);m.appendChild(e)})};
+ let pickR=null;
+ const doPlay=async(who,card,cap)=>{const hand=who==='me'?pm:pc;if(cap){const taken=cap.map(i=>table[i]);table=table.filter((_,i)=>!cap.includes(i));hand.push(card,...taken);last=who;
+   const isScopa=table.length===0&&(D.length||me.length||cpu.length);if(isScopa){if(who==='me')sm++;else scc++}
+   S.msg((who==='me'?'✅ Prendi ':'🤖 Il computer prende ')+taken.map(name).join(' + ')+(isScopa?' — <b>SCOPA!</b> 🧹':''))}
+  else{table.push(card);S.msg(who==='me'?'Hai lasciato '+name(card)+' sul tavolo':'🤖 Il computer lascia '+name(card))}};
+ const cpuMove=()=>{let best=null,bv=-1e9;cpu.forEach((card,hi)=>{const caps=captures(card,table);const opts=caps.length?caps:[null];for(const cap of opts){let v=0;if(cap){const taken=cap.map(i=>table[i]).concat(card);v+=taken.length*1+taken.filter(c=>c.s==='denari').length*1.5+(taken.some(c=>c.s==='denari'&&c.v===7)?8:0)+taken.filter(c=>c.v===7).length*2+taken.filter(c=>c.v===6).length*.8+(cap.length===table.length&&(D.length||cpu.length>1||me.length)?10:0)}else{v-=(card.v===7?6:0)+(card.s==='denari'?2:0);const rest=table.reduce((a,c)=>a+c.v,0)+card.v;if(rest<=10&&LEVEL!=='facile')v-=5;v-=(10-card.v)*.1}
+   if(LEVEL==='facile')v+=Math.random()*8;else if(LEVEL==='normale')v+=Math.random()*2;if(v>bv){bv=v;best=[hi,cap]}}});return best};
+ while(me.length||cpu.length||D.length){if(S.quit())return null;if(!me.length&&!cpu.length){deal();S.msg('Nuove carte!');draw();await wait(700)}
+  if(turn==='me'){sel=null;S.msg('Tocca a te: gioca una carta');draw();let done=false;while(!done){const i=await new Promise(r=>pickR=r);pickR=null;if(S.quit())return null;const card=me[i];const caps=captures(card,table);
+    if(caps.length<=1){me.splice(i,1);await doPlay('me',card,caps[0]||null);done=true}
+    else{sel=i;draw();const ch=await overlay(`<h2>Cosa prendi con ${name(card)}?</h2>`,caps.map(cp=>[cp.map(j=>name(table[j])).join(' + '),'ghost']).concat([['Annulla','ok']]));if(ch<caps.length){me.splice(i,1);await doPlay('me',card,caps[ch]);done=true}else{sel=null;draw()}}}
+   draw();await wait(900);turn='cpu'}
+  else{S.msg('Gioca il computer…');draw();await wait(800);const [hi,cap]=cpuMove();const card=cpu.splice(hi,1)[0];draw(cap);await wait(500);await doPlay('cpu',card,cap);draw();await wait(1100);turn='me'}}
+ if(table.length&&last){(last==='me'?pm:pc).push(...table);S.msg('Le carte rimaste vanno a '+(last==='me'?'te':'al computer'));table=[];draw();await wait(1000)}
+ let m=sm,c=scc;const L=[];const cmp=(a,b,t)=>{if(a>b){m++;L.push('✅ '+t+': tu')}else if(b>a){c++;L.push('🤖 '+t+': computer')}else L.push('🤝 '+t+': pari')};
+ cmp(pm.length,pc.length,'Carte ('+pm.length+'–'+pc.length+')');cmp(pm.filter(x=>x.s==='denari').length,pc.filter(x=>x.s==='denari').length,'Denari');
+ if(pm.some(x=>x.s==='denari'&&x.v===7)){m++;L.push('✅ Settebello: tu')}else{c++;L.push('🤖 Settebello: computer')}
+ cmp(primiera(pm),primiera(pc),'Primiera');if(sm)L.push('🧹 Le tue scope: '+sm);if(scc)L.push('🧹 Scope del computer: '+scc);
+ return{m,c,txt:`<p>${L.join('<br>')}</p><p>In questo giro: Tu <b>+${m}</b> · Computer <b>+${c}</b></p>`}}
+
+/* ================= TRESSETTE (a due) ================= */
+const TR_F={3:10,2:9,1:8,10:7,9:6,8:5,7:4,6:3,5:2,4:1};const trP=c=>c.v===1?3:([2,3,8,9,10].includes(c.v)?1:0);/* in terzi */
+async function tressette(){const S=shell('🎴 Tressette','tressette');let tm=0,tc=0,first=Math.random()<.5?'me':'cpu';
+ while(tm<21&&tc<21){if(S.quit())return;const r=await trRound(S,first,tm,tc);if(!r)return;tm+=r.m;tc+=r.c;first=first==='me'?'cpu':'me';
+  if(tm>=21||tc>=21){if(tm===tc){tm=tc=20;continue}const won=tm>tc;const coins=reward('tressette',won);if(await overlay(`<h2>${won?'🏆 Hai vinto!':'😅 Ha vinto il computer'}</h2><p>Finale: Tu <b>${tm}</b> · Computer <b>${tc}</b></p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)tressette();else menu();return}
+  await overlay(`<h2>Fine della mano</h2><p>In questa mano: Tu <b>${r.m}</b> · Computer <b>${r.c}</b></p><p>Totale: Tu ${tm} · Computer ${tc}<br><span class="hint">Si gioca fino a 21</span></p>`,[['Avanti','ok']])}}
+async function trRound(S,first,tm,tc){const D=deck();const me=D.splice(0,10),cpu=D.splice(0,10);let pm=0,pc=0,table=[],turn=first;let pickR=null;
+ const sortH=h=>h.sort((a,b)=>SEMI.indexOf(a.s)-SEMI.indexOf(b.s)||TR_F[b.v]-TR_F[a.v]);sortH(me);
+ const draw=(lead)=>{$('#sc').innerHTML=`<span>Tu: ${tm} (+${Math.floor(pm/3)})</span><span>Mazzo: ${D.length}</span><span>PC: ${tc} (+${Math.floor(pc/3)})</span>`;
+  const c=$('#cpu');c.innerHTML='';c.classList.toggle('ovl',cpu.length>5);cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));$('#dk').innerHTML='';
+  const tb=$('#tb');tb.innerHTML='';table.forEach(([w,c])=>{const e=cardEl(c);e.style.transform=w==='cpu'?'translateY(-10px) rotate(-4deg)':'translateY(10px) rotate(4deg)';tb.appendChild(e)});
+  const m=$('#me');m.innerHTML='';m.classList.toggle('wrap',me.length>5);const has=lead&&me.some(x=>x.s===lead.s);me.forEach((c,i)=>{const e=cardEl(c,{sm:me.length>5});const ok=!lead||!has||c.s===lead.s;e.classList.add(ok?'play':'dim');e.onclick=()=>{if(ok&&pickR){const r=pickR;pickR=null;r(i)}};m.appendChild(e)})};
+ const cpuPlay=lead=>{let idx=cpu.map((c,i)=>i);if(lead&&cpu.some(c=>c.s===lead.s))idx=idx.filter(i=>cpu[i].s===lead.s);if(LEVEL==='facile')return idx[Math.floor(Math.random()*idx.length)];
+  if(!lead){/* attacca dal seme più lungo, col Tre se ce l'ha, altrimenti una carta bassa */const cnt=s=>cpu.filter(c=>c.s===s).length;const s=SEMI.slice().sort((a,b)=>cnt(b)-cnt(a))[0];const ins=idx.filter(i=>cpu[i].s===s);const tre=ins.find(i=>cpu[i].v===3);if(tre!==undefined)return tre;return ins.sort((a,b)=>trP(cpu[a])-trP(cpu[b])||TR_F[cpu[a].v]-TR_F[cpu[b].v])[0]}
+  const follow=idx.filter(i=>cpu[i].s===lead.s);if(follow.length){const win=follow.filter(i=>TR_F[cpu[i].v]>TR_F[lead.v]);if(win.length&&(trP(lead)>0||LEVEL==='difficile'||win.some(i=>trP(cpu[i])>0)))return win.sort((a,b)=>TR_F[cpu[a].v]-TR_F[cpu[b].v])[0];return follow.sort((a,b)=>trP(cpu[a])-trP(cpu[b])||TR_F[cpu[a].v]-TR_F[cpu[b].v])[0]}
+  return idx.sort((a,b)=>trP(cpu[a])-trP(cpu[b])||TR_F[cpu[a].v]-TR_F[cpu[b].v])[0]};
+ let lastW=null;draw();
+ while(me.length){if(S.quit())return null;table=[];let lead,sec;
+  if(turn==='me'){S.msg('Tocca a te: gioca una carta');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return null;lead=me.splice(i,1)[0];table.push(['me',lead]);draw();await wait(600);sec=cpu.splice(cpuPlay(lead),1)[0];table.push(['cpu',sec])}
+  else{S.msg('Gioca il computer…');draw();await wait(700);lead=cpu.splice(cpuPlay(null),1)[0];table.push(['cpu',lead]);S.msg(me.some(c=>c.s===lead.s)?'Rispondi a '+lead.s+' (carte accese)':'Non hai '+lead.s+': gioca quella che vuoi');draw(lead);const i=await new Promise(r=>pickR=r);if(S.quit())return null;sec=me.splice(i,1)[0];table.push(['me',sec])}
+  draw();const w=(sec.s===lead.s&&TR_F[sec.v]>TR_F[lead.v])?(turn==='me'?'cpu':'me'):turn;const p=trP(lead)+trP(sec);if(w==='me')pm+=p;else pc+=p;lastW=w;
+  S.msg(w==='me'?'✅ Prendi tu':'❌ Prende il computer');await wait(1200);
+  if(D.length){const a=D.shift(),b=D.shift();const show=[];if(w==='me'){me.push(a);cpu.push(b);show.push('Tu peschi '+name(a))}else{cpu.push(a);me.push(b);show.push('Tu peschi '+name(b))}sortH(me);S.msg(show.join(''));draw();await wait(900)}
+  turn=w}
+ if(lastW==='me')pm+=3;else pc+=3;return{m:Math.floor(pm/3),c:Math.floor(pc/3)}}
+
+
+/* ================= RUBAMAZZO ================= */
+async function rubamazzo(){const S=shell('🐟 Rubamazzo','rubamazzo');const D=deck();let table=D.splice(0,4);const me=[],cpu=[];let pm=[],pc=[];let turn=Math.random()<.5?'me':'cpu';let pickR=null;
+ const deal=()=>{for(let i=0;i<3&&D.length;i++){me.push(D.pop());cpu.push(D.pop())}};deal();
+ const pileEl=(p,who)=>{const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;font:700 calc(12px*var(--f)) inherit';if(p.length){w.appendChild(cardEl(p[p.length-1],{sm:1}))}else{const e=document.createElement('div');e.className='card sm';e.style.opacity=.25;w.appendChild(e)}const t=document.createElement('div');t.textContent=(who==='me'?'Tuo':'PC')+': '+p.length;w.appendChild(t);return w};
+ const draw=()=>{$('#sc').innerHTML=`<span>Tue carte: ${pm.length}</span><span>Mazzo: ${D.length}</span><span>PC: ${pc.length}</span>`;
+  const c=$('#cpu');c.innerHTML='';cpu.forEach(()=>c.appendChild(cardEl(null,{back:1,sm:1})));c.appendChild(pileEl(pc,'cpu'));
+  $('#dk').innerHTML='';const tb=$('#tb');tb.innerHTML='';table.forEach(c=>tb.appendChild(cardEl(c,{sm:table.length>6})));
+  const m=$('#me');m.innerHTML='';me.forEach((c,i)=>{const e=cardEl(c);e.classList.add('play');e.onclick=()=>{if(pickR){const r=pickR;pickR=null;r(i)}};m.appendChild(e)});m.appendChild(pileEl(pm,'me'))};
+ const play=(who,card)=>{const mine=who==='me'?pm:pc,opp=who==='me'?pc:pm;const top=opp[opp.length-1];
+  if(top&&top.v===card.v){const n=opp.length;mine.push(...opp.splice(0),card);return (who==='me'?'🎉 Hai rubato il mazzetto del computer! (+'+(n+1)+' carte)':'😱 Il computer ti ha rubato il mazzetto! ('+n+' carte)')}
+  const i=table.findIndex(c=>c.v===card.v);if(i>=0){mine.push(table.splice(i,1)[0],card);return who==='me'?'✅ Prendi '+name(mine[mine.length-2]):'🤖 Il computer prende '+name(mine[mine.length-2])}
+  table.push(card);return who==='me'?'Lasci '+name(card)+' sul tavolo':'🤖 Il computer lascia '+name(card)};
+ const cpuPick=()=>{if(LEVEL==='facile')return Math.floor(Math.random()*cpu.length);let b=0,bv=-1;cpu.forEach((c,i)=>{const top=pm[pm.length-1];let v=top&&top.v===c.v?100+pm.length:table.some(t=>t.v===c.v)?10:0;if(LEVEL==='normale')v+=Math.random()*3;if(v>bv){bv=v;b=i}});return b};
+ draw();
+ while(me.length||cpu.length||D.length){if(S.quit())return;if(!me.length&&!cpu.length){deal();draw();S.msg('Nuove carte!');await wait(600)}
+  if(turn==='me'){S.msg('Tocca a te: gioca una carta');draw();const i=await new Promise(r=>pickR=r);if(S.quit())return;S.msg(play('me',me.splice(i,1)[0]));draw();await wait(1100);turn='cpu'}
+  else{S.msg('Gioca il computer…');await wait(700);S.msg(play('cpu',cpu.splice(cpuPick(),1)[0]));draw();await wait(1300);turn='me'}}
+ const won=pm.length>pc.length;const coins=reward('rubamazzo',won);
+ if(await overlay(`<h2>${won?'🏆 Hai vinto!':pm.length===pc.length?'🤝 Pareggio!':'😅 Ha vinto il computer'}</h2><p>Le tue carte: <b>${pm.length}</b> · Computer: <b>${pc.length}</b></p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)rubamazzo();else menu()}
+
+/* ================= SETTE E MEZZO ================= */
+const smV=c=>c.v<=7?c.v:.5;const isMatta=c=>c.s==='denari'&&c.v===10;
+const smTot=h=>{const base=h.filter(c=>!isMatta(c)).reduce((a,c)=>a+smV(c),0);if(!h.some(isMatta))return base;let best=base+.5;for(const v of [1,2,3,4,5,6,7,.5]){const t=base+v;if(t<=7.5&&t>best)best=t}return best};
+const fmt=t=>(t%1?Math.floor(t)+' e mezzo':String(t)).replace(/^0 e mezzo$/,'mezzo');
+async function settemezzo(){const S=shell('7️⃣½ Sette e mezzo','settemezzo');let chips=10;
+ for(let round=1;round<=8&&chips>0;round++){if(S.quit())return;const D=deck();const me=[D.pop()],bk=[D.pop()];let bet=0;
+  const draw=(showBk)=>{$('#sc').innerHTML=`<span>🪙 Gettoni: ${chips}</span><span>Mano ${round}/8</span><span>Puntata: ${bet||'-'}</span>`;
+   const c=$('#cpu');c.innerHTML='';bk.forEach((x,i)=>c.appendChild(cardEl(x,{back:!showBk&&i===0,sm:1})));$('#dk').innerHTML='';
+   $('#tb').innerHTML=`<div class="hint" style="font-size:calc(15px*var(--f))">Banco: ${showBk?fmt(smTot(bk)):'?'} · Tu: <b>${fmt(smTot(me))}</b></div>`;
+   const m=$('#me');m.innerHTML='';me.forEach(x=>m.appendChild(cardEl(x)))};
+  draw(false);S.msg('Quanti gettoni punti?');
+  bet=await new Promise(r=>{const b=$('#tb');const row=document.createElement('div');row.className='row';row.style.marginTop='8px';[1,2,3].filter(n=>n<=chips).forEach(n=>{const x=document.createElement('button');x.className='ok';x.style.padding='10px 18px';x.textContent='Punta '+n;x.onclick=()=>r(n);row.appendChild(x)});b.appendChild(row)});
+  if(S.quit())return;let bust=false;
+  while(true){draw(false);if(smTot(me)>7.5){bust=true;break}if(smTot(me)===7.5)break;S.msg('Hai '+fmt(smTot(me))+'. Vuoi un\'altra carta?');
+   const a=await new Promise(r=>{const b=$('#tb');const row=document.createElement('div');row.className='row';row.style.marginTop='8px';[['🃏 Carta',1],['✋ Sto',0]].forEach(([t,v])=>{const x=document.createElement('button');x.className=v?'ok':'ghost';x.style.padding='10px 18px';x.textContent=t;x.onclick=()=>r(v);row.appendChild(x)});b.appendChild(row)});
+   if(S.quit())return;if(!a)break;me.push(D.pop())}
+  let res;if(bust){draw(true);res=-1;S.msg('💥 Hai sballato con '+fmt(smTot(me))+'!')}
+  else{draw(true);S.msg('Gioca il banco…');await wait(800);const target=smTot(me);const stopAt=LEVEL==='facile'?5:LEVEL==='normale'?5.5:6;
+   while(smTot(bk)<7.5&&(smTot(bk)<stopAt||(LEVEL!=='facile'&&smTot(bk)<target))){bk.push(D.pop());draw(true);await wait(700)}
+   const b=smTot(bk);if(b>7.5){res=1;S.msg('💥 Il banco sballa con '+fmt(b)+': vinci tu!')}else if(target>b){res=1;S.msg('✅ Vinci: '+fmt(target)+' contro '+fmt(b))}else{res=-1;S.msg('❌ Vince il banco: '+fmt(b)+(b===target?' (in pareggio vince il banco)':' contro '+fmt(target)))}}
+  if(res>0&&smTot(me)===7.5&&me.length===2){chips+=bet*2;S.msg('🌟 Sette e mezzo reale! Vinci il doppio')}else chips+=res*bet;
+  draw(true);await wait(2000)}
+ const won=chips>10;const coins=reward('settemezzo',won);
+ if(await overlay(`<h2>${won?'🏆 Hai battuto il banco!':chips===10?'🤝 Pari: 10 gettoni':'😅 Il banco ha vinto'}</h2><p>Hai finito con <b>${chips}</b> gettoni (eri partito con 10).</p><p>+${coins} 🪙 per Ritrovo</p>`,[['Rigioca','ok'],['Menu','ghost']])===0)settemezzo();else menu()}
+
+/* avvio diretto: carte.html#scopa */
+const h=(location.hash||'').slice(1);menu();if(['briscola','scopa','tressette','rubamazzo','settemezzo'].includes(h))setTimeout(()=>document.querySelector(`[data-g="${h}"]`).click(),50);
+</script>
+</body></html>
