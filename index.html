@@ -4874,6 +4874,58 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     setInterval(()=>{if(!pending)return;const idle=!busy&&!window.rvFightQ&&!window.rvInDim&&$('#sheet').classList.contains('hidden')&&!(typeof RACE!=='undefined'&&RACE);if(idle){pending=false;try{toast('🔄 Nuova versione del gioco: aggiorno…',null,1500)}catch(_){}setTimeout(()=>location.reload(),1200)}},3000)})();
   /* visuale più ampia sul telefono in verticale: la piazza sembra meno stretta */
   function fovTick(dt){try{if(typeof GD!=='undefined'&&GD.zoom>0)return}catch(_){}if(!camera||!W)return;const asp=camera.aspect||1;const tf=(asp<1&&!W.indoor)?Math.min(74,60+(1-asp)*26):60;if(Math.abs(camera.fov-tf)>.05){camera.fov+=(tf-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}}
+  /* ===== MENU INIZIALE «A cosa vuoi giocare?»: chiaro anche per chi non ha mai giocato (nonni, amici nuovi) ===== */
+  const RM={el:null,shown:false};
+  try{if(localStorage.getItem('rv_big')==='1')document.body.classList.add('rvBig')}catch(_){}
+  (function(){const st=document.createElement('style');st.textContent=`
+  #rvHome{position:fixed;inset:0;z-index:250;background:radial-gradient(circle at 50% 30%,rgba(60,30,110,.97),rgba(18,10,40,.98));color:#fff;font-family:Fredoka,system-ui;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 18px)}
+  #rvHome h1{font-size:26px;margin:4px 0 2px;text-align:center}#rvHome .sub{white-space:normal;opacity:.85;text-align:center;margin:0 0 14px;font-size:15px;max-width:360px}
+  #rvHome .hb{width:100%;max-width:400px;border:0;border-radius:18px;padding:13px 16px;margin:6px 0;display:flex;align-items:center;gap:14px;text-align:left;font:800 19px Fredoka,system-ui;color:#24123a;background:linear-gradient(#fff,#ffe9b8);box-shadow:0 4px 0 #b9893a}
+  #rvHome .hb .e{font-size:32px;width:40px;text-align:center}#rvHome .hb small{display:block;font:500 13px Fredoka,system-ui;color:#6a4a30;margin-top:1px}
+  #rvHome .hb.main{background:linear-gradient(#ffe066,#ffb02e);box-shadow:0 4px 0 #a86a10}
+  #rvHome .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:400px;margin-top:6px}
+  #rvHome .gb{border:0;border-radius:14px;padding:12px 8px;font:700 15px Fredoka,system-ui;color:#fff;background:rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;gap:3px}
+  #rvHome .gb span{font-size:26px}#rvHome .gb small{font-weight:500;font-size:11px;opacity:.75}
+  #rvHome .low{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+  #rvHome .chip{border:2px solid rgba(255,255,255,.45);border-radius:999px;background:transparent;color:#fff;font:700 14px Fredoka,system-ui;padding:8px 14px}
+  #rvHome .back{align-self:flex-start;border:0;border-radius:999px;background:rgba(255,255,255,.15);color:#fff;font:700 15px Fredoka,system-ui;padding:8px 14px;margin-bottom:6px}
+  body.rvBig #rvHome{zoom:1.2}body.rvBig #sheet{zoom:1.15}body.rvBig .pl{zoom:1.2}body.rvBig #rvStory{zoom:1.15}body.rvBig .toast,body.rvBig #toast{zoom:1.15}
+  #rvHomeBtn{position:fixed;left:68px;top:calc(env(safe-area-inset-top) + 58px);z-index:40;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(30,18,60,.82);color:#fff;font-size:21px;display:none;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  body.rvDim #rvHomeBtn,body.rvDancing #rvHomeBtn{display:none!important}`;document.head.appendChild(st)})();
+  const RMG=[
+    ['🏎️','Kart','Gara a 3 giri','kart.html'],['⚽','Calcio','Contro la squadra della giungla','calcio.html'],
+    ['♞','Scacchi','Contro il Saggio','scacchi.html'],['🎯','Paintball','Arena a squadre','paintball.html'],
+    ['🥋','Sala Bianca','Combattimento e torre','allenamento.html'],['🐒','Scimmie','Acchiappale nei mondi','scimmie.html'],
+    ['🕵️','Il Traditore','Trova la spia','traditore.html'],['🚩','Fazioni','Conquista la mappa','fazioni.html'],
+    ['🪩','Discoteca','Gara di ballo','#disco'],['🍺','Bar','Gioco dei bicchieri','#bar']];
+  function rmStory(){try{const s=_rvStory.get();if(s.done)return['🏆 Storia finita!','Rigiocala o esplora i Covi del Re Nero'];const c=_rvStory.SCH[s.ch];return['Continua: '+(c&&c.n||'Capitolo '+s.ch),'Ti porto dove devi andare']}catch(_){return['Inizia la storia','Il Re Nero ha rotto la Corona: ritrova i pezzi']}}
+  function rmClose(){if(RM.el){RM.el.remove();RM.el=null}}
+  function rmGo(h){rmClose();if(h==='#disco'||h==='#bar'){try{goWorld(h.slice(1),{x:0,z:3})}catch(_){}return}try{sessionStorage.setItem('rv_return',h.replace('.html',''))}catch(_){}location.href=h}
+  function rvHome(sub){rmClose();const el=document.createElement('div');el.id='rvHome';RM.el=el;let nm='';try{nm=(S.me.display_name||'').split(' ')[0]}catch(_){}
+    if(sub==='mini'){el.innerHTML=`<button class="back" id="rmB">← Indietro</button><h1>🎮 Minigiochi</h1><p class="sub">Partite veloci, da soli o con gli amici. Vincendo guadagni monete.</p><div class="grid">${RMG.map((g,i)=>`<button class="gb" data-i="${i}"><span>${g[0]}</span>${g[1]}<small>${g[2]}</small></button>`).join('')}</div>`}
+    else{const [st,ss]=rmStory();el.innerHTML=`<h1>👋 Ciao${nm?' '+esc(nm):''}!</h1><p class="sub">Benvenuto nel Regno di Ritrovo. <b>A cosa vuoi giocare?</b></p>
+      <button class="hb main" data-a="storia"><span class="e">📖</span><span>Storia<small>${esc(st)} · ${esc(ss)}</small></span></button>
+      <button class="hb" data-a="carte"><span class="e">🃏</span><span>Carte italiane<small>Briscola, Scopa, Tressette, Rubamazzo, Sette e mezzo</small></span></button>
+      <button class="hb" data-a="mini"><span class="e">🎮</span><span>Minigiochi<small>Kart, calcio, scacchi, paintball, ballo…</small></span></button>
+      <button class="hb" data-a="esplora"><span class="e">🌍</span><span>Esplora il Regno<small>Gira libero: villaggi, quadri magici, covi</small></span></button>
+      <button class="hb" data-a="amici"><span class="e">👥</span><span>Con gli amici<small>Chat, inviti e partite insieme</small></span></button>
+      <div class="low"><button class="chip" id="rmBig">${document.body.classList.contains('rvBig')?'A− Scritte normali':'A+ Scritte grandi'}</button><button class="chip" id="rmHow">❓ Come si gioca</button></div>`}
+    document.body.appendChild(el);
+    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>rmGo(RMG[+b.dataset.i][3]));const bb=el.querySelector('#rmB');if(bb)bb.onclick=()=>rvHome();
+    el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+      if(a==='storia'){rmClose();try{rvGuide()}catch(_){}}
+      else if(a==='carte')rmGo('carte.html');else if(a==='mini')rvHome('mini');
+      else if(a==='esplora'){rmClose();try{toast('🌍 Muoviti col joystick a sinistra. Tocca la 🗺️ mappa in alto a destra per vedere dove andare.',null,4500)}catch(_){}}
+      else if(a==='amici'){rmClose();const t=document.querySelector('#nav [data-v="contacts"]');t&&t.click()}});
+    const bg=el.querySelector('#rmBig');if(bg)bg.onclick=()=>{document.body.classList.toggle('rvBig');try{localStorage.setItem('rv_big',document.body.classList.contains('rvBig')?'1':'0')}catch(_){}rvHome()};
+    const hw=el.querySelector('#rmHow');if(hw)hw.onclick=()=>{rmClose();sheet(`<h3 style="margin:0 0 8px">❓ Come si gioca</h3><div style="white-space:normal;line-height:1.5;font-size:15px">🕹️ <b>Muoverti:</b> trascina il dito nella parte sinistra dello schermo.<br>👀 <b>Guardarti intorno:</b> trascina nella parte destra.<br>💬 <b>Parlare:</b> avvicinati a un personaggio e tocca il tasto che compare.<br>📖 <b>Cosa fare:</b> la scritta viola in alto ti dice sempre il prossimo passo e la distanza.<br>🗺️ <b>Mappa:</b> tocca la mappa rotonda in alto a destra.<br>🏠 <b>Questo menu:</b> tocca la casetta in alto a sinistra.</div><button class="btn" onclick="document.querySelector('#sheet').classList.add('hidden')">Ho capito</button>`)}}
+  window.rvHome=rvHome;
+  /* si apre da solo quando entri nel gioco (non quando torni da un minigioco) */
+  setInterval(()=>{try{const b=document.getElementById('rvHomeBtn')||(()=>{const x=document.createElement('button');x.id='rvHomeBtn';x.textContent='🏠';x.title='Menu';x.onclick=()=>rvHome();document.body.appendChild(x);return x})();
+    const okView=typeof W!=='undefined'&&W&&W.id==='piazza'&&!busy;b.style.display=okView?'block':'none';
+    if(!RM.shown&&okView&&me&&!window.rvIntroOn&&!document.getElementById('prol')&&!document.getElementById('pyO')&&document.getElementById('sheet').classList.contains('hidden')){RM.shown=true;let back=false;try{back=!!sessionStorage.getItem('rv_menu_seen')&&performance.navigation&&performance.navigation.type!==1}catch(_){}
+      try{const ref=document.referrer||'';if(/\/(kart|calcio|scacchi|paintball|allenamento|scimmie|traditore|fazioni|carte|lyra)\.html/.test(ref))back=true}catch(_){}
+      try{sessionStorage.setItem('rv_menu_seen','1')}catch(_){}if(!back)rvHome()}}catch(_){}},800);
 
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
