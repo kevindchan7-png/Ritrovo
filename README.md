@@ -1,5 +1,5 @@
 # Ritrovo
 
-La piazza di Ritrovo e i suoi giochi: Scimmie in Fuga, Ritrovo Kart, Calcio della Giungla, Sala Bianca (Torre del Cielo), Freccette, Casinò (blackjack, baccarat, roulette, poker), Lyra e Il Traditore. Le monete passano da `portafoglio.js`.
+La piazza di Ritrovo e i suoi giochi: Scimmie in Fuga, Ritrovo Kart, Calcio della Giungla, Sala Bianca (Torre del Cielo), Freccette, Casinò (blackjack, baccarat, roulette, poker), Torri di Ritrovo (carte e truppe), Lyra e Il Traditore. Le monete passano da `portafoglio.js`.
 
 Sito statico: nessun comando di build. Le librerie stanno in `lib/`, i modelli 3D condivisi in `assets/`.

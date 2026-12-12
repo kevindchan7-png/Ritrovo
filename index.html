@@ -5058,7 +5058,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     ['🏎️','Kart','Gara a 3 giri','kart.html'],['⚽','Calcio','Contro la squadra della giungla','calcio.html'],
     ['♞','Scacchi','Contro il Saggio','scacchi.html'],['🎯','Paintball','Arena a squadre','paintball.html'],
     ['🥋','Sala Bianca','Combattimento e torre','allenamento.html'],['🐒','Scimmie','Acchiappale nei mondi','scimmie.html'],
-    ['🕵️','Il Traditore','Trova la spia','traditore.html'],['🎯','Freccette','301, Giro del mondo, online','freccette.html'],['🎰','Casinò','Blackjack, poker, roulette','casino.html'],['🚩','Fazioni','Conquista la mappa','fazioni.html'],
+    ['🕵️','Il Traditore','Trova la spia','traditore.html'],['🎯','Freccette','301, Giro del mondo, online','freccette.html'],['🎰','Casinò','Blackjack, poker, roulette','casino.html'],['🏰','Torri','Carte e truppe: abbatti le torri','torri.html'],['🚩','Fazioni','Conquista la mappa','fazioni.html'],
     ['🪩','Discoteca','Gara di ballo','#disco'],['🍺','Bar','Gioco dei bicchieri','#bar']];
   function rmStory(){try{const s=_rvStory.get();if(s.done)return['🏆 Storia finita!','Rigiocala o esplora i Covi del Re Nero'];const c=_rvStory.SCH[s.ch];return['Continua: '+(c&&c.n||'Capitolo '+s.ch),'Ti porto dove devi andare']}catch(_){return['Inizia la storia','Il Re Nero ha rotto la Corona: ritrova i pezzi']}}
   function rmClose(){if(RM.el){RM.el.remove();RM.el=null}}
@@ -5068,6 +5068,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     else{const [st,ss]=rmStory();el.innerHTML=`<h1>👋 Ciao${nm?' '+esc(nm):''}!</h1><p class="sub">Benvenuto nel Regno di Ritrovo. <b>A cosa vuoi giocare?</b></p>
       <button class="hb main" data-a="storia"><span class="e">📖</span><span>Storia<small>${esc(st)} · ${esc(ss)}</small></span></button>
       <button class="hb" data-a="carte"><span class="e">🃏</span><span>Carte italiane<small>Briscola, Scopa, Tressette, Rubamazzo, Sette e mezzo</small></span></button>
+      <button class="hb" data-a="torri"><span class="e">🏰</span><span>Torri di Ritrovo<small>Carte, elisir e truppe: abbatti le torri nemiche</small></span></button>
       <button class="hb" data-a="casino"><span class="e">🎰</span><span>Casinò<small>Blackjack, Poker, Baccarat, Roulette: punta le tue monete</small></span></button>
       <button class="hb" data-a="mini"><span class="e">🎮</span><span>Minigiochi<small>Kart, calcio, scacchi, paintball, ballo…</small></span></button>
       <button class="hb" data-a="esplora"><span class="e">🌍</span><span>Esplora il Regno<small>Gira libero: villaggi, quadri magici, covi</small></span></button>
@@ -5077,7 +5078,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>rmGo(RMG[+b.dataset.i][3]));const bb=el.querySelector('#rmB');if(bb)bb.onclick=()=>rvHome();
     el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
       if(a==='storia'){rmClose();try{rvGuide()}catch(_){}}
-      else if(a==='carte')rmGo('carte.html');else if(a==='casino')rmGo('casino.html');else if(a==='mini')rvHome('mini');
+      else if(a==='carte')rmGo('carte.html');else if(a==='casino')rmGo('casino.html');else if(a==='torri')rmGo('torri.html');else if(a==='mini')rvHome('mini');
       else if(a==='esplora'){rmClose();try{toast('🌍 Muoviti col joystick a sinistra. Tocca la 🗺️ mappa in alto a destra per vedere dove andare.',null,4500)}catch(_){}}
       else if(a==='amici'){rmClose();const t=document.querySelector('#nav [data-v="contacts"]');t&&t.click()}});
     const bg=el.querySelector('#rmBig');if(bg)bg.onclick=()=>{document.body.classList.toggle('rvBig');try{localStorage.setItem('rv_big',document.body.classList.contains('rvBig')?'1':'0')}catch(_){}rvHome()};
