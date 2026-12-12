@@ -3118,7 +3118,7 @@ function initPiazza(){
     stBtn.style.display=lbl&&!busy&&$('#sheet').classList.contains('hidden')?'':'none';if(lbl){if(stBtn.textContent!==lbl)stBtn.textContent=lbl;stBtn.onclick=fn}}
   const dirTxt=(dx,dz)=>{const a=Math.atan2(dx,dz);return['⬇️','↘️','➡️','↗️','⬆️','↖️','⬅️','↙️'][((Math.round(a/(Math.PI/4))%8)+8)%8]};
   function storyTick(dt){if(!W||W.id!=='piazza'||!me||!window.RV_VILL){if(stPill)stPill.style.display='none';if(stBtn)stBtn.style.display='none';return}if(!ST||ST.k!==SK())stLoad();
-    if(!stPill){stPill=document.createElement('div');stPill.style.cssText='position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 122px);z-index:6;pointer-events:auto;max-width:86vw;padding:6px 14px;border-radius:999px;font:700 13px Fredoka,system-ui;color:#fff;background:linear-gradient(135deg,rgba(120,60,200,.9),rgba(255,79,160,.9));border:1px solid rgba(255,255,255,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer';stPill.onclick=()=>{if(window._rvDiary)return window._rvDiary('story');const s=curStep();if(!s)return;sheet(`<h3 style="margin:0">📖 ${esc(SCH[ST.ch].n)}</h3><p>${esc(s.txt||(s.t==='talk'?'Parla con '+s.who:''))}</p><p class="sub">Capitolo ${ST.ch+1} di ${SCH.length} · ogni capitolo ti dà un frammento della Corona d'Aurora</p><button class="btn" id="spX">Ok</button>`);$('#spX').onclick=closeSheet};$('#v-piazza').appendChild(stPill)}
+    if(!stPill){stPill=document.createElement('div');stPill.style.cssText='position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 122px);z-index:6;pointer-events:auto;max-width:86vw;padding:6px 14px;border-radius:999px;font:700 13px Fredoka,system-ui;color:#fff;background:linear-gradient(135deg,rgba(120,60,200,.9),rgba(255,79,160,.9));border:1px solid rgba(255,255,255,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer';stPill.onclick=()=>{try{const s0=curStep();if(s0&&s0.t==='win'&&s0.href){SO._wu=Date.now()+8000;return}}catch(_){}if(window._rvDiary)return window._rvDiary('story');const s=curStep();if(!s)return;sheet(`<h3 style="margin:0">📖 ${esc(SCH[ST.ch].n)}</h3><p>${esc(s.txt||(s.t==='talk'?'Parla con '+s.who:''))}</p><p class="sub">Capitolo ${ST.ch+1} di ${SCH.length} · ogni capitolo ti dà un frammento della Corona d'Aurora</p><button class="btn" id="spX">Ok</button>`);$('#spX').onclick=closeSheet};$('#v-piazza').appendChild(stPill)}
     const s=curStep();if(!s){stPill.style.display='none';act(null);return}
     if(SO.key!==ST.ch+'_'+ST.st)setup(s);const t=performance.now()/1000;
     const qOn=$('#qBox')&&$('#qBox').offsetParent;stPill.style.top=qOn?'calc(env(safe-area-inset-top) + 192px)':'calc(env(safe-area-inset-top) + 122px)';
@@ -3137,7 +3137,7 @@ function initPiazza(){
       act(d<6?'⚔️ '+s.txt:null,()=>{act(null);const cb=win=>{if(win)advance();else toast('Riprova! Quando vuoi, torna qui.',null,2500)};if(s.t==='meter')_rvG.meterCb(s.game,s.host,cb);else _rvG.raceCb(s.game,s.host,cb)})}
     else if(s.t==='win'){const wc=+localStorage.getItem('rv_wins_'+s.g)||0;if(wc>SO.base){act(null);toast('✅ '+s.txt.split('(')[0],null,2000);advance()}
       else if(s.g==='isola'){let C=null;try{C=ismSpot()}catch(_){}SO.goal=C?{x:C.x,z:C.z}:null;const d=C?Math.hypot(me.pos.x-C.x,me.pos.z-C.z):999;act(d>80&&C?'📍 Portami all\'Isola delle Scimmie':null,()=>{act(null);try{travel(C.x+Math.cos(ISM.bA)*(LAKE_R+5),C.z+Math.sin(ISM.bA)*(LAKE_R+5))}catch(_){}})}
-      else{SO.goal=null;act((s.ico||'▶️')+' Gioca ora: '+s.txt.split('(')[0],()=>{act(null);try{localStorage.setItem('rv_return',JSON.stringify({x:me.pos.x,z:me.pos.z,t:Date.now()}))}catch(_){}location.href=s.href})}}
+      else{SO.goal=null;const wk=ST.ch+':'+ST.st;if(SO._wk!==wk){SO._wk=wk;SO._wu=Date.now()+8000}act(Date.now()<SO._wu?(s.ico||'▶️')+' Gioca ora: '+s.txt.split('(')[0]:null,()=>{act(null);try{localStorage.setItem('rv_return',JSON.stringify({x:me.pos.x,z:me.pos.z,t:Date.now()}))}catch(_){}location.href=s.href})}}
     else if(s.t==='hide'){const P=SO.P||{x:-4,z:-6};SO.goal=HS.on?null:P;const d=Math.hypot(me.pos.x-P.x,me.pos.z-P.z);act(!HS.on&&d<6?'🙈 Inizia il nascondino':null,()=>{act(null);hsStart(ok=>{if(ok)advance();else toast('⏰ Tempo scaduto! Riprova da Lilla',null,2500)})})}
     else if(s.t==='riddle'){act('🧩 Rispondi all\'enigma',()=>{const R=RIDDLES[Math.floor(Math.random()*RIDDLES.length)];const ord=R[1].map((t,i)=>({t,i})).sort(()=>Math.random()-.5);
       dialog('Fungo Sapiente',[{t:R[0],c:ord.map(o=>({t:o.t,go:()=>{if(o.i===R[2]){toast('✅ Giusto!',null,1500);advance()}else toast('❌ Sbagliato… riprova!',null,1500)}}))}])})}
@@ -5052,13 +5052,13 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
   #rvHome .chip{border:2px solid rgba(255,255,255,.45);border-radius:999px;background:transparent;color:#fff;font:700 14px Fredoka,system-ui;padding:8px 14px}
   #rvHome .back{align-self:flex-start;border:0;border-radius:999px;background:rgba(255,255,255,.15);color:#fff;font:700 15px Fredoka,system-ui;padding:8px 14px;margin-bottom:6px}
   body.rvBig #rvHome{zoom:1.2}body.rvBig #sheet{zoom:1.15}body.rvBig .pl{zoom:1.2}body.rvBig #rvStory{zoom:1.15}body.rvBig .toast,body.rvBig #toast{zoom:1.15}
-  #rvHomeBtn{position:fixed;left:68px;top:calc(env(safe-area-inset-top) + 58px);z-index:40;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(30,18,60,.82);color:#fff;font-size:21px;display:none;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  #rvHomeBtn{position:fixed;left:68px;top:calc(env(safe-area-inset-top) + 58px);z-index:39;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(30,18,60,.82);color:#fff;font-size:21px;display:none;box-shadow:0 3px 8px rgba(0,0,0,.35)}
   body.rvDim #rvHomeBtn,body.rvDancing #rvHomeBtn{display:none!important}`;document.head.appendChild(st)})();
   const RMG=[
     ['🏎️','Kart','Gara a 3 giri','kart.html'],['⚽','Calcio','Contro la squadra della giungla','calcio.html'],
     ['♞','Scacchi','Contro il Saggio','scacchi.html'],['🎯','Paintball','Arena a squadre','paintball.html'],
     ['🥋','Sala Bianca','Combattimento e torre','allenamento.html'],['🐒','Scimmie','Acchiappale nei mondi','scimmie.html'],
-    ['🕵️','Il Traditore','Trova la spia','traditore.html'],['🚩','Fazioni','Conquista la mappa','fazioni.html'],
+    ['🕵️','Il Traditore','Trova la spia','traditore.html'],['🎯','Freccette','301, Giro del mondo, online','freccette.html'],['🎰','Casinò','Blackjack, poker, roulette','casino.html'],['🚩','Fazioni','Conquista la mappa','fazioni.html'],
     ['🪩','Discoteca','Gara di ballo','#disco'],['🍺','Bar','Gioco dei bicchieri','#bar']];
   function rmStory(){try{const s=_rvStory.get();if(s.done)return['🏆 Storia finita!','Rigiocala o esplora i Covi del Re Nero'];const c=_rvStory.SCH[s.ch];return['Continua: '+(c&&c.n||'Capitolo '+s.ch),'Ti porto dove devi andare']}catch(_){return['Inizia la storia','Il Re Nero ha rotto la Corona: ritrova i pezzi']}}
   function rmClose(){if(RM.el){RM.el.remove();RM.el=null}}
@@ -5068,6 +5068,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     else{const [st,ss]=rmStory();el.innerHTML=`<h1>👋 Ciao${nm?' '+esc(nm):''}!</h1><p class="sub">Benvenuto nel Regno di Ritrovo. <b>A cosa vuoi giocare?</b></p>
       <button class="hb main" data-a="storia"><span class="e">📖</span><span>Storia<small>${esc(st)} · ${esc(ss)}</small></span></button>
       <button class="hb" data-a="carte"><span class="e">🃏</span><span>Carte italiane<small>Briscola, Scopa, Tressette, Rubamazzo, Sette e mezzo</small></span></button>
+      <button class="hb" data-a="casino"><span class="e">🎰</span><span>Casinò<small>Blackjack, Poker, Baccarat, Roulette: punta le tue monete</small></span></button>
       <button class="hb" data-a="mini"><span class="e">🎮</span><span>Minigiochi<small>Kart, calcio, scacchi, paintball, ballo…</small></span></button>
       <button class="hb" data-a="esplora"><span class="e">🌍</span><span>Esplora il Regno<small>Gira libero: villaggi, quadri magici, covi</small></span></button>
       <button class="hb" data-a="amici"><span class="e">👥</span><span>Con gli amici<small>Chat, inviti e partite insieme</small></span></button>
@@ -5076,7 +5077,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>rmGo(RMG[+b.dataset.i][3]));const bb=el.querySelector('#rmB');if(bb)bb.onclick=()=>rvHome();
     el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
       if(a==='storia'){rmClose();try{rvGuide()}catch(_){}}
-      else if(a==='carte')rmGo('carte.html');else if(a==='mini')rvHome('mini');
+      else if(a==='carte')rmGo('carte.html');else if(a==='casino')rmGo('casino.html');else if(a==='mini')rvHome('mini');
       else if(a==='esplora'){rmClose();try{toast('🌍 Muoviti col joystick a sinistra. Tocca la 🗺️ mappa in alto a destra per vedere dove andare.',null,4500)}catch(_){}}
       else if(a==='amici'){rmClose();const t=document.querySelector('#nav [data-v="contacts"]');t&&t.click()}});
     const bg=el.querySelector('#rmBig');if(bg)bg.onclick=()=>{document.body.classList.toggle('rvBig');try{localStorage.setItem('rv_big',document.body.classList.contains('rvBig')?'1':'0')}catch(_){}rvHome()};
@@ -5084,7 +5085,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
   window.rvHome=rvHome;
   /* si apre da solo quando entri nel gioco (non quando torni da un minigioco) */
   setInterval(()=>{try{const b=document.getElementById('rvHomeBtn')||(()=>{const x=document.createElement('button');x.id='rvHomeBtn';x.textContent='🏠';x.title='Menu';x.onclick=()=>rvHome();document.body.appendChild(x);return x})();
-    const okView=typeof W!=='undefined'&&W&&W.id==='piazza'&&!busy;b.style.display=okView?'block':'none';
+    const okView=typeof W!=='undefined'&&W&&W.id==='piazza'&&!busy&&$('#sheet').classList.contains('hidden')&&!document.getElementById('rvHome')&&!document.getElementById('rvMenu');b.style.display=okView?'block':'none';
     if(!RM.shown&&okView&&me&&!window.rvIntroOn&&!document.getElementById('prol')&&!document.getElementById('pyO')&&document.getElementById('sheet').classList.contains('hidden')){RM.shown=true;let back=false;try{back=!!sessionStorage.getItem('rv_menu_seen')&&performance.navigation&&performance.navigation.type!==1}catch(_){}
       try{const ref=document.referrer||'';if(/\/(kart|calcio|scacchi|paintball|allenamento|scimmie|traditore|fazioni|carte|lyra)\.html/.test(ref))back=true}catch(_){}
       try{sessionStorage.setItem('rv_menu_seen','1')}catch(_){}if(!back)rvHome()}}catch(_){}},800);
