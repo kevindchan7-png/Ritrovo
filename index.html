@@ -4947,6 +4947,19 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     const rs=document.getElementById('rvStory');if(rs&&!rs._dTap){rs._dTap=1;if(!rs.onclick)rs.addEventListener('click',()=>{try{openDiary('story')}catch(_){}})}
     for(const id of ['rvStory','qBox','rvSide']){const e=document.getElementById(id);if(vis(e)){if(id==='rvSide'&&y){const vp=document.getElementById('v-piazza');const off=vp?vp.getBoundingClientRect().top:0;e.style.top=(y-off)+'px'}const r=e.getBoundingClientRect();if(r.height)y=Math.max(y,r.bottom+6)}}
     const ev=document.getElementById('rvEvBan');if(vis(ev)&&y)ev.style.setProperty('top',y+'px','important')}catch(_){}},250);
+  /* grado tolto dalla barra in alto (veniva tagliato): sta nel ☰ Menu e nel Profilo; nel menu anche il Diario */
+  (function(){const st=document.createElement('style');st.textContent=`#grPill{display:none!important}
+   #freeSwo{bottom:calc(env(safe-area-inset-bottom) + 160px)!important;right:12px!important;width:54px!important;height:54px!important}
+   #rvRoll{position:absolute;right:74px;bottom:calc(env(safe-area-inset-bottom) + 160px);width:54px;height:54px;border-radius:50%;border:3px solid #fff;font:900 22px system-ui;line-height:1;color:#fff;background:linear-gradient(135deg,#4fc3ff,#2a6ad8);box-shadow:0 4px 0 rgba(0,0,0,.3);z-index:6;touch-action:manipulation;display:none}`;document.head.appendChild(st)})();
+  setInterval(()=>{try{if(typeof lifeCol==='undefined'||!lifeCol)return;if(!document.getElementById('rvMDiary')){const d=document.createElement('span');d.id='rvMDiary';d.className='pill more';d.textContent='📖 Diario e storia';d.onclick=()=>{try{openDiary('story')}catch(_){}};lifeCol.insertBefore(d,lifeCol.firstChild)}
+    if(!document.getElementById('rvMGrado')){const g=document.createElement('span');g.id='rvMGrado';g.className='pill more';g.onclick=()=>{try{cvPanel()}catch(_){}};lifeCol.insertBefore(g,lifeCol.children[1]||null)}
+    const g=document.getElementById('rvMGrado');try{const i=grIdx(grXp());const t='🏆 Grado: '+GRADI[i][1];if(g.textContent!==t)g.textContent=t}catch(_){}}catch(_){}},1500);
+  /* ROTOLA anche fuori dai combattimenti: capriola in avanti, per un attimo nessuno ti colpisce */
+  const ROLL={t:0,cd:0,last:performance.now()};
+  function freeRoll(){if(busy||ROLL.t>0||ROLL.cd>0||!me)return;try{if(me.vehId)applyVeh(me,null)}catch(_){}try{me.play('Idle');me.play('Dodge_Forward',false);lockFor(.5)}catch(_){}ROLL.t=.45;ROLL.cd=.7;try{ltSfx('swish')}catch(_){}}
+  (function rl(){requestAnimationFrame(rl);const now=performance.now(),dt=Math.min(.05,(now-ROLL.last)/1000);ROLL.last=now;if(ROLL.cd>0)ROLL.cd-=dt;if(ROLL.t>0&&me){ROLL.t-=dt;const sp=8.5;const nx=me.pos.x+Math.sin(me.face)*sp*dt,nz=me.pos.z+Math.cos(me.face)*sp*dt;let ok=true;try{if(typeof blocked==='function'&&blocked(nx,nz))ok=false}catch(_){}if(ok){me.pos.x=nx;me.pos.z=nz}}})();
+  try{const _h=sgHurtMe;sgHurtMe=function(...a){if(ROLL.t>0)return;return _h.apply(this,a)}}catch(_){}
+  setInterval(()=>{try{let r=document.getElementById('rvRoll');const sw=document.getElementById('freeSwo');if(!r){if(!sw)return;r=document.createElement('button');r.id='rvRoll';r.innerHTML='🤸<div style="font:800 8px Fredoka,system-ui">ROTOLA</div>';r.onpointerdown=e=>{e.preventDefault();freeRoll()};sw.parentNode.appendChild(r)}r.style.display=sw&&sw.style.display!=='none'&&getComputedStyle(sw).display!=='none'?'block':'none'}catch(_){}},200);
 
   /* ===== Grafica e movimenti: inclinazione, squash, polvere, erba e fiori, lucciole, vignetta ===== */
   const GX={dust:[],lastFace:null,lastPos:null,spd:0,sq:0,lean:0,tilt:0,dT:0,built:null,motes:null};
