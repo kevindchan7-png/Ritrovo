@@ -1702,7 +1702,7 @@ function initPiazza(){
     const coins=Math.floor(score/15);sheet(`<h3 style="margin:0">🎯 Freccette</h3><p>${score} punti${tilt?' (eri un po\' brillo… 🍹)':''}</p>${coins?`<p><b style="color:var(--gold)">+${coins} 🪙</b></p>`:''}<button class="btn" id="dOk">Ok</button>`);$('#dOk').onclick=closeSheet;if(coins)addCoins(coins,'a freccette')}
   function buildDarts(){const w=WORLDS.bar;if(!w)return;const g=new THREE.Group();g.position.set(5.75,1.9,-4.2);g.rotation.y=-Math.PI/2;w.scene.add(g);
     [[.6,0x1a1a1a],[.48,0xe8e0c8],[.36,0x2a8a3a],[.24,0xe8e0c8],[.12,0xc8302a],[.05,0x2a8a3a]].forEach(([r,c],i)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshLambertMaterial({color:c}));m.position.z=.01*i;g.add(m)});
-    w.spots.push({x:3.6,z:-4.2,r:1.4,game:'darts',label:'🎯 Gioca a freccette'});w.spots.push({x:2.8,z:-2,r:1.2,game:'drinks',label:'🍹 Ordina un cocktail magico'})}
+    w.spots.push({x:3.6,z:-4.2,r:1.4,href:'freccette.html',label:'🎯 Gioca a freccette'});w.spots.push({x:2.8,z:-2,r:1.2,game:'drinks',label:'🍹 Ordina un cocktail magico'})}
   /* --- cocktail magici --- */
   const drunk={lvl:0,until:0};
   const DRINKS=[{n:'Spritz Spaziale',ico:'🍹',p:5,l:1},{n:'Frullato Vortice',ico:'🥤',p:8,l:2},{n:'Pozione del Drago',ico:'🧪',p:12,l:3}];
