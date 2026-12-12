@@ -4909,6 +4909,130 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     setInterval(()=>{if(!pending)return;const idle=!busy&&!window.rvFightQ&&!window.rvInDim&&$('#sheet').classList.contains('hidden')&&!(typeof RACE!=='undefined'&&RACE);if(idle){pending=false;try{toast('🔄 Nuova versione del gioco: aggiorno…',null,1500)}catch(_){}setTimeout(()=>location.reload(),1200)}},3000)})();
   /* visuale più ampia sul telefono in verticale: la piazza sembra meno stretta */
   function fovTick(dt){try{if(typeof GD!=='undefined'&&GD.zoom>0)return}catch(_){}if(!camera||!W)return;const asp=camera.aspect||1;const tf=(asp<1&&!W.indoor)?Math.min(74,60+(1-asp)*26):60;if(Math.abs(camera.fov-tf)>.05){camera.fov+=(tf-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}}
+  /* ===== CAMERINO: personaggio componibile. Tuta base, pezzi di altre classi, armature complete (design originali), colori ===== */
+  const ARM_SETS={
+    nessuna:{n:'Nessuna',e:'👕',p:0,d:'I vestiti della tua classe'},
+    tecno:{n:'Armatura Tecno',e:'🤖',p:1500,d:'Corazza di metallo con nucleo luminoso e visiera. Per Guerrieri.',cover:1,suit:1,c1:'#c9d2dc',c2:'#2a2f3a',c3:'#3ff0e0',pz:['helm','visor','crest','ears','chest','core','belly','shoulders','gauntlets','rings','knees','boots','bootglow']},
+    oro:{n:"Cavaliere d'Oro",e:'👑',p:1000,d:'Piastre dorate, pennacchio e mantello. Per Cavalieri.',cover:1,suit:1,c1:'#e8b84a',c2:'#5a3a2a',c3:'#d8343c',pz:['helm','visorDark','plume','chest','belly','shoulders','gauntlets','knees','boots','cape']},
+    drago:{n:'Armatura del Drago',e:'🐉',p:1200,d:'Scaglie, corna e spuntoni. Per Barbari.',cover:1,suit:1,c1:'#2e8a4a',c2:'#1f3a24',c3:'#ffcc33',pz:['helm','visor','horns','chest','spikes','belly','shoulders','shSpikes','gauntlets','knees','boots']},
+    cristallo:{n:'Armatura di Cristallo',e:'💎',p:1200,d:'Cristalli magici che brillano. Per Maghi.',suit:1,c1:'#8fd8ff',c2:'#dfe9ff',c3:'#ffffff',pz:['crown','chestCrystal','shCrystals','gauntletsGlass','boots']},
+    ombra:{n:"Ninja d'Ombra",e:'🥷',p:800,d:'Tuta nera, sciarpa e protezioni leggere. Per Ladri.',suit:1,c1:'#30303a',c2:'#141418',c3:'#e03a3a',pz:['scarf','shouldersLight','gauntlets','knees']},
+    acrobata:{n:'Tuta Acrobata',e:'🤸',p:800,d:'Tuta a due colori con maschera e visiera. Agile e veloce.',cover:1,suit:2,c1:'#7a3ac8',c2:'#ffd23f',c3:'#55f0ff',pz:['mask','visorBand','elbows','kneesLight']},
+    natura:{n:'Guardiano del Bosco',e:'🌿',p:600,d:'Foglie e corona di fiori.',suit:1,c1:'#4a9a3a',c2:'#2f5a2a',c3:'#ff7ab0',pz:['flowerCrown','leaves','belt']}};
+  const ARM_CLS=[['own','Mio'],['Rogue','Ladra'],['Knight','Cavaliere'],['Mage','Mago'],['Barbarian','Barbaro'],['Rogue_Hooded','Ombra'],['tuta','Tuta']];
+  const ARM_PAL=['#c9d2dc','#e8b84a','#d8343c','#ff8a2a','#ffd23f','#5ee28a','#2e8a4a','#3ff0e0','#4fc3ff','#2a6ad8','#7a3ac8','#ff4fa0','#ffffff','#8a8f9a','#30303a','#141418','#7a4a2a'];
+  const armOwnK=()=>'rv_armi_'+(S.me&&S.me.id||'x');
+  const armOwned=()=>{try{return JSON.parse(localStorage.getItem(armOwnK())||'[]')}catch(_){return[]}};
+  const armMat={metal:c=>new THREE.MeshStandardMaterial({color:c,metalness:.35,roughness:.35,emissive:new THREE.Color(c).multiplyScalar(.12)}),cloth:c=>new THREE.MeshStandardMaterial({color:c,metalness:0,roughness:.75}),glow:c=>new THREE.MeshBasicMaterial({color:c}),glass:c=>new THREE.MeshStandardMaterial({color:c,metalness:.1,roughness:.05,transparent:true,opacity:.78,emissive:c,emissiveIntensity:.25})};
+  /* pezzi disegnati nello spazio della posa base del modello (braccio sinistro verso +x, davanti verso +z) */
+  function armPieces(set,c1,c2,c3){const P=[];const add=(bone,geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>P.push({bone,geo,mat,x,y,z,rx,ry,rz,sx,sy,sz});
+    const M=armMat.metal(c1),D=armMat.metal(new THREE.Color(c1).multiplyScalar(.55)),G=armMat.glow(c3),C=armMat.cloth(c3),GL=armMat.glass(c1),A=armMat.metal(c3);
+    for(const k of set.pz||[]){const S2=s=>[1,-1].forEach(s);switch(k){
+      case 'helm':add('head',new THREE.SphereGeometry(.6,28,18),M,0,1.68,0,0,0,0,1,.93,.96);break;
+      case 'mask':add('head',new THREE.SphereGeometry(.585,28,18),armMat.cloth(c1),0,1.68,0,0,0,0,1,.93,.95);break;
+      case 'visor':add('head',new THREE.BoxGeometry(.72,.14,.16),G,0,1.66,.53);break;
+      case 'visorDark':add('head',new THREE.BoxGeometry(.7,.1,.16),armMat.glow('#151520'),0,1.66,.54);add('head',new THREE.BoxGeometry(.08,.34,.12),armMat.glow('#151520'),0,1.58,.56);break;
+      case 'visorBand':add('head',new THREE.BoxGeometry(.82,.13,.18),G,0,1.68,.5);add('head',new THREE.BoxGeometry(.12,.1,.5),G,.41,1.68,.28,0,.5);add('head',new THREE.BoxGeometry(.12,.1,.5),G,-.41,1.68,.28,0,-.5);break;
+      case 'crest':add('head',new THREE.BoxGeometry(.09,.13,.95),A,0,2.2,0);break;
+      case 'ears':[1,-1].forEach(s=>add('head',new THREE.CylinderGeometry(.13,.13,.08,16),A,s*.6,1.66,0,0,0,Math.PI/2));break;
+      case 'plume':add('head',new THREE.BoxGeometry(.1,.32,.7),armMat.cloth(c3),0,2.32,-.08,-.2);break;
+      case 'horns':[1,-1].forEach(s=>add('head',new THREE.ConeGeometry(.09,.42,10),A,s*.36,2.2,.02,0,0,-s*.5));break;
+      case 'crown':for(let i=0;i<7;i++){const a=i/7*Math.PI*2;add('head',new THREE.OctahedronGeometry(.1+.05*(i%2)),GL,Math.sin(a)*.42,2.12+.06*(i%2),Math.cos(a)*.38,0,a,0,1,1.8,1)}break;
+      case 'flowerCrown':add('head',new THREE.TorusGeometry(.46,.05,8,28),armMat.cloth('#3a7a2a'),0,2.05,0,Math.PI/2);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;add('head',new THREE.SphereGeometry(.07,8,6),armMat.cloth(i%2?c3:'#ffffff'),Math.sin(a)*.46,2.08,Math.cos(a)*.46)}break;
+      case 'chest':add('chest',new THREE.BoxGeometry(.92,.5,.76),M,0,1.0,.02);add('chest',new THREE.BoxGeometry(.6,.3,.06),D,0,1.0,.41);break;
+      case 'core':add('chest',new THREE.CylinderGeometry(.12,.12,.06,6),G,0,1.02,.45,Math.PI/2);break;
+      case 'chestCrystal':add('chest',new THREE.OctahedronGeometry(.17),GL,0,1.0,.42,0,0,0,1,1.4,.6);add('chest',new THREE.TorusGeometry(.42,.035,8,24),armMat.metal('#e8eef8'),0,1.15,0,Math.PI/2);break;
+      case 'spikes':for(let i=0;i<3;i++)add('chest',new THREE.ConeGeometry(.07,.22,8),A,0,.85+i*.16,-.42,-Math.PI/2);break;
+      case 'belly':add('spine',new THREE.BoxGeometry(.82,.24,.7),D,0,.66,.02);break;
+      case 'belt':add('spine',new THREE.TorusGeometry(.42,.05,8,26),armMat.cloth('#7a4a2a'),0,.62,0,Math.PI/2,0,0,1,.85,1);break;
+      case 'shoulders':[1,-1].forEach(s=>add(s>0?'upperarml':'upperarmr',new THREE.SphereGeometry(.21,18,10,0,Math.PI*2,0,Math.PI/2),M,s*.36,1.2,0,0,0,0,1.25,.85,1.15));break;
+      case 'shouldersLight':[1,-1].forEach(s=>add(s>0?'upperarml':'upperarmr',new THREE.SphereGeometry(.16,14,8,0,Math.PI*2,0,Math.PI/2),M,s*.34,1.2,0,0,0,0,1.1,.7,1));break;
+      case 'shSpikes':[1,-1].forEach(s=>add(s>0?'upperarml':'upperarmr',new THREE.ConeGeometry(.07,.26,8),A,s*.38,1.4,0));break;
+      case 'shCrystals':[1,-1].forEach(s=>{add(s>0?'upperarml':'upperarmr',new THREE.OctahedronGeometry(.13),GL,s*.36,1.33,0,0,0,s*.3,1,1.6,1);add(s>0?'upperarml':'upperarmr',new THREE.OctahedronGeometry(.08),GL,s*.46,1.28,.08,0,0,s*.6,1,1.6,1)});break;
+      case 'leaves':[1,-1].forEach(s=>{for(let i=0;i<3;i++)add(s>0?'upperarml':'upperarmr',new THREE.SphereGeometry(.13,10,6),armMat.cloth(i%2?c1:'#6ac04a'),s*(.28+i*.08),1.24,(i-1)*.1,0,0,s*.4,1.4,.45,.9)});break;
+      case 'gauntlets':[1,-1].forEach(s=>add(s>0?'lowerarml':'lowerarmr',new THREE.CylinderGeometry(.12,.135,.3,14),M,s*.64,1.1,0,0,0,Math.PI/2));break;
+      case 'gauntletsGlass':[1,-1].forEach(s=>add(s>0?'lowerarml':'lowerarmr',new THREE.CylinderGeometry(.11,.125,.26,6),GL,s*.64,1.1,0,0,0,Math.PI/2));break;
+      case 'rings':[1,-1].forEach(s=>add(s>0?'lowerarml':'lowerarmr',new THREE.TorusGeometry(.13,.025,8,20),G,s*.78,1.1,0,0,Math.PI/2));break;
+      case 'elbows':[1,-1].forEach(s=>add(s>0?'lowerarml':'lowerarmr',new THREE.SphereGeometry(.1,12,8),armMat.cloth(c3),s*.5,1.1,0));break;
+      case 'knees':[1,-1].forEach(s=>add(s>0?'lowerlegl':'lowerlegr',new THREE.BoxGeometry(.27,.17,.3),M,s*.17,.31,.04));break;
+      case 'kneesLight':[1,-1].forEach(s=>add(s>0?'lowerlegl':'lowerlegr',new THREE.SphereGeometry(.09,12,8),armMat.cloth(c3),s*.17,.3,.12));break;
+      case 'boots':[1,-1].forEach(s=>add(s>0?'footl':'footr',new THREE.BoxGeometry(.31,.22,.44),M,s*.17,.11,.06));break;
+      case 'bootglow':[1,-1].forEach(s=>add(s>0?'footl':'footr',new THREE.BoxGeometry(.32,.04,.45),G,s*.17,.03,.06));break;
+      case 'scarf':add('chest',new THREE.TorusGeometry(.3,.09,8,22),C,0,1.22,0,Math.PI/2);add('chest',new THREE.BoxGeometry(.14,.4,.05),C,.1,.98,-.4,.2,0,.2);break;
+      case 'cape':add('chest',new THREE.PlaneGeometry(.86,.95),Object.assign(armMat.cloth(c3),{side:THREE.DoubleSide}),0,.8,-.42,.12);break;
+    }}return P}
+  const armSlot=n=>{const m=/_(ArmLeft|ArmRight|Body|Head|LegLeft|LegRight)(_Hooded)?$/.exec(n);return m?m[1]:null};
+  const armSrc=key=>A['Rv_'+({Knight:'KnightBody',Barbarian:'BarbarianBody'}[key]||key)];
+  function armExtra(actor,B,key,re){/* cappello o mantello di un'altra classe, attaccato allo stesso osso */const g=armSrc(key);if(!g)return;g.scene.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&re.test(o.name)&&o.parent){const bn=(B.by[o.parent.name]||{}).b;if(!bn)return;const m=o.clone();m.userData.lk=1;m.visible=true;bn.add(m);actor.lkObjs.push(m)}})}
+  function armBones(actor){const parts=[];let sk=null;actor.holder.traverse(o=>{if(o.isSkinnedMesh&&armSlot(o.name)&&!o.userData.lk){parts.push(o);if(!sk)sk=o.skeleton}});if(!sk)return null;const by={};sk.bones.forEach((b,i)=>by[b.name]={b,i});return{parts,sk,by}}
+  function armSwap(actor,B,orig,src,suitCol){/* sostituisce un pezzo (busto, braccio, gamba, testa) con quello di un'altra classe o con la tuta */
+    const slot=armSlot(orig.name);const key=src==='tuta'?'Rogue':src;const g=armSrc(key);if(!g)return;let s=null;g.scene.traverse(o=>{if(!s&&o.isSkinnedMesh&&armSlot(o.name)===slot)s=o});if(!s)return;
+    const bones=s.skeleton.bones.map(b=>(B.by[b.name]||{}).b||B.sk.bones[0]);const skel=new THREE.Skeleton(bones,s.skeleton.boneInverses);
+    let mat;if(src==='tuta'){mat=new THREE.MeshStandardMaterial({color:suitCol,roughness:.6,metalness:.05,skinning:true})}else{mat=s.material.clone();mat.skinning=true}
+    const m=new THREE.SkinnedMesh(s.geometry,mat);m.name='lk_'+slot;m.userData.lk=1;m.frustumCulled=false;m.castShadow=orig.castShadow;orig.parent.add(m);m.bind(skel,s.bindMatrix);orig.visible=false;actor.lkObjs.push(m)}
+  function applyLook(actor,lk){if(!actor||!actor.holder)return;
+    (actor.lkObjs||[]).forEach(o=>{if(o.parent)o.parent.remove(o)});actor.lkObjs=[];(actor.lkHidden||[]).forEach(o=>o.visible=true);actor.lkHidden=[];
+    if(!lk||(!lk.set||lk.set==='nessuna')&&['head','body','arms','legs','hat'].every(k=>!lk[k]||lk[k]==='own')&&(!lk.cape||lk.cape==='auto'))return;
+    const B=armBones(actor);if(!B)return;const set=ARM_SETS[lk.set]||ARM_SETS.nessuna;const c1=lk.c1||set.c1||'#c9d2dc',c2=lk.c2||set.c2||'#2a2f3a',c3=lk.c3||set.c3||'#3ff0e0';
+    const want={Head:lk.head||'own',Body:lk.body||'own',ArmLeft:lk.arms||'own',ArmRight:lk.arms||'own',LegLeft:lk.legs||'own',LegRight:lk.legs||'own'};
+    if(set.suit)['Body','ArmLeft','ArmRight','LegLeft','LegRight'].forEach(k=>{if(want[k]==='own')want[k]='tuta'});
+    for(const p of B.parts){const slot=armSlot(p.name);let w=want[slot];
+      if(slot==='Head'&&set.cover){p.visible=false;actor.lkHidden.push(p);continue}
+      if(slot==='Head'&&w==='tuta')w='own';
+      if(w&&w!=='own'){const col=(set.suit===2&&/Arm|Leg/.test(slot))?c2:(set.suit===2?c1:c2);armSwap(actor,B,p,w,col);actor.lkHidden.push(p)}}
+    /* accessori della classe (mantelli, cappucci staccati) via se cambi il busto o scegli "niente mantello" */
+    const bodyChanged=want.Body!=='own';const hat=lk.hat||'own',cape=lk.cape||'auto';actor.holder.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&!o.userData.lk&&o.visible){const isCape=/Cape/i.test(o.name),isHat=/Hood|Helmet|Hat/i.test(o.name);if((isCape&&(cape!=='auto'||bodyChanged))||(isHat&&(hat!=='own'||set.cover))){o.visible=false;actor.lkHidden.push(o)}}});
+    if(hat!=='own'&&hat!=='none'&&!set.cover)armExtra(actor,B,hat,/Hat|Helmet/);if(cape!=='auto'&&cape!=='none'&&cape!=='on')armExtra(actor,B,cape,/Cape/);
+    const pz=armPieces(set,c1,c2,c3);if(lk.cape==='on'&&!(set.pz||[]).includes('cape'))pz.push(...armPieces({pz:['cape']},c1,c2,lk.c3||c1));
+    for(const q of pz){if(lk.cape==='none'&&q.geo.type==='PlaneGeometry')continue;const bi=B.by[q.bone];if(!bi)continue;const m=new THREE.Mesh(q.geo,q.mat);m.userData.lk=1;m.castShadow=true;
+      const Mw=new THREE.Matrix4().compose(new THREE.Vector3(q.x,q.y,q.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(q.rx,q.ry,q.rz)),new THREE.Vector3(q.sx,q.sy,q.sz));
+      m.matrixAutoUpdate=false;m.matrix.multiplyMatrices(B.sk.boneInverses[bi.i],Mw);bi.b.add(m);actor.lkObjs.push(m)}}
+  {const _ac=applyCosm;applyCosm=function(actor,eq){_ac(actor,eq);try{applyLook(actor,eq&&eq.lk)}catch(e){console.warn('look',e)}}}
+
+  /* --- schermata Camerino con anteprima che gira --- */
+  const CAM={};
+  function openCamerino(){if(CAM.el)return;const lk0=JSON.parse(JSON.stringify(EQ.lk||{set:'nessuna'}));let lk=JSON.parse(JSON.stringify(lk0));let tab='set';
+    const el=document.createElement('div');el.id='rvCam';CAM.el=el;el.innerHTML=`<style>#rvCam{position:fixed;inset:0;z-index:260;background:linear-gradient(#2a1a4a,#120a24);color:#fff;font-family:Fredoka,system-ui;display:flex;flex-direction:column}
+     #rvCam .top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 4px}#rvCam .top b{flex:1;text-align:center;font-size:19px}#rvCam .tb{border:0;border-radius:999px;background:rgba(255,255,255,.15);color:#fff;font:700 14px Fredoka,system-ui;padding:8px 12px}
+     #rvCam canvas{width:100%;flex:0 0 42vh;touch-action:none}#rvCam .tabs{display:flex;gap:6px;padding:4px 10px}#rvCam .tabs button{flex:1;border:0;border-radius:12px;padding:9px 4px;font:700 13px Fredoka,system-ui;background:rgba(255,255,255,.1);color:#fff}#rvCam .tabs button.on{background:#ffd23f;color:#2a1a10}
+     #rvCam .pan{flex:1;overflow-y:auto;padding:8px 10px 10px}#rvCam .card{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:14px;padding:9px 10px;margin:6px 0;width:100%;color:#fff;text-align:left;font:600 14px Fredoka,system-ui}#rvCam .card.on{border-color:#ffd23f;background:rgba(255,210,63,.15)}#rvCam .card .e{font-size:28px}#rvCam .card small{display:block;opacity:.75;font-weight:500;font-size:12px}#rvCam .card .pr{margin-left:auto;font-weight:800;white-space:nowrap}
+     #rvCam .row{margin:8px 0}#rvCam .row h5{margin:0 0 5px;font-size:14px}#rvCam .chips{display:flex;flex-wrap:wrap;gap:6px}#rvCam .chips button{border:2px solid rgba(255,255,255,.3);border-radius:999px;background:transparent;color:#fff;font:700 13px Fredoka,system-ui;padding:6px 11px}#rvCam .chips button.on{background:#fff;color:#2a1a4a}
+     #rvCam .sw{width:32px;height:32px;border-radius:50%;border:3px solid rgba(255,255,255,.25)}#rvCam .sw.on{border-color:#fff;box-shadow:0 0 0 2px #ffd23f}
+     #rvCam .bot{display:flex;gap:8px;padding:8px 10px calc(env(safe-area-inset-bottom) + 10px)}#rvCam .bot button{flex:1;border:0;border-radius:14px;padding:13px;font:800 16px Fredoka,system-ui}#rvCam .save{background:#2a9a5a;color:#fff}#rvCam .undo{background:rgba(255,255,255,.15);color:#fff}</sty${""}le>
+     <div class="top"><button class="tb" id="cX">✕</button><b>👕 Camerino</b><span class="tb" id="cCoins">🪙 ${S.me.coins||0}</span></div><canvas id="cCv"></canvas>
+     <div class="tabs"><button data-t="set">🛡️ Armature</button><button data-t="pz">🧩 Pezzi</button><button data-t="col">🎨 Colori</button></div><div class="pan" id="cPan"></div>
+     <div class="bot"><button class="undo" id="cBase">🧍 Tuta base</button><button class="save" id="cSave">Indossa</button></div>`;
+    document.body.appendChild(el);
+    const cv=el.querySelector('#cCv');let R=null;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio))}catch(_){}
+    const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x443366,1.0));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(2,4,3);sc.add(dl);
+    const fl=new THREE.Mesh(new THREE.CircleGeometry(1.3,40),new THREE.MeshBasicMaterial({color:0x4a3a7a}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+    const cam=new THREE.PerspectiveCamera(32,1,.1,50);cam.position.set(0,1.35,5.2);cam.lookAt(0,1.05,0);
+    const act=makeActor(S.me.avatar||'Rogue',sc);CAM.act=act;let rot=.4,drag=null,last=performance.now(),alive=true;
+    cv.addEventListener('pointerdown',e=>{drag=e.clientX});addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointermove',e=>{if(drag!=null){rot+=(e.clientX-drag)*.012;drag=e.clientX}});
+    const loop=()=>{if(!alive)return;requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;if(drag==null)rot+=dt*.5;act.holder.rotation.y=rot;act.mixer.update(dt);if(R){const w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.floor(w*R.getPixelRatio())){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}R.render(sc,cam)}};loop();
+    const upd=()=>{applyLook(act,lk);render()};
+    const own=()=>armOwned().concat(['nessuna']);
+    function render(){el.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const P=el.querySelector('#cPan');const set=ARM_SETS[lk.set]||ARM_SETS.nessuna;
+      if(tab==='set')P.innerHTML=Object.entries(ARM_SETS).map(([k,s])=>`<button class="card ${lk.set===k?'on':''}" data-s="${k}"><span class="e">${s.e}</span><span>${s.n}<small>${s.d}</small></span><span class="pr">${own().includes(k)?'✅':'🪙 '+s.p}</span></button>`).join('')+'<p style="opacity:.7;font-size:12px">Puoi provare tutto gratis: paghi solo quando premi "Indossa".</p>';
+      else if(tab==='pz')P.innerHTML=[['head','🙂 Testa'],['body','👕 Busto'],['arms','💪 Braccia'],['legs','🦵 Gambe']].map(([k,t])=>`<div class="row"><h5>${t}</h5><div class="chips">${ARM_CLS.filter(c=>!(k==='head'&&c[0]==='tuta')).map(([v,n])=>`<button data-k="${k}" data-v="${v}" class="${(lk[k]||'own')===v?'on':''}">${n}</button>`).join('')}</div></div>`).join('')+`<div class="row"><h5>🎩 Cappello / elmo</h5><div class="chips">${[['own','Mio'],['none','Niente'],['Knight','Elmo Cavaliere'],['Mage','Cappello Mago'],['Barbarian','Elmo Barbaro']].map(([v,n])=>`<button data-k="hat" data-v="${v}" class="${(lk.hat||'own')===v?'on':''}">${n}</button>`).join('')}</div></div><div class="row"><h5>🧥 Mantello</h5><div class="chips">${[['auto','Come la classe'],['none','Niente'],['on','Colorato'],['Rogue','Ladra'],['Knight','Cavaliere'],['Mage','Mago'],['Barbarian','Barbaro']].map(([v,n])=>`<button data-k="cape" data-v="${v}" class="${(lk.cape||'auto')===v?'on':''}">${n}</button>`).join('')}</div></div>${set.cover?'<p style="opacity:.7;font-size:12px">Questa armatura copre la testa con l\'elmo.</p>':''}`;
+      else P.innerHTML=[['c1','Colore armatura / tuta'],['c2','Colore secondario'],['c3','Luci e dettagli']].map(([k,t])=>`<div class="row"><h5>${t}</h5><div class="chips">${ARM_PAL.map(c=>`<button class="sw ${(lk[k]||set[k])===c?'on':''}" data-c="${k}" data-v="${c}" style="background:${c}"></button>`).join('')}</div></div>`).join('');
+      P.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{lk.set=b.dataset.s;delete lk.c1;delete lk.c2;delete lk.c3;upd()});
+      P.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{lk[b.dataset.k]=b.dataset.v;upd()});
+      P.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{lk[b.dataset.c]=b.dataset.v;upd()})}
+    el.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+    el.querySelector('#cBase').onclick=()=>{lk={set:'nessuna',head:'own',body:'tuta',arms:'tuta',legs:'tuta',cape:'none',c2:lk.c2||'#8a8f9a'};tab='col';upd()};
+    const close=()=>{alive=false;try{sc.remove(act.holder);R&&R.dispose();R&&R.forceContextLoss&&R.forceContextLoss()}catch(_){}el.remove();CAM.el=null};
+    el.querySelector('#cX').onclick=close;
+    el.querySelector('#cSave').onclick=async()=>{const s=lk.set||'nessuna';const o=armOwned();if(!own().includes(s)){const p=ARM_SETS[s].p;if((S.me.coins||0)<p){toast('🪙 Ti servono '+p+' monete per '+ARM_SETS[s].n+'. Vinci minigiochi, carte e covi!',null,3500);return}
+        if(!confirm('Comprare '+ARM_SETS[s].n+' per '+p+' monete?'))return;S.me.coins-=p;try{coinsPill()}catch(_){}try{sb.from('profiles').update({coins:S.me.coins}).eq('id',S.me.id)}catch(_){}o.push(s);try{localStorage.setItem(armOwnK(),JSON.stringify(o))}catch(_){}}
+      EQ.lk=lk;try{saveEq()}catch(_){}try{applyCosm(me,EQ)}catch(_){}toast('👕 Nuovo look indossato!',null,2200);close()};
+    applyLook(act,lk);render()}
+  window.openCamerino=openCamerino;
+  /* il Camerino si apre dal ☰ Menu, dal menu 🏠 e dal tasto Look */
+  setInterval(()=>{try{if(typeof lifeCol==='undefined'||!lifeCol||document.getElementById('rvMCam'))return;const d=document.createElement('span');d.id='rvMCam';d.className='pill more';d.textContent='👕 Camerino';d.onclick=()=>openCamerino();lifeCol.insertBefore(d,lifeCol.firstChild)}catch(_){}},1500);
+  window._rvCAM=CAM;
+  window._rvLook=lk=>{EQ.lk=lk;try{applyCosm(me,EQ)}catch(e){return e.message}return 'ok'};
+  window._rvParts=()=>{const o={};for(const k in A){if(!/^Rv_/.test(k))continue;const n=[];A[k].scene.traverse(m=>{if(m.isMesh)n.push(m.name+(m.isSkinnedMesh?'*':''))});o[k]=n.join(',')}return o};
   /* ===== MENU INIZIALE «A cosa vuoi giocare?»: chiaro anche per chi non ha mai giocato (nonni, amici nuovi) ===== */
   const RM={el:null,shown:false};
   try{if(localStorage.getItem('rv_big')==='1')document.body.classList.add('rvBig')}catch(_){}
@@ -4944,7 +5068,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
       <button class="hb" data-a="mini"><span class="e">🎮</span><span>Minigiochi<small>Kart, calcio, scacchi, paintball, ballo…</small></span></button>
       <button class="hb" data-a="esplora"><span class="e">🌍</span><span>Esplora il Regno<small>Gira libero: villaggi, quadri magici, covi</small></span></button>
       <button class="hb" data-a="amici"><span class="e">👥</span><span>Con gli amici<small>Chat, inviti e partite insieme</small></span></button>
-      <div class="low"><button class="chip" id="rmBig">${document.body.classList.contains('rvBig')?'A− Scritte normali':'A+ Scritte grandi'}</button><button class="chip" id="rmHow">❓ Come si gioca</button></div>`}
+      <div class="low"><button class="chip" id="rmBig">${document.body.classList.contains('rvBig')?'A− Scritte normali':'A+ Scritte grandi'}</button><button class="chip" id="rmHow">❓ Come si gioca</button><button class="chip" id="rmCam">👕 Camerino</button></div>`}
     document.body.appendChild(el);
     el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>rmGo(RMG[+b.dataset.i][3]));const bb=el.querySelector('#rmB');if(bb)bb.onclick=()=>rvHome();
     el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
@@ -4953,7 +5077,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
       else if(a==='esplora'){rmClose();try{toast('🌍 Muoviti col joystick a sinistra. Tocca la 🗺️ mappa in alto a destra per vedere dove andare.',null,4500)}catch(_){}}
       else if(a==='amici'){rmClose();const t=document.querySelector('#nav [data-v="contacts"]');t&&t.click()}});
     const bg=el.querySelector('#rmBig');if(bg)bg.onclick=()=>{document.body.classList.toggle('rvBig');try{localStorage.setItem('rv_big',document.body.classList.contains('rvBig')?'1':'0')}catch(_){}rvHome()};
-    const hw=el.querySelector('#rmHow');if(hw)hw.onclick=()=>{rmClose();sheet(`<h3 style="margin:0 0 8px">❓ Come si gioca</h3><div style="white-space:normal;line-height:1.5;font-size:15px">🕹️ <b>Muoverti:</b> trascina il dito nella parte sinistra dello schermo.<br>👀 <b>Guardarti intorno:</b> trascina nella parte destra.<br>💬 <b>Parlare:</b> avvicinati a un personaggio e tocca il tasto che compare.<br>📖 <b>Cosa fare:</b> la scritta viola in alto ti dice sempre il prossimo passo e la distanza.<br>🗺️ <b>Mappa:</b> tocca la mappa rotonda in alto a destra.<br>🏠 <b>Questo menu:</b> tocca la casetta in alto a sinistra.</div><button class="btn" onclick="document.querySelector('#sheet').classList.add('hidden')">Ho capito</button>`)}}
+    const cm=el.querySelector('#rmCam');if(cm)cm.onclick=()=>{rmClose();try{openCamerino()}catch(_){}};const hw=el.querySelector('#rmHow');if(hw)hw.onclick=()=>{rmClose();sheet(`<h3 style="margin:0 0 8px">❓ Come si gioca</h3><div style="white-space:normal;line-height:1.5;font-size:15px">🕹️ <b>Muoverti:</b> trascina il dito nella parte sinistra dello schermo.<br>👀 <b>Guardarti intorno:</b> trascina nella parte destra.<br>💬 <b>Parlare:</b> avvicinati a un personaggio e tocca il tasto che compare.<br>📖 <b>Cosa fare:</b> la scritta viola in alto ti dice sempre il prossimo passo e la distanza.<br>🗺️ <b>Mappa:</b> tocca la mappa rotonda in alto a destra.<br>🏠 <b>Questo menu:</b> tocca la casetta in alto a sinistra.</div><button class="btn" onclick="document.querySelector('#sheet').classList.add('hidden')">Ho capito</button>`)}}
   window.rvHome=rvHome;
   /* si apre da solo quando entri nel gioco (non quando torni da un minigioco) */
   setInterval(()=>{try{const b=document.getElementById('rvHomeBtn')||(()=>{const x=document.createElement('button');x.id='rvHomeBtn';x.textContent='🏠';x.title='Menu';x.onclick=()=>rvHome();document.body.appendChild(x);return x})();
