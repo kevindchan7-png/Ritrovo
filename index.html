@@ -4044,8 +4044,12 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
   {const q0=qStart;qStart=function(f){q0(f);const q=QS.q;if(q&&q.type==='mostro'&&!q.giant)try{setupGiant(q)}catch(e){console.warn(e)}}}
   {const e0=qEnd;qEnd=function(ok,m,xp,c){const q=QS.q;if(q&&q.mbar){q.mbar.remove();q.mbar=null}return e0(ok,m,xp,c)}}
   function giantTick(dt){const q=QS.q;if(!q||!q.giant||!q.mon||q.hp<=0||!me)return;const m=q.mon;const md=Math.hypot(me.pos.x-m.position.x,me.pos.z-m.position.z);const gx=q.gate.x-m.position.x,gz=q.gate.z-m.position.z,gd=Math.hypot(gx,gz)||1;
-    if(md>=18){m.position.x+=gx/gd*dt*1.5;m.position.z+=gz/gd*dt*1.5;m.rotation.y=Math.atan2(gx,gz);q.goal={x:m.position.x,z:m.position.z}}
-    skDrive(q,dt,md>=18);
+    /* movimento morbido: accelera e frena piano, si gira piano, niente scatti quando ti avvicini */
+    if(q.walkOn==null)q.walkOn=true;if(q.walkOn&&md<15)q.walkOn=false;else if(!q.walkOn&&md>21)q.walkOn=true;
+    q.gv=(q.gv||0)+((q.walkOn?1.5:0)-(q.gv||0))*Math.min(1,dt*1.6);
+    if(q.gv>.02){m.position.x+=gx/gd*dt*q.gv;m.position.z+=gz/gd*dt*q.gv;q.goal={x:m.position.x,z:m.position.z}}
+    {const want=q.walkOn?Math.atan2(gx,gz):Math.atan2(me.pos.x-m.position.x,me.pos.z-m.position.z);let dA=want-m.rotation.y;dA=Math.atan2(Math.sin(dA),Math.cos(dA));m.rotation.y+=dA*Math.min(1,dt*2.2)}
+    skDrive(q,dt,q.gv>.35);
     {const k=Math.round(Math.max(0,Math.min(1,1-(gd-6)/(q.d0-6)))*100);if(k!==q.lastK){q.lastK=k;try{q.text=md<18?`Combatti! Colpiscilo quando ha finito un attacco · 🏰 cammino verso le mura: ${k}%`:`Fermalo prima delle mura! 🏰 Ha già fatto il ${k}% del cammino`}catch(_){}}}
     if(gd<6)qEnd(false,`Il ${q.giant.n} ha colpito le mura e se n'è andato. Fermalo prima la prossima volta!`,0,0)}
   window._rvGiant=()=>{window._qs('mostro');return QS.q&&QS.q.giant&&QS.q.giant.n};
@@ -4466,10 +4470,12 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     if(far&&!P.ctx.arena){P.gone+=dt;if(P.gone>2.5){sgEnd(P,null,true);toast('🏃 Sei sfuggito agli Scagnozzi',null,2200)}}else P.gone=0}
   function sgAmbush(dt){if(!W||W.id!=='piazza'||W.indoor||busy||!me||CV.cur)return;try{if(QS.q||window.rvFightQ||window.rvFighting||(typeof EVT!=='undefined'&&EVT.cur))return}catch(_){}if(me.isl||me.fly||me.pos.y>1.5)return;
     const R=Math.hypot(me.pos.x,me.pos.z);if(R<WALL_R+30)return;if((window.RV_VILL||[]).some(v=>Math.hypot(v.x-me.pos.x,v.z-me.pos.z)<80))return;if(CV.list&&CV.list.some(c=>Math.hypot(c.x-me.pos.x,c.z-me.pos.z)<45))return;
-    const lp=SG.lp||{x:me.pos.x,z:me.pos.z};const mv=Math.hypot(me.pos.x-lp.x,me.pos.z-lp.z);SG.lp={x:me.pos.x,z:me.pos.z};SG.next-=Math.min(mv,3)*.5+dt*.3;if(SG.next>0)return;SG.next=55+Math.random()*50;
+    const lp=SG.lp||{x:me.pos.x,z:me.pos.z};const mv=Math.hypot(me.pos.x-lp.x,me.pos.z-lp.z);SG.lp={x:me.pos.x,z:me.pos.z};SG.next-=Math.min(mv,3)*.22;if(SG.next>0)return;SG.next=260+Math.random()*200;if(lsN('rv_sg_off'))return;
     const gi=grIdx(grXp());const pool=['lama','lama','ala'].concat(gi>=1?['arco','lama']:[]).concat(gi>=2?['bruto']:[]);const n=2+Math.min(3,gi)+(Math.random()<.3?1:0);const kinds=[];for(let i=0;i<n;i++)kinds.push(pool[Math.floor(Math.random()*pool.length)]);
-    const a=me.face+(Math.random()-.5)*.8;sgNewPack(kinds,me.pos.x+Math.sin(a)*12,me.pos.z+Math.cos(a)*12,{ring:3});ltBanner('💀 AGGUATO!','Scagnozzi del Re Nero','#ffb0b0');
-    if(!lsN('rv_sg_intro')){lsS('rv_sg_intro',1);setTimeout(()=>toast('📱 Lumi: «Scagnozzi del Re Nero! Colpiscili con 🗡️ e 👊. Quando lampeggiano con il ❗ stanno per attaccare: 🌀 SCHIVA all\'ultimo istante per la schivata perfetta! Se vinci prendi il bottino, se perdi ti rubano monete.»',null,7000),1400)}}
+    if(SG.asking)return;SG.asking=true;const ax=me.pos.x,az=me.pos.z,af=me.face;sheet(`<h3 style="margin:0">💀 Scagnozzi in vista!</h3><p>Un branco di ${n} scagnozzi del Re Nero ti ha visto. Se li batti prendi il bottino, se perdi ti rubano qualche moneta.</p><button class="btn" id="sgF">⚔️ Combatti</button><button class="btn ghost" id="sgR">🏃 Scappa</button><button class="btn ghost" id="sgO" style="font-size:13px">🚫 Niente più agguati</button>`);
+    const done=()=>{SG.asking=false;closeSheet()};$('#sgR').onclick=()=>{done();toast('🏃 Li hai seminati!',null,1500)};$('#sgO').onclick=()=>{lsS('rv_sg_off',1);done();toast('Agguati disattivati. I covi del Re Nero restano sulla mappa.',null,3000)};
+    $('#sgF').onclick=()=>{done();const a=(me?me.face:af)+(Math.random()-.5)*.8;const cx=me?me.pos.x:ax,cz=me?me.pos.z:az;sgNewPack(kinds,cx+Math.sin(a)*12,cz+Math.cos(a)*12,{ring:3});ltBanner('💀 AGGUATO!','Scagnozzi del Re Nero','#ffb0b0');
+    if(!lsN('rv_sg_intro')){lsS('rv_sg_intro',1);setTimeout(()=>toast('📱 Lumi: «Scagnozzi del Re Nero! Colpiscili con 🗡️ e 👊. Quando lampeggiano con il ❗ stanno per attaccare: 🌀 SCHIVA all\'ultimo istante per la schivata perfetta! Se vinci prendi il bottino, se perdi ti rubano monete.»',null,7000),1400)}}}
   /* ---------- i COVI: le vecchie mappe del Re Nero, ora dentro il mondo ---------- */
   const COVI_DEF=[
     {id:'cucina',n:'Covo della Dispensa',th:'cucina',g:0,waves:[['lama','lama'],['lama','ala','lama']],boss:{v:'ossa',n:"Il Cuoco d'Ossa",hp:24}},
