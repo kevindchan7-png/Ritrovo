@@ -1029,7 +1029,7 @@ $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.
 /* ============ PIAZZA 3D ============ */
 function initPiazza(){
   const canvas=$('#c3d');const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE?1.5:2));
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE?((()=>{try{return localStorage.getItem('rv_lowmem')==='1'}catch(_){return false}})()?1:1.5):2));
   renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;
   const camera=new THREE.PerspectiveCamera(60,1,.1,400);
   const loader=new THREE.GLTFLoader();const A={},CLIPS={};const b64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
@@ -5068,8 +5068,8 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     ['🪩','Discoteca','Gara di ballo','#disco'],['🍺','Bar','Gioco dei bicchieri','#bar']];
   function rmStory(){try{const s=_rvStory.get();if(s.done)return['🏆 Storia finita!','Rigiocala o esplora i Covi del Re Nero'];const c=_rvStory.SCH[s.ch];return['Continua: '+(c&&c.n||'Capitolo '+s.ch),'Ti porto dove devi andare']}catch(_){return['Inizia la storia','Il Re Nero ha rotto la Corona: ritrova i pezzi']}}
   function rmClose(){if(RM.el){RM.el.remove();RM.el=null}}
-  window.rvBeforeGame=()=>{try{MUS.ac&&MUS.ac.suspend()}catch(_){}};
-  window.rvAfterGame=async()=>{try{clock.getDelta()}catch(_){}try{MUS.ac&&MUS.ac.resume()}catch(_){}try{if(S.me&&S.me.id){const {data}=await sb.from('profiles').select('coins').eq('id',S.me.id).single();if(data&&typeof data.coins==='number'){S.me.coins=data.coins;coinsPill()}}}catch(_){}};
+  window.rvBeforeGame=()=>{try{MUS.ac&&MUS.ac.suspend()}catch(_){}try{const x=renderer.getContext().getExtension('WEBGL_lose_context');if(x){x.loseContext();window.RV_LOST=x}}catch(_){}};
+  window.rvAfterGame=async()=>{try{if(window.RV_LOST){window.RV_LOST.restoreContext();window.RV_LOST=null}}catch(_){}try{clock.getDelta()}catch(_){}try{MUS.ac&&MUS.ac.resume()}catch(_){}try{if(S.me&&S.me.id){const {data}=await sb.from('profiles').select('coins').eq('id',S.me.id).single();if(data&&typeof data.coins==='number'){S.me.coins=data.coins;coinsPill()}}}catch(_){}};
   function rmGo(h){rmClose();if(h==='#disco'||h==='#bar'){try{goWorld(h.slice(1),{x:0,z:3})}catch(_){}return}try{sessionStorage.setItem('rv_return',h.replace('.html',''))}catch(_){}location.href=h}
   function rvHome(sub){rmClose();const el=document.createElement('div');el.id='rvHome';RM.el=el;let nm='';try{nm=(S.me.display_name||'').split(' ')[0]}catch(_){}
     if(sub==='mini'){el.innerHTML=`<button class="back" id="rmB">← Indietro</button><h1>🎮 Minigiochi</h1><p class="sub">Partite veloci, da soli o con gli amici. Vincendo guadagni monete.</p><div class="grid">${RMG.map((g,i)=>`<button class="gb" data-i="${i}"><span>${g[0]}</span>${g[1]}<small>${g[2]}</small></button>`).join('')}</div>`}

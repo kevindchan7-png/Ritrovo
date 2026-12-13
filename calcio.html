@@ -417,10 +417,13 @@ $('#again').onclick=()=>{sfxInit();startMatch()};$('#toMenu').onclick=()=>{if(NE
 
 /* ---------- loop ---------- */
 let last=now();
-function loop(){const t=now();let dt=Math.min(.05,t-last);last=t;if(S.slow>0){S.slow-=dt;dt*=.35}
+const AQ={acc:0,n:0,lvl:0,pr:Math.min(devicePixelRatio,1.75)};
+function aqTick(raw){if(S.phase==='menu')return;AQ.acc+=raw;AQ.n++;if(AQ.acc<2)return;const fps=AQ.n/AQ.acc;AQ.acc=0;AQ.n=0;
+  if(fps<45&&AQ.lvl<3){AQ.lvl++;if(AQ.lvl===1){AQ.pr=Math.max(1,AQ.pr*.75);renderer.setPixelRatio(AQ.pr)}else if(AQ.lvl===2){renderer.shadowMap.type=THREE.PCFShadowMap;scene.traverse(o=>{if(o.isLight&&o.shadow&&o.shadow.map){o.shadow.mapSize.set(1024,1024);o.shadow.map.dispose();o.shadow.map=null}});renderer.setPixelRatio(Math.min(AQ.pr,1))}else{renderer.setPixelRatio(.8)}try{resize()}catch(_){}}}
+function loop(){const t=now();const raw=Math.min(.12,t-last);let dt=raw;last=t;aqTick(raw);if(S.slow>0){S.slow-=dt;dt*=.35}
   if(S.P.length&&S.phase!=='menu'){
-    if(NET.role==='guest'){guestSend(dt);guestApply(dt)}
-    else if(S.phase!=='end'){const keep=inpH[0]&&inpH[0].sw;inpH[0]=localInput();inpH[0].sw=takeSwipe()||keep||null;if(!S.human[1])inpH[1]={x:0,z:0,a:0,b:0,c:0};if(NET.role==='host'&&S.human[1]&&now()-NET.lastIn>6){S.human[1]=false;banner('Il tuo amico si è disconnesso',2)}simulate(dt);hostSend(dt)}
+    if(NET.role==='guest'){guestSend(dt);guestApply(Math.min(dt,.05))}
+    else if(S.phase!=='end'){const keep=inpH[0]&&inpH[0].sw;inpH[0]=localInput();inpH[0].sw=takeSwipe()||keep||null;if(!S.human[1])inpH[1]={x:0,z:0,a:0,b:0,c:0};if(NET.role==='host'&&S.human[1]&&now()-NET.lastIn>6){S.human[1]=false;banner('Il tuo amico si è disconnesso',2)}{const n=Math.max(1,Math.ceil(dt/.034));for(let k=0;k<n;k++)simulate(dt/n)}hostSend(dt)}
     hud(dt)}
   render(dt,t);requestAnimationFrame(loop)}
 const MOBILE_C=/Mobile|Android|iPhone/i.test(navigator.userAgent);
