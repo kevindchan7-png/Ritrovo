@@ -5347,6 +5347,19 @@ try{$('#shareLink').onclick=()=>{const u=location.origin+'/?add='+(S.me&&S.me.in
 boot();
 }
 </script>
+<script>
+/* Ordine dell'interfaccia: le pillole a destra (evento, storia, missione) in colonna senza sovrapporsi; il tasto casa solo in città */
+(function(){const st=document.createElement('style');st.id='rvHudFix';document.head.appendChild(st);let last='';
+  const vis=el=>{if(!el)return false;const cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden'&&el.offsetParent!==null&&el.textContent.trim()!==''};
+  function fix(){const pz=document.getElementById('v-piazza');const inP=!!(pz&&pz.offsetParent!==null&&!pz.classList.contains('hidden'));document.body.classList.toggle('rvNotPiazza',!inP);
+    let css='body.rvNotPiazza #rvHomeBtn{display:none!important}';
+    if(inP){const mm=document.getElementById('rvMiniMap');let y=mm&&mm.offsetParent!==null?mm.getBoundingClientRect().bottom+8:120;if(!(y>40&&y<400))y=120;
+      for(const id of['rvEvBan','rvStory','rvSide']){const el=document.getElementById(id);if(!vis(el))continue;
+        css+=`#${id}{position:fixed!important;top:${Math.round(y)}px!important;right:8px!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;max-width:min(72vw,320px)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;z-index:7!important}`;
+        y+=Math.min(el.offsetHeight||30,40)+6}}
+    if(css!==last){last=css;st.textContent=css}}
+  setInterval(fix,250);addEventListener('resize',fix)})();
+</script>
 </body>
 </html>
 
