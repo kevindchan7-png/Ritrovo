@@ -1030,7 +1030,13 @@ $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.
 function initPiazza(){
   const canvas=$('#c3d');const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,MOBILE?((()=>{try{return (localStorage.getItem('rv_lowmem')==='1'||window.RV_IOS)}catch(_){return false}})()?1:1.5):2));
-  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.NoToneMapping;/* schermo bianco: se il telefono toglie la grafica (contesto WebGL perso) la riprendo; se non torna, ricarico la piazza */
+  (function(){let lostAt=0,ext=null;try{ext=renderer.getContext().getExtension('WEBGL_lose_context')}catch(_){}
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lostAt=performance.now()},false);canvas.addEventListener('webglcontextrestored',()=>{lostAt=0},false);
+    setInterval(()=>{if(document.hidden||window.RV_GAME_OPEN)return;let gone=false;try{gone=renderer.getContext().isContextLost()}catch(_){}if(!gone){lostAt=0;return}if(!lostAt)lostAt=performance.now();const dt=performance.now()-lostAt;
+      if(dt>1200&&ext&&!window.RV_LOST){try{ext.restoreContext()}catch(_){}}
+      if(dt>6000){try{sessionStorage.setItem('rv_in','1')}catch(_){}location.reload()}},1000)})();
+  renderer.toneMappingExposure=.95;renderer.shadowMap.enabled=true;
   const camera=new THREE.PerspectiveCamera(60,1,.1,400);
   const loader=new THREE.GLTFLoader();const A={},CLIPS={};const b64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
   const MATC=new Map();const cheap=o=>o.traverse(m=>{if(!m.isMesh)return;const old=m.material,k=old.uuid+(m.isSkinnedMesh?'s':'');let n=MATC.get(k);if(!n){n=new THREE.MeshLambertMaterial({map:old.map||null,color:old.color?old.color.clone():0xffffff,skinning:!!m.isSkinnedMesh});MATC.set(k,n)}m.material=n;m.castShadow=true;m.receiveShadow=true});
@@ -5356,10 +5362,10 @@ boot();
 <script>
 /* Ordine dell'interfaccia: le pillole a destra (evento, storia, missione) in colonna senza sovrapporsi; il tasto casa solo in città */
 (function(){const st=document.createElement('style');st.id='rvHudFix';document.head.appendChild(st);let last='';
-  const vis=el=>{if(!el)return false;const cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden'&&el.offsetParent!==null&&el.textContent.trim()!==''};
-  function fix(){const pz=document.getElementById('v-piazza');const inP=!!(pz&&pz.offsetParent!==null&&!pz.classList.contains('hidden'));document.body.classList.toggle('rvNotPiazza',!inP);
+  const vis=el=>{if(!el)return false;const cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden'&&el.getClientRects().length>0&&el.textContent.trim()!==''};
+  function fix(){const pz=document.getElementById('v-piazza');const inP=!!(pz&&pz.getClientRects().length>0&&getComputedStyle(pz).display!=='none'&&!pz.classList.contains('hidden'));document.body.classList.toggle('rvNotPiazza',!inP);
     let css='body.rvNotPiazza #rvHomeBtn{display:none!important}';
-    if(inP){const mm=document.getElementById('rvMiniMap');let y=mm&&mm.offsetParent!==null?mm.getBoundingClientRect().bottom+8:120;if(!(y>40&&y<400))y=120;
+    if(inP){const mm=document.getElementById('rvMiniMap');let y=mm&&mm.getClientRects().length?mm.getBoundingClientRect().bottom+8:120;if(!(y>40&&y<400))y=120;
       for(const id of['rvEvBan','rvStory','rvSide']){const el=document.getElementById(id);if(!vis(el))continue;
         css+=`#${id}{position:fixed!important;top:${Math.round(y)}px!important;right:8px!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;max-width:min(72vw,320px)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;z-index:7!important}`;
         y+=Math.min(el.offsetHeight||30,40)+6}}
