@@ -1,3 +1,5 @@
+/* se la piazza viene caricata DENTRO il riquadro del gioco (tasto indietro su iPhone), chiudo il riquadro e basta */
+(function(){try{if(window.top!==window&&window.parent.rvGameClose&&/\/(index(\.html)?)?$/.test(location.pathname)){window.parent.rvGameClose();try{window.stop()}catch(_){}}}catch(_){}})();
 /* Ritrovo: i giochi si aprono sopra la piazza (iframe). Uscendo si torna dove eri, senza ricaricare la città. */
 (function(){
   const GF={fr:null};
@@ -12,6 +14,10 @@
       try{w.focus()}catch(_){}})}
   function close(quick){const f=GF.fr;GF.fr=null;if(f){try{f.src='about:blank'}catch(_){}f.remove()}window.RV_GAME_OPEN=0;window.RV_GAME_URL=null;if(!quick)try{window.rvAfterGame&&rvAfterGame()}catch(_){}}
   window.rvGameOpen=open;window.rvGameClose=close;
+  /* navigazione unica: i giochi si aprono nel riquadro anche su iPhone (che non ha la Navigation API) */
+  window.rvNav=u=>{let x;try{x=new URL(u,location.href)}catch(_){location.href=u;return}if(window.top===window&&isGame(x))open(x.href);else location.href=u};
+  window.RVLOC={set href(u){window.rvNav(u)},get href(){return location.href}};
+  if(window.top===window)document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||a.target||e.defaultPrevented)return;let u;try{u=new URL(a.href,location.href)}catch(_){return}if(isGame(u)){e.preventDefault();open(u.href)}},true);
   try{if(window.navigation&&window.top===window)navigation.addEventListener('navigate',e=>{if(!e.cancelable||e.hashChange||e.downloadRequest||e.formData)return;let u;try{u=new URL(e.destination.url)}catch(_){return}if(isGame(u)){e.preventDefault();open(u.href)}})}catch(_){}
   addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.rv==='close')close()});
 })();
