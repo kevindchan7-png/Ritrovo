@@ -162,7 +162,7 @@ function marks(){SQ.forEach((d,i)=>{d.classList.remove('last','sel','chk');const
   if(E.inCheck(G.s,G.s.turn)){const k=G.s.b.indexOf(G.s.turn==='w'?'K':'k');if(k>=0)SQ[k].classList.add('chk')}}
 /* ---------- partita ---------- */
 const key=s=>E.fen(s);
-function newGame(mode,me,level){G.s=E.fromFen(E.START);G.mode=mode;G.me=me;G.level=level??G.level;G.flip=me==='b';G.over=false;G.sel=-1;G.last=null;G.hist=[];G.keys={};G.keys[key(G.s)]=1;G.san=[];G.hint=null;G.busy=false;
+function newGame(mode,me,level){G.s=E.fromFen(E.START);G.mode=mode;G.me=me;G.level=level??G.level;G.flip=me==='b';G.over=false;G.sel=-1;G.last=null;G.hist=[];G.ml=[];if(mode==='online')NET.gn=(NET.gn||0)+1;G.keys={};G.keys[key(G.s)]=1;G.san=[];G.hint=null;G.busy=false;
   layoutSquares();rebuild();cards();$('#ov').classList.add('hidden');$('#moves').innerHTML='';refresh();if(mode==='cpu'&&G.s.turn!==me)cpuMove()}
 function sideName(c){if(G.mode==='cpu')return c===G.me?(SEL.name||'Tu'):`Computer ${LV[G.level].e}`;if(G.mode==='online')return c===G.me?(SEL.name||'Tu'):(NET.peerName||'Amico');return c==='w'?'Bianco':'Nero'}
 function cards(){const bot=G.flip?'b':'w',top=bot==='w'?'b':'w';$('#nmTop').textContent=sideName(top);$('#nmBot').textContent=sideName(bot);
@@ -188,7 +188,7 @@ function doMove(m,remote){if(G.over)return;const all=E.legal(G.s);const mm=all.f
   if(mm.castle){const R={K:[63,61],Q:[56,59],k:[7,5],q:[0,3]}[mm.castle];const re=G.pieces[R[0]];delete G.pieces[R[0]];if(re){place(re,R[1]);G.pieces[R[1]]=re}}
   G.s=E.make(G.s,mm);G.last={f:mm.f,t:mm.t};G.sel=-1;G.legal=[];G.hint=null;const k=key(G.s);G.keys[k]=(G.keys[k]||0)+1;
   if(E.inCheck(G.s,G.s.turn))SND.check();else if(mm.cap)SND.cap();else SND.move();try{navigator.vibrate&&navigator.vibrate(mm.cap?25:10)}catch(e){}
-  if(G.mode==='online'&&!remote)netSend('mv',{f:mm.f,t:mm.t,promo:mm.promo||'',n:G.san.length});
+  G.ml=G.ml||[];G.ml.push([mm.f,mm.t,mm.promo||'']);if(G.mode==='online'&&!remote)netSend('mv',{f:mm.f,sq:mm.t,promo:mm.promo||'',n:G.san.length,ml:G.ml,gn:NET.gn});
   refresh();checkEnd();if(!G.over&&G.mode==='cpu'&&G.s.turn!==G.me)cpuMove()}
 function insufficient(b){const p=b.filter(x=>x&&x.toLowerCase()!=='k');if(!p.length)return true;if(p.length===1&&/[nbNB]/.test(p[0]))return true;return false}
 function checkEnd(){const L=E.legal(G.s);let res=null;
@@ -231,20 +231,26 @@ $('#bMenu').onclick=()=>{if(G.over)return menu();overlay(`<h1>Pausa</h1><button 
 const SB_URL='https://zpsgrerlehpqzcqecbvx.supabase.co',SB_KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';
 const NET={on:false,ch:null,sb:null,code:'',role:null,id:'p'+Math.random().toString(36).slice(2,9),peer:null,peerName:'',ready:false,lastSeen:0,hostColor:'w'};
 function netSend(t,d){if(NET.ch&&NET.ready)NET.ch.send({type:'broadcast',event:'e',payload:Object.assign({t,from:NET.id,name:SEL.name||'Amico'},d||{})})}
-function netConnect(code,role){if(!window.supabase)return Promise.resolve(false);if(!NET.sb)NET.sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});NET.on=true;NET.code=code;NET.role=role;NET.ready=false;NET.peer=null;NET.wantAgain=NET.peerAgain=false;
+function netConnect(code,role){if(!window.supabase)return Promise.resolve(false);if(!NET.sb)NET.sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});NET.on=true;NET.code=code;NET.role=role;NET.ready=false;NET.peer=null;NET.wantAgain=NET.peerAgain=false;NET.gn=0;
   NET.ch=NET.sb.channel('scacchi-'+code,{config:{broadcast:{self:false}}});NET.ch.on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}});
-  return new Promise(res=>{const to=setTimeout(()=>res(false),9000);NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);NET.ready=true;if(role==='guest')netSend('hello',{});res(true)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(to);res(false)}})})}
+  return new Promise(res=>{const to=setTimeout(()=>res(false),9000);let first=true;NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);NET.ready=true;if(first){first=false;if(role==='guest')netSend('hello',{});res(true)}}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(to);if(first){first=false;res(false)}else if(NET.on){NET.ready=false;setTimeout(netRejoin,2000)}}})})}
 function netLeave(){try{netSend('bye',{})}catch(e){}try{if(NET.ch&&NET.sb)NET.sb.removeChannel(NET.ch)}catch(e){}NET.on=false;NET.ch=null;NET.ready=false;NET.peer=null}
 function onNet(d){if(d.from===NET.id)return;NET.lastSeen=Date.now();if(d.name)NET.peerName=d.name;
   if(d.t==='hello'&&NET.role==='host'&&(!NET.peer||NET.peer===d.from)){NET.peer=d.from;NET.hostColor=Math.random()<.5?'w':'b';netSend('start',{hostColor:NET.hostColor,to:d.from});newGame('online',NET.hostColor);toast('♟️ '+(NET.peerName||'Il tuo amico')+' è entrato!');return}
   if(d.t==='start'&&NET.role==='guest'&&d.to===NET.id){NET.peer=d.from;newGame('online',d.hostColor==='w'?'b':'w');toast('♟️ Partita con '+(NET.peerName||'il tuo amico'));return}
   if(d.from!==NET.peer)return;
-  if(d.t==='mv'&&G.mode==='online'&&d.n===G.san.length+1){doMove({f:d.f,t:d.t,promo:d.promo||undefined},true);return}
+  if((d.t==='mv'||d.t==='ping')&&G.mode==='online'&&Array.isArray(d.ml)&&d.gn===NET.gn){netCatchUp(d.ml);return}
+  if(d.t==='sync'&&G.mode==='online'){netSend('ping',{ml:G.ml||[],gn:NET.gn});return}
   if(d.t==='resign'&&!G.over){endGame({w:G.me,why:(NET.peerName||'Il tuo amico')+' si è arreso.'});return}
   if(d.t==='again'){NET.peerAgain=true;if(NET.wantAgain)rematch();else toast('🔁 '+(NET.peerName||'Il tuo amico')+' vuole la rivincita');return}
   if(d.t==='bye'){toast('👋 '+(NET.peerName||'Il tuo amico')+' è uscito');if(!G.over)endGame({w:G.me,why:'Il tuo amico ha lasciato la partita.'});return}}
 function rematch(){NET.wantAgain=NET.peerAgain=false;newGame('online',G.me==='w'?'b':'w')}
-setInterval(()=>{if(NET.on&&NET.peer){netSend('ping',{});if(!G.over&&G.mode==='online'&&Date.now()-NET.lastSeen>25000){toast('📡 Il tuo amico non risponde…')}}},5000);
+function netCatchUp(ml){if(G.over)return;let guard=0;while((G.ml||[]).length<ml.length&&guard++<400){const m=ml[(G.ml||[]).length];const before=(G.ml||[]).length;doMove({f:m[0],t:m[1],promo:m[2]||undefined},true);if((G.ml||[]).length===before)break}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&NET.on){if(!NET.ready||!NET.ch||NET.ch.state!=='joined')netRejoin();else netSend('sync',{})}});
+function netRejoin(){if(!NET.on||!NET.code||NET.rejoining)return;NET.rejoining=true;const peer=NET.peer,role=NET.role;try{NET.sb.removeChannel(NET.ch)}catch(_){}NET.ready=false;
+  NET.ch=NET.sb.channel('scacchi-'+NET.code,{config:{broadcast:{self:false}}});NET.ch.on('broadcast',{event:'e'},({payload})=>{try{onNet(payload)}catch(e){console.error(e)}});
+  NET.ch.subscribe(st=>{if(st==='SUBSCRIBED'){NET.ready=true;NET.rejoining=false;NET.peer=peer;NET.role=role;netSend('sync',{})}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){NET.rejoining=false;setTimeout(netRejoin,3000)}})}
+setInterval(()=>{if(NET.on&&NET.peer){if(!NET.ready||(NET.ch&&NET.ch.state&&NET.ch.state!=='joined'&&NET.ch.state!=='joining'))netRejoin();netSend('ping',{ml:G.mode==='online'?(G.ml||[]):undefined,gn:NET.gn});if(!G.over&&G.mode==='online'&&Date.now()-NET.lastSeen>25000){toast('📡 Il tuo amico non risponde…')}}},5000);
 async function host(code0){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';const c=code0||[0,0,0,0].map(()=>L[Math.floor(Math.random()*L.length)]).join('');overlay(`<h1>Stanza</h1><div class="s">Collegamento…</div>`);const ok=await netConnect(c,'host');if(!ok){netLeave();toast('❌ Connessione non riuscita');return menu()}
   const link=location.origin+location.pathname+'?stanza='+c;overlay(`<h1>Stanza creata</h1><div class="s">Dai questo codice al tuo amico</div><div class="code">${c}</div><button class="big blue" id="hShare">📤 Manda il link</button><p class="s">Aspetto che entri…</p><button class="big alt" id="hBack">Annulla</button>`);
   $('#hShare').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Scacchi su Ritrovo',text:'Sfidami a scacchi! Codice '+c,url:link});else{await navigator.clipboard.writeText(link);toast('🔗 Link copiato')}}catch(e){}};$('#hBack').onclick=()=>{netLeave();menu()}}
@@ -253,6 +259,7 @@ async function join(code){code=(code||'').toUpperCase().replace(/[^A-Z]/g,'').sl
   let tries=0;const iv=setInterval(()=>{if(NET.peer||!NET.on||++tries>6)return clearInterval(iv);netSend('hello',{})},2500)}
 
 /* ---------- cerca un avversario a caso ---------- */
+window.__sc=()=>({G,NET,E,doMove,host,join});
 let LOB=null;function seekStop(){if(LOB){clearInterval(LOB.iv);clearTimeout(LOB.to);try{NET.sb.removeChannel(LOB.ch)}catch(_){}LOB=null}}
 function seek(){if(!window.supabase){toast('Online non disponibile');return}if(!NET.sb)NET.sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});seekStop();
   overlay(`<h1><span class="seek">🎲</span> Cerco…</h1><div class="s">Aspetto un altro giocatore di Ritrovo che vuole giocare a scacchi</div><button class="big alt" id="skNo">Annulla</button>`);$('#skNo').onclick=()=>{seekStop();menu()};
