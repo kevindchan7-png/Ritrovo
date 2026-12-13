@@ -25,7 +25,8 @@
       const log=JSON.parse(LS.getItem('rv_crash_log')||'[]');log.push({t:Date.now(),game:prev.game||'piazza',nav});LS.setItem('rv_crash_log',JSON.stringify(log.slice(-20)))}catch(_){}
     const where=prev.game?decodeURIComponent((prev.game.split('/').pop()||'').replace('.html','').split('?')[0]):'la piazza';
     addEventListener('load',()=>setTimeout(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:2147483600;max-width:92%;background:#2a1a50;border:2px solid #ffd23f;border-radius:14px;padding:10px 14px;color:#fff;font:600 14px Fredoka,system-ui;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.4)';
-      d.innerHTML='⚠️ Il telefono ha chiuso Ritrovo mentre eri in <b>'+where+'</b> (memoria piena). Ho alleggerito la grafica per evitarlo.';d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),9000)},6000))}
+      d.innerHTML='⚠️ Android ha chiuso Ritrovo in background mentre eri in <b>'+where+'</b> (succede quando cambi app e la memoria è piena). Ho alleggerito la grafica.'+(prev.game?'<br><button style="margin-top:8px;border:0;border-radius:12px;padding:8px 14px;font:700 14px Fredoka,system-ui;background:linear-gradient(#ffd85a,#ff9a1a);color:#4a2000">↩ Torna a '+where+'</button>':'');
+      const bt=d.querySelector('button');if(bt)bt.onclick=e=>{e.stopPropagation();d.remove();window.rvGameOpen&&rvGameOpen(prev.game)};d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),15000)},4000))}
   const hb=()=>{try{LS.setItem('rv_hb',JSON.stringify({t:Date.now(),game:window.RV_GAME_URL||null}))}catch(_){}};hb();setInterval(hb,2000);
   addEventListener('pagehide',()=>{try{LS.setItem('rv_bye',String(Date.now()))}catch(_){}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){try{LS.setItem('rv_bye',String(Date.now()))}catch(_){}}else hb()});
