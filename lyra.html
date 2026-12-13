@@ -1700,7 +1700,7 @@ function coopLobby(){const best=RV_DEV?LEVELS.length-1:(()=>{try{return Math.max
     document.getElementById('rvCopy').onclick=async()=>{try{await navigator.clipboard.writeText(link);document.getElementById('rvCopy').textContent='✅ Link copiato'}catch(e){prompt('Copia il link:',link)}};
     document.getElementById('rvShare').onclick=()=>{const t=txt||('Giochiamo insieme! Entra qui: '+link);if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t)};
     const L=document.getElementById('rvL');
-    try{if(!window.supabase)throw 0;sb=sb||supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});const {data:{session}}=await sb.auth.getSession();
+    try{if(!window.supabase)throw 0;sb=sb||(()=>{try{if(window.parent!==window&&window.parent.rvSB)return window.parent.rvSB}catch(_){}return null})()||supabase.createClient(URL_,KEY,{auth:{persistSession:true,autoRefreshToken:true}});const {data:{session}}=await sb.auth.getSession();
       if(!session){L.innerHTML='<p>Entra in Ritrovo (la piazza) con il tuo account per invitare gli amici direttamente in chat.</p>';return}
       const {data}=await sb.from('contacts').select('contact,profiles:contact(*)').eq('owner',session.user.id);const fr=(data||[]).map(r=>r.profiles).filter(Boolean);
       if(!fr.length){L.innerHTML='<p>Non hai ancora amici su Ritrovo: aggiungili dalla sezione Contatti.</p>';return}

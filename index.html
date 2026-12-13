@@ -813,7 +813,7 @@ const INVG={allenamento:'la Sala Bianca',scimmie:'Scimmie in Fuga',lyra:'la Stor
 try{const c=THREE.ShaderChunk.project_vertex;if(c.indexOf('RV_BEND')<0)THREE.ShaderChunk.project_vertex=c.replace('gl_Position = projectionMatrix * mvPosition;','#if !defined(DEPTH_PACKING) && !defined(NO_BEND)\nmvPosition.y -= dot(mvPosition.xz,mvPosition.xz)*0.0032; // RV_BEND\n#endif\ngl_Position = projectionMatrix * mvPosition;')}catch(e){}
 try{window.createImageBitmap=undefined}catch(e){}
 const SB_URL='https://zpsgrerlehpqzcqecbvx.supabase.co',SB_KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';
-const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});window.rvSB=sb;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AVATARS=[{k:'Rogue',e:'🗡️',n:'Ladra'},{k:'Knight',e:'🛡️',n:'Cavaliere'},{k:'Mage',e:'🧙',n:'Mago'},{k:'Barbarian',e:'🪓',n:'Barbaro'},{k:'Rogue_Hooded',e:'🥷',n:'Ombra'}];
@@ -888,7 +888,9 @@ function openPicker(cur,col,onPick){return new Promise(async res=>{const keys=Ob
   el.querySelector('#pkGo').onclick=()=>{alive=false;el.style.transition='opacity .35s';el.style.opacity=0;setTimeout(()=>{el.remove();st.dispose()},380);const out={avatar:keys[idx],color};if(onPick)onPick(out);res(out)}})}
 
 let introDone=false;async function boot(){if(!introDone){introDone=true;await playIntro()}const {data:{session}}=await sb.auth.getSession();if(!session){$('#auth').classList.remove('hidden');return}
-  const uid=session.user.id;const {data:me,error}=await sb.from('profiles').select('*').eq('id',uid).single();if(error||!me){await sb.auth.signOut();$('#auth').classList.remove('hidden');$('#aErr').textContent='Profilo non trovato';return}
+  const uid=session.user.id;let me=null,error=null;for(let k=0;k<4;k++){const r=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();me=r.data;error=r.error;if(me||(!error&&k>0))break;if(error){try{await sb.auth.refreshSession()}catch(_){}}await new Promise(z=>setTimeout(z,700*(k+1)))}
+  if(!me&&!error){await sb.auth.signOut();$('#auth').classList.remove('hidden');$('#aErr').textContent='Profilo non trovato';return}
+  if(!me){/* problema di rete: NON esco dall'account, riprovo */const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#1a0f2e;color:#fff;font:600 17px Fredoka,system-ui;text-align:center;padding:20px';d.innerHTML='<div style="font-size:46px">📡</div><div>Connessione lenta, non riesco a caricare la piazza.</div><button style="border:0;border-radius:16px;padding:12px 22px;font:700 17px Fredoka,system-ui;background:linear-gradient(#ffd85a,#ff9a1a);color:#4a2000">🔄 Riprova</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d);return}
   S.me=me;S.profiles[me.id]=me;$('#auth').classList.add('hidden');$('#app').classList.remove('hidden');
   $('#myCode').textContent=me.invite_code;renderMe();
   await Promise.all([loadContacts(),loadChats()]);

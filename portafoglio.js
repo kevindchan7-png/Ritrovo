@@ -4,7 +4,7 @@
 (function(){
   const URL='https://zpsgrerlehpqzcqecbvx.supabase.co',KEY='sb_publishable_EkWuy9Nq2UrVoib19DTeDw_hhZMnfqg';
   let sb=null,uid=null,coins=0,name='',loaded=false;const subs=[];
-  function client(){if(!sb&&window.supabase)sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});return sb}
+  function client(){if(!sb){try{if(window.parent!==window&&window.parent.rvSB)sb=window.parent.rvSB}catch(_){}}if(!sb&&window.supabase)sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}});return sb}
   function emit(){subs.forEach(f=>{try{f(coins)}catch(e){}})}
   async function load(){const c=client();if(!c)return null;try{const {data}=await c.auth.getSession();const u=data&&data.session&&data.session.user;if(!u){loaded=true;return null}uid=u.id;
       const r=await c.from('profiles').select('coins,display_name').eq('id',uid).single();coins=(r.data&&r.data.coins)||0;name=(r.data&&r.data.display_name)||'';loaded=true;emit();return coins}catch(e){loaded=true;return null}}
