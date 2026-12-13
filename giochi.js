@@ -1,3 +1,5 @@
+/* iPhone/iPad: grafica leggera di base (Safari chiude le pagine che usano troppa memoria) */
+window.RV_IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* se la piazza viene caricata DENTRO il riquadro del gioco (tasto indietro su iPhone), chiudo il riquadro e basta */
 (function(){try{if(window.top!==window&&window.parent.rvGameClose&&/\/(index(\.html)?)?$/.test(location.pathname)){window.parent.rvGameClose();try{window.stop()}catch(_){}}}catch(_){}})();
 /* Ritrovo: i giochi si aprono sopra la piazza (iframe). Uscendo si torna dove eri, senza ricaricare la città. */
