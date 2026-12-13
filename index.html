@@ -205,7 +205,8 @@ html,body{font-family:"Fredoka","Baloo 2",system-ui,-apple-system,"Segoe UI",Rob
 </style>
 </head>
 <body>
-<div id="auth">
+<div id="rvBoot" style="position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 40%,#3a2a7a,#140a2a);color:#fff;font:600 16px Fredoka,system-ui"><div style="font-size:54px">🏰</div><div>Entro in piazza…</div></div><script>(function(){const t=setInterval(()=>{const a=document.getElementById("auth"),p=document.getElementById("app"),b=document.getElementById("rvBoot");if(!b){clearInterval(t);return}if((a&&!a.classList.contains("hidden"))||(p&&!p.classList.contains("hidden"))){b.remove();clearInterval(t)}},150);setTimeout(()=>{const b=document.getElementById("rvBoot");if(b)b.remove()},25000)})()</script>
+<div id="auth" class="hidden">
   <h1>Ritrovo</h1><div class="tag">La piazza dove ritrovi chi ami: chat, giochi e la tua città</div>
   <div class="card" style="margin:0 auto;max-width:420px">
     <div class="tabs"><button id="tLogin" class="on">Entra</button><button id="tSign">Registrati</button></div>
@@ -3090,7 +3091,7 @@ function initPiazza(){
       {t:'star'}]},
     {n:'Cap. 9 · Le scimmie birichine',steps:[
       {t:'win',g:'isola',ico:'🐒',txt:'Vai all\'Isola delle Scimmie e acchiappa le 10 scimmie (parla con Bongo)'},
-      {t:'win',g:'calcio',href:'calcio.html',ico:'⚽',txt:'Ora batti le scimmie in una partita di calcio'},
+      {t:'win',g:'calcio',href:'calcio.html?storia=1',ico:'⚽',txt:'Ora batti le scimmie in una partita di calcio'},
       {t:'star'}]},
     {n:'Cap. 10 · Nascondino in piazza',steps:[
       {t:'talk',at:()=>({x:-4,z:-6}),file:'Rogue_Hooded',who:'Bimba Lilla',lines:['Ehi! Io e i miei amici giochiamo a nascondino in città. Se ci trovi tutti e cinque ti diamo la nostra luce per la Corona!','Ti dico solo se sei vicino (🔥 caldo) o lontano (❄️ freddo). Pronto?']},
