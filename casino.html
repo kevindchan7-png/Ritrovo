@@ -74,10 +74,10 @@ const SND={card(){snd(900,.05,'square',.03)},chip(){snd(1400,.06,'sine',.06);set
 
 /* ============ MONETE ============ */
 let ME={id:'me',name:'Tu'};let paidRounds={};
-function showCoins(){$('#coins').textContent='🪙 '+(RVW.uid?RVW.coins:'—')}RVW.onChange(showCoins);
-function free(){return RVW.uid?RVW.coins:1000}
+let PRAC=1000;function showCoins(){$('#coins').textContent=RVW.uid?'🪙 '+RVW.coins:'🎲 '+PRAC+' prova'}RVW.onChange(showCoins);
+function free(){return RVW.uid?RVW.coins:PRAC}
 function applyPay(T){if(!T||!T.pay)return;const key=T.g+':'+T.pay.round;if(paidRounds[key])return;paidRounds[key]=1;const d=T.pay.d[ME.id];if(d==null)return;
-  if(d>0){SND.win();toast(`🎉 Vinci ${d} 🪙`)}else if(d<0){SND.lose();toast(`😅 Perdi ${-d} 🪙`)}else toast('🤝 Pari: riprendi la puntata');if(d)RVW.add(d)}
+  if(d>0){SND.win();toast(`🎉 Vinci ${d} 🪙`)}else if(d<0){SND.lose();toast(`😅 Perdi ${-d} 🪙`)}else toast('🤝 Pari: riprendi la puntata');if(d){if(RVW.uid)RVW.add(d);else{PRAC=Math.max(0,PRAC+d);showCoins()}}}
 
 /* ============ CARTE ============ */
 const SUITS=['♠','♥','♦','♣'],RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -269,7 +269,7 @@ function pkRender(){const meP=T.players.find(p=>p.id===ME.id);const my=meP&&(meP
 $('#back').onclick=()=>{if(T){if(NET.on)netLeave();T=null;lobby();return}location.href='./'};
 addEventListener('beforeunload',()=>{if(NET.on)netSend('bye')});
 window.__dbg=()=>({T,SEATS,NET,ME,act,startGame,netConnect,joinRoom,lobby});
-(async()=>{await RVW.load();ME.name=(RVW.name||'').split(' ')[0]||'Tu';showCoins();lobby();const q=new URLSearchParams(location.search).get('tavolo');if(q)joinRoom(q)})();
+(async()=>{await RVW.load();ME.name=(RVW.name||'').split(' ')[0]||'Tu';showCoins();lobby();if(!RVW.uid)setTimeout(()=>toast('🎲 Non sei collegato a Ritrovo: giochi con 1000 fiche di prova, non sono monete vere'),600);const q=new URLSearchParams(location.search).get('tavolo');if(q)joinRoom(q)})();
 }
 </script>
 </body></html>

@@ -991,7 +991,7 @@ async function finish(win,draw){G.on=false;$('#hud').classList.add('hidden');$('
     <button class="bigbtn" id="resOk" style="margin-top:22px;width:220px;font-size:22px">OK</button>`;
   r.classList.remove('hidden');$('#resOk').onclick=()=>{r.classList.add('hidden');clearBattle();home()}}
 /* ================= LOBBY ================= */
-function topBar(){if(!S)return;const L0=KXP[S.lvl-1],L1=KXP[S.lvl]||KXP[S.lvl-1]+1;$('#kLv').textContent=S.lvl;$('#lvl .xp i').style.width=clamp((S.xp-L0)/(L1-L0)*100,0,100)+'%';$('#pName').textContent=(window.RVW&&RVW.name)||'Tu';$('#pTr').textContent=S.tr;$('#pCo').textContent=coins()}
+function topBar(){if(!S)return;const L0=KXP[S.lvl-1],L1=KXP[S.lvl]||KXP[S.lvl-1]+1;$('#kLv').textContent=S.lvl;$('#lvl .xp i').style.width=clamp((S.xp-L0)/(L1-L0)*100,0,100)+'%';$('#pName').textContent=(window.RVW&&RVW.name)||'Tu';$('#pTr').textContent=S.tr;$('#pCo').textContent=logged()?coins():coins()+' prova'}
 let tab='home';
 function home(){tab='home';G.on=false;buildArena(arenaOf(S.tr));UI_T=150;UI_B=Math.round(innerHeight*.36);fitCam();if(!G.T.length)setupTowers(S.lvl,S.lvl);
   $('#lobby').classList.remove('hidden');$('#nav').classList.remove('hidden');$('#panel').classList.add('hidden');$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='home'));
