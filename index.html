@@ -3077,7 +3077,7 @@ function initPiazza(){
     {n:'Cap. 7 · La mossa del Saggio',steps:[
       {t:'go',at:()=>({x:6,z:14}),txt:'Torna dal Saggio Ermete in città'},
       {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Sei frammenti! La Corona è di nuovo intera… ma è spenta, guarda: non brilla più.','Per riaccenderla serve la forza degli Alleati di Ritrovo. Ognuno ti metterà alla prova, a modo suo.','La prima prova è la mia: la mente. Battimi a scacchi, al tavolo vicino al castello!']},
-      {t:'win',g:'scacchi',href:'scacchi.html',ico:'♞',txt:'Vinci una partita a scacchi (livello Medio o più)'},
+      {t:'win',g:'scacchi',href:'scacchi.html',ico:'♞',txt:'Vinci una partita a scacchi'},
       {t:'talk',at:()=>({x:6,z:14}),file:'Mage',who:'Saggio Ermete',lines:['Scacco matto… a me! Che mente brillante. La Corona ha già una piccola scintilla.','Ora vai da Rina, la meccanica dei kart: dice che solo un pilota coraggioso può portarle il suo motore magico.']},
       {t:'star'}]},
     {n:'Cap. 8 · Il Gran Premio',steps:[
@@ -3135,7 +3135,7 @@ function initPiazza(){
       window.rvFighting=md<16;if(md<16&&!window.rvNoVeh){window.rvNoVeh=true;applyVeh(me,null)}fightTick(SO.q,m,md,dt,t)}
     else if(s.t==='meter'||s.t==='race'){const S2=SFIDE.find(x=>x.id===s.game);const d=S2?Math.hypot(me.pos.x-S2.x,me.pos.z-S2.z):999;SO.goal=S2?{x:S2.x,z:S2.z}:null;
       act(d<6?'⚔️ '+s.txt:null,()=>{act(null);const cb=win=>{if(win)advance();else toast('Riprova! Quando vuoi, torna qui.',null,2500)};if(s.t==='meter')_rvG.meterCb(s.game,s.host,cb);else _rvG.raceCb(s.game,s.host,cb)})}
-    else if(s.t==='win'){const wc=+localStorage.getItem('rv_wins_'+s.g)||0;if(wc>SO.base){act(null);toast('✅ '+s.txt.split('(')[0],null,2000);advance()}
+    else if(s.t==='win'){const wc=+localStorage.getItem('rv_wins_'+s.g)||0;let fl={};try{fl=JSON.parse(localStorage.getItem('rv_flags')||'{}')||{}}catch(_){}if(wc>SO.base||(s.g==='scacchi'&&(fl.scacchi||0)>=1)){act(null);toast('✅ '+s.txt.split('(')[0],null,2000);advance()}
       else if(s.g==='isola'){let C=null;try{C=ismSpot()}catch(_){}SO.goal=C?{x:C.x,z:C.z}:null;const d=C?Math.hypot(me.pos.x-C.x,me.pos.z-C.z):999;act(d>80&&C?'📍 Portami all\'Isola delle Scimmie':null,()=>{act(null);try{travel(C.x+Math.cos(ISM.bA)*(LAKE_R+5),C.z+Math.sin(ISM.bA)*(LAKE_R+5))}catch(_){}})}
       else{SO.goal=null;const wk=ST.ch+':'+ST.st;if(SO._wk!==wk){SO._wk=wk;SO._wu=Date.now()+8000}act(Date.now()<SO._wu?(s.ico||'▶️')+' Gioca ora: '+s.txt.split('(')[0]:null,()=>{act(null);try{localStorage.setItem('rv_return',JSON.stringify({x:me.pos.x,z:me.pos.z,t:Date.now()}))}catch(_){}location.href=s.href})}}
     else if(s.t==='hide'){const P=SO.P||{x:-4,z:-6};SO.goal=HS.on?null:P;const d=Math.hypot(me.pos.x-P.x,me.pos.z-P.z);act(!HS.on&&d<6?'🙈 Inizia il nascondino':null,()=>{act(null);hsStart(ok=>{if(ok)advance();else toast('⏰ Tempo scaduto! Riprova da Lilla',null,2500)})})}
