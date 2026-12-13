@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
-<head><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a5bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ritrovo"><link rel="apple-touch-icon" href="/icon-192.png"><script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
+<head><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a5bff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ritrovo"><link rel="apple-touch-icon" href="/icon-192.png"><script src="giochi.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14101f">
@@ -5062,6 +5063,8 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
     ['🪩','Discoteca','Gara di ballo','#disco'],['🍺','Bar','Gioco dei bicchieri','#bar']];
   function rmStory(){try{const s=_rvStory.get();if(s.done)return['🏆 Storia finita!','Rigiocala o esplora i Covi del Re Nero'];const c=_rvStory.SCH[s.ch];return['Continua: '+(c&&c.n||'Capitolo '+s.ch),'Ti porto dove devi andare']}catch(_){return['Inizia la storia','Il Re Nero ha rotto la Corona: ritrova i pezzi']}}
   function rmClose(){if(RM.el){RM.el.remove();RM.el=null}}
+  window.rvBeforeGame=()=>{try{MUS.ac&&MUS.ac.suspend()}catch(_){}};
+  window.rvAfterGame=async()=>{try{clock.getDelta()}catch(_){}try{MUS.ac&&MUS.ac.resume()}catch(_){}try{if(S.me&&S.me.id){const {data}=await sb.from('profiles').select('coins').eq('id',S.me.id).single();if(data&&typeof data.coins==='number'){S.me.coins=data.coins;coinsPill()}}}catch(_){}};
   function rmGo(h){rmClose();if(h==='#disco'||h==='#bar'){try{goWorld(h.slice(1),{x:0,z:3})}catch(_){}return}try{sessionStorage.setItem('rv_return',h.replace('.html',''))}catch(_){}location.href=h}
   function rvHome(sub){rmClose();const el=document.createElement('div');el.id='rvHome';RM.el=el;let nm='';try{nm=(S.me.display_name||'').split(' ')[0]}catch(_){}
     if(sub==='mini'){el.innerHTML=`<button class="back" id="rmB">← Indietro</button><h1>🎮 Minigiochi</h1><p class="sub">Partite veloci, da soli o con gli amici. Vincendo guadagni monete.</p><div class="grid">${RMG.map((g,i)=>`<button class="gb" data-i="${i}"><span>${g[0]}</span>${g[1]}<small>${g[2]}</small></button>`).join('')}</div>`}
@@ -5181,7 +5184,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
   function rvTicks(dt){const pOn=rvPerfOn();if(pOn){const n=performance.now();PERF.frames.push(n-PERF.last);PERF.last=n;PERF.acc+=dt;if(PERF.acc>1){PERF.acc=0;perfShow()}}
     for(const[n,f]of RV_T){const t0=pOn?performance.now():0;try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}if(pOn)PERF.t[n]=(PERF.t[n]||0)+performance.now()-t0}}
 
-  function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(!active||!W)return;resize();
+  function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(window.RV_GAME_OPEN)return;if(!active||!W)return;resize();
     const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
     const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const wx=fx*-iz+(-fz)*ix,wz=fz*-iz+fx*ix;const mag=Math.hypot(wx,wz);
     if(mag>.1&&!busy&&!mgFreeze()&&!(window.rvAtkLock>performance.now())){const sp=W.indoor?4.5:(myVeh&&ITEM(myVeh)?ITEM(myVeh).spd:7)*rvSpdK();me.pos.x+=wx*sp*dt;me.pos.z+=wz*sp*dt;const tf=Math.atan2(wx,wz);let d=tf-me.face;d=Math.atan2(Math.sin(d),Math.cos(d));me.face+=d*Math.min(1,12*dt);me.dance=false;me.play(me.vehId?'Idle':'Running_A')}
