@@ -263,7 +263,12 @@ html,body{font-family:"Fredoka","Baloo 2",system-ui,-apple-system,"Segoe UI",Rob
 <div id="toasts"></div>
 
 <script src="lib/54aa9c3d83f6.js"></script><script src="rete.js"></script>
-<script src="lib/7a7802bf4f08.js"></script>
+<script src="lib/7a7802bf4f08.js"></script><script>
+/* memoria: le scritte e le icone volanti (danni, emoji, nomi) liberano la memoria grafica quando spariscono. Prima restavano in memoria e dopo qualche minuto il telefono chiudeva la pagina */
+(function(){if(!window.THREE||THREE.Scene.prototype.__rvDisp)return;THREE.Scene.prototype.__rvDisp=1;const rm=THREE.Scene.prototype.remove;
+  THREE.Scene.prototype.remove=function(...objs){const r=rm.apply(this,objs);for(const o of objs){try{if(!o||o.parent)continue;o.traverse(x=>{if(x.isSprite&&x.material){const m=x.material;if(m.map&&m.map.isCanvasTexture&&!m.map.__keep)m.map.dispose();m.dispose()}})}catch(_){}}return r}})();
+</script>
+
 <script src="lib/bb74c52af09f.js"></script>
 <script>( function () {
 
