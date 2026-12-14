@@ -263,7 +263,7 @@ html,body{font-family:"Fredoka","Baloo 2",system-ui,-apple-system,"Segoe UI",Rob
 <div id="toasts"></div>
 
 <script src="lib/54aa9c3d83f6.js"></script><script src="rete.js"></script>
-<script src="lib/7a7802bf4f08.js"></script><script>
+<script src="lib/7a7802bf4f08.js"></script><script src="anime.js"></script><script>
 /* memoria: le scritte e le icone volanti (danni, emoji, nomi) liberano la memoria grafica quando spariscono. Prima restavano in memoria e dopo qualche minuto il telefono chiudeva la pagina */
 (function(){if(!window.THREE||THREE.Scene.prototype.__rvDisp)return;THREE.Scene.prototype.__rvDisp=1;const rm=THREE.Scene.prototype.remove;
   THREE.Scene.prototype.remove=function(...objs){const r=rm.apply(this,objs);for(const o of objs){try{if(!o||o.parent)continue;o.traverse(x=>{if(x.isSprite&&x.material){const m=x.material;if(m.map&&m.map.isCanvasTexture&&!m.map.__keep)m.map.dispose();m.dispose()}})}catch(_){}}return r}})();
@@ -1070,7 +1070,7 @@ function initPiazza(){
     A.RvClips.animations.forEach(c=>CLIPS[c.name]=c);if(A.RvFight)A.RvFight.animations.forEach(c=>{if(!CLIPS[c.name])CLIPS[c.name]=c});build()})();
 
   // ---------- ESTERNO ----------
-  function buildOutdoor(){W=world('piazza',{name:'Piazza',bg:0xe9b98a,fog:[90,280],sky:0xffe2c4,ground:0x3a4a2a,hemi:.58,sun:1.25,sunC:0xffc890,bound:{r:900},camDist:MOBILE?13:11,camPitch:.5});
+  function buildOutdoor(){W=world('piazza',{name:'Piazza',bg:(localStorage.getItem('rv_anime')==='0'?0xe9b98a:0x9fd8ff),fog:[90,280],sky:(localStorage.getItem('rv_anime')==='0'?0xffe2c4:0xeaf7ff),ground:0x4a6a32,hemi:(localStorage.getItem('rv_anime')==='0'?.58:.55),sun:(localStorage.getItem('rv_anime')==='0'?1.25:1.15),sunC:(localStorage.getItem('rv_anime')==='0'?0xffc890:0xfff0d6),bound:{r:900},camDist:MOBILE?13:11,camPitch:.5});
     const s=W.scene;const ground=new THREE.Mesh(new THREE.RingGeometry(.01,290,96,56),new THREE.MeshLambertMaterial({color:0x52803a}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;s.add(ground);
     const plaza=new THREE.Mesh(new THREE.CircleGeometry(13,48),new THREE.MeshLambertMaterial({color:0xa89878}));plaza.rotation.x=-Math.PI/2;plaza.position.y=.02;plaza.receiveShadow=true;s.add(plaza);
     const pathM=new THREE.MeshLambertMaterial({color:0xb7a682});ZONES.forEach(z=>{const L=Math.hypot(z.x,z.z);const p=new THREE.Mesh(new THREE.PlaneGeometry(4,L,1,Math.max(1,Math.round(L/3))),pathM);p.rotation.x=-Math.PI/2;p.rotation.z=Math.atan2(z.x,z.z);p.position.set(z.x/2,.015,z.z/2);p.receiveShadow=true;s.add(p)});
@@ -2507,6 +2507,7 @@ function initPiazza(){
     <div class="lbl">Audio e grafica</div>
     <div class="setRow"><b>🎵 Musica</b><button class="tgl ${mu?'on':''}" id="stMu">${mu?'Sì':'No'}</button></div>
     <div class="setRow"><b>🎨 Qualità grafica<span class="sub">Bassa = più fluido e meno batteria</span></b><button class="tgl ${lo?'':'on'}" id="stGfx">${lo?'Bassa':'Alta'}</button></div>
+    <div class="setRow"><b>✨ Stile anime<span class="sub">Colori pieni, contorni e cielo azzurro</span></b><button class="tgl ${window.RVA&&RVA.on?'on':''}" id="stAni">${window.RVA&&RVA.on?'Sì':'No'}</button></div>
     <div class="setRow"><b>🎥 Camera</b>${[['Vicina',.7],['Normale',.85],['Lontana',1.2]].map(([n,k])=>`<button class="tgl ${Math.abs(ck-k)<.01?'on':''}" data-ck="${k}" style="min-width:0">${n}</button>`).join('')}</div>
     <div class="setRow"><b>🗺️ Mappa<span class="sub">Mini mappa in alto a destra (tasto M)</span></b><button class="tgl ${window.rvMapOn&&rvMapOn()?'on':''}" id="stMap">${window.rvMapOn&&rvMapOn()?'Sì':'No'}</button></div><div class="setRow"><b>🎯 Missioni automatiche<span class="sub">Se no, le avvii tu dal Menu</span></b><button class="tgl ${localStorage.getItem('rv_autoq')==='1'?'on':''}" id="stAq">${localStorage.getItem('rv_autoq')==='1'?'Sì':'No'}</button></div><div class="lbl" style="margin-top:10px">Account</div>
     <div class="setRow"><b>☁️ Salvataggio sull'account<span class="sub">${esc(cloudState)} · livello, case, oggetti, amicizie</span></b><button class="tgl on" id="stSave">Salva</button></div>
@@ -2519,7 +2520,7 @@ function initPiazza(){
     ${Object.keys(window.rvErrs||{}).length?`<p class="sub" style="white-space:normal;color:#ff9a9a">🐞 Errori: ${esc(Object.entries(rvErrs).map(([k,v])=>k+': '+v).join(' · '))}</p>`:''}<p class="sub">Versione: 07/12 09:22</p><button class="btn ghost" id="stOut" style="margin-top:6px">🚪 Esci dall'account</button><button class="btn ghost" id="stDel" style="margin-top:6px;color:#ff9a9a">🗑️ Elimina account</button><p class="sub" style="text-align:center"><a href="/privacy.html" target="_blank" style="color:#bfa8ff">Privacy</a> · <a href="/elimina-account.html" target="_blank" style="color:#bfa8ff">Come eliminare l'account</a></p><button class="btn" id="stX" style="margin-top:8px">Chiudi</button>`);
     $('#stX').onclick=closeSheet;$('#stAq').onclick=()=>{localStorage.setItem('rv_autoq',localStorage.getItem('rv_autoq')==='1'?'0':'1');openSettings()};$('#stMap').onclick=()=>{rvToggleMap();openSettings()};
     $('#stMu').onclick=()=>{const mb=$('#musBtn');if(mb)mb.click();else setLS('rv_music',mu?'0':'1');setTimeout(openSettings,60)};
-    $('#stGfx').onclick=()=>{setLS('rv_gfx',lo?'hi':'lo');applyGfx();openSettings()};
+    if($('#stAni'))$('#stAni').onclick=()=>{try{RVA.set(!RVA.on)}catch(_){}};$('#stGfx').onclick=()=>{setLS('rv_gfx',lo?'hi':'lo');applyGfx();openSettings()};
     document.querySelectorAll('[data-ck]').forEach(x=>x.onclick=()=>{const k=+x.dataset.ck;cam.dist=cam.dist/rvCamK*k;window.rvCamK=k;setLS('rv_camk',k);openSettings()});
     $('#stSave').onclick=async()=>{await cloudSave(true);openSettings()};
     $('#stLoad').onclick=async()=>{try{const r=await cloudLoad(true);if(!r){toast('Nessun salvataggio trovato');return}toast('☁️ Recuperato! Riavvio…',null,1500);setTimeout(()=>location.reload(),800)}catch(e){toast('⚠️ Non riuscito')}};
@@ -5206,7 +5207,7 @@ if(!(W.spots||[]).some(s=>s.href==='scacchi.html')){try{const X=-9,Z=-40;const g
   function rvTicks(dt){const pOn=rvPerfOn();if(pOn){const n=performance.now();PERF.frames.push(n-PERF.last);PERF.last=n;PERF.acc+=dt;if(PERF.acc>1){PERF.acc=0;perfShow()}}
     for(const[n,f]of RV_T){const t0=pOn?performance.now():0;try{f(dt)}catch(e){if(!rvErrs[n]){rvErrs[n]=String(e&&e.message||e).slice(0,140);console.error('tick '+n,e);try{if(S.me&&/kevin/i.test(S.me.display_name||''))toast('🐞 Errore in '+n+': '+esc(rvErrs[n]),null,6000)}catch(_){}}}if(pOn)PERF.t[n]=(PERF.t[n]||0)+performance.now()-t0}}
 
-  function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(window.RV_GAME_OPEN)return;if(!active||!W)return;resize();
+  function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(window.RV_GAME_OPEN)return;if(!active||!W)return;if(window.RVA)try{RVA.tick(W,camera,renderer,dt)}catch(_){}resize();
     const kx=(keys.KeyD?1:0)-(keys.KeyA?1:0),kz=(keys.KeyS?1:0)-(keys.KeyW?1:0);let ix=joy.x+kx,iz=joy.y+kz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
     const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw);const wx=fx*-iz+(-fz)*ix,wz=fz*-iz+fx*ix;const mag=Math.hypot(wx,wz);
     if(mag>.1&&!busy&&!mgFreeze()&&!(window.rvAtkLock>performance.now())){const sp=W.indoor?4.5:(myVeh&&ITEM(myVeh)?ITEM(myVeh).spd:7)*rvSpdK();me.pos.x+=wx*sp*dt;me.pos.z+=wz*sp*dt;const tf=Math.atan2(wx,wz);let d=tf-me.face;d=Math.atan2(Math.sin(d),Math.cos(d));me.face+=d*Math.min(1,12*dt);me.dance=false;me.play(me.vehId?'Idle':'Running_A')}
