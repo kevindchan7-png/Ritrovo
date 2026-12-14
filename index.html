@@ -3487,7 +3487,7 @@ function initPiazza(){
   function declutterTick(){if(!W||!me||W.id!=='piazza')return;try{for(const v of VIL){if(!v.bubEl||!v.pos)continue;const far=Math.hypot(v.pos.x-me.pos.x,v.pos.z-me.pos.z)>7;v.bubEl.style.visibility=far?'hidden':''}}catch(_){}
     try{if(typeof vAct!=='undefined'&&vAct){vAct.querySelectorAll('button').forEach(b=>{if(b.id!=='vTalk'){b.style.width='48px';b.style.height='48px';b.style.minHeight='0';b.style.padding='0'}})}}catch(_){}
 
-    try{const mn=document.getElementById('rvMenu');const gr=mn&&mn.querySelector('.grid');if(gr&&!gr.querySelector('.rvSetT')){const b=document.createElement('button');b.className='tile rvSetT';b.innerHTML='<span style="font-size:22px">⚙️</span>Impostazioni';b.onclick=()=>{mn.remove();try{openSett()}catch(_){}};gr.prepend(b)}}catch(_){}
+    try{const mn=document.getElementById('rvMenu');const gr=mn&&mn.querySelector('.grid');if(gr&&!gr.querySelector('.rvSetT')){const b=document.createElement('button');b.className='tile rvSetT';b.innerHTML='<span style="font-size:22px">⚙️</span>Impostazioni';b.onclick=()=>{mn.remove();try{(window._rvS&&_rvS.openSettings||function(){const g=document.querySelector('#lifeCol .pill.gear');g&&g.onclick&&g.onclick()})()}catch(_){}};gr.prepend(b)}}catch(_){}
     }
 
   /* il colore scelto col personaggio si vede: sciarpa del tuo colore (anche sugli amici online) */
